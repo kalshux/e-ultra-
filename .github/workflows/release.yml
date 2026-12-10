@@ -1,0 +1,85 @@
+# Run from the Actions tab (works in the GitHub phone app): makes the GitHub
+# release for the version in `e`, then updates the AUR and COPR packages.
+# AUR needs the AUR_SSH_KEY secret, COPR needs COPR_CONFIG. Each is skipped
+# if its secret isn't set.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        run: echo "version=$(sed -n 's/^VERSION="\(.*\)"/\1/p' e)" >> "$GITHUB_OUTPUT"
+      - name: Tests
+        run: bash tests/run.sh
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "v$V already released"
+          else
+            notes="packaging/notes/$V.md"
+            if [ -f "$notes" ]; then gh release create "v$V" --target "$GITHUB_SHA" --title "e ultra $V" --notes-file "$notes"
+            else gh release create "v$V" --target "$GITHUB_SHA" --title "e ultra $V" --generate-notes; fi
+          fi
+
+  aur:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.AUR_SSH_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - name: Set version
+        if: env.HAS_KEY == 'true'
+        run: sed -i "s/^pkgver=.*/pkgver=${{ needs.release.outputs.version }}/; s/^pkgrel=.*/pkgrel=1/" packaging/arch/PKGBUILD
+      - name: Publish to AUR
+        if: env.HAS_KEY == 'true'
+        uses: KSXGitHub/github-actions-deploy-aur@v3.0.1
+        with:
+          pkgname: e-ultra
+          pkgbuild: packaging/arch/PKGBUILD
+          updpkgsums: true
+          test: true
+          commit_username: kalshux
+          commit_email: kalshux@users.noreply.github.com
+          ssh_private_key: ${{ secrets.AUR_SSH_KEY }}
+          commit_message: Update to ${{ needs.release.outputs.version }}
+
+  copr:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      HAS_COPR: ${{ secrets.COPR_CONFIG != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_COPR == 'true'
+      - name: Build source package and send it to COPR
+        if: env.HAS_COPR == 'true'
+        env:
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+          V: ${{ needs.release.outputs.version }}
+        run: |
+          printf '%s\n' "$COPR_CONFIG" > copr.conf
+          docker run --rm -v "$PWD":/w -w /w fedora:latest bash -c '
+            set -e
+            dnf -y -q install rpm-build rpmdevtools copr-cli
+            sed -i "s/^Version:.*/Version:        $0/" packaging/fedora/e-ultra.spec
+            spectool -g -R packaging/fedora/e-ultra.spec
+            rpmbuild -bs packaging/fedora/e-ultra.spec
+            copr-cli --config copr.conf build e-ultra ~/rpmbuild/SRPMS/e-ultra-*.src.rpm
+          ' "$V"
+          rm -f copr.conf
