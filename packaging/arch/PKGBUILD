@@ -1,0 +1,33 @@
+# Maintainer: kalshux <kalshux@users.noreply.github.com>
+pkgname=e-ultra
+pkgver=1.2
+pkgrel=1
+pkgdesc="Say what you want in plain words (10 languages) and get the right Linux command"
+arch=('any')
+url="https://github.com/kalshux/e-ultra-"
+license=('MIT')
+depends=('bash' 'coreutils' 'findutils' 'gawk' 'grep' 'procps-ng' 'sed')
+optdepends=('glib2: move deleted files to the trash'
+            'networkmanager: list wifi networks'
+            'zip: compress folders'
+            'fzf: nicer menus')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/kalshux/e-ultra-/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "e-ultra--$pkgver"
+  bash tests/run.sh >/dev/null
+}
+
+package() {
+  cd "e-ultra--$pkgver"
+  install -d "$pkgdir/usr/share/e-ultra/lib/lang"
+  install -m755 e "$pkgdir/usr/share/e-ultra/e"
+  install -m644 lib/*.sh "$pkgdir/usr/share/e-ultra/lib/"
+  install -m644 lib/lang/*.sh "$pkgdir/usr/share/e-ultra/lib/lang/"
+  install -m644 hooks.example.sh "$pkgdir/usr/share/e-ultra/"
+  install -d "$pkgdir/usr/bin"
+  ln -s /usr/share/e-ultra/e "$pkgdir/usr/bin/e"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

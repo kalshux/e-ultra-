@@ -4,7 +4,7 @@
 # Usage: e <anything you'd say out loud>
 set -euo pipefail
 
-VERSION="1.1"
+VERSION="1.2"
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 E_HOOK="${E_HOOK:-}"
 SELF="$0"
@@ -112,7 +112,13 @@ ask_input() {
 # ─────────────────────────────────────────────────────────────────────────────
 # LIB MODULES  (sourced here so they share UI helpers + color vars)
 # ─────────────────────────────────────────────────────────────────────────────
-_E_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib"
+# follow symlinks, so /usr/bin/e -> /usr/share/e-ultra/e still finds lib/
+_E_SELF="${BASH_SOURCE[0]}"
+while [[ -L "$_E_SELF" ]]; do
+  _E_LINK="$(readlink "$_E_SELF")"
+  [[ "$_E_LINK" == /* ]] && _E_SELF="$_E_LINK" || _E_SELF="$(dirname "$_E_SELF")/$_E_LINK"
+done
+_E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 # shellcheck source=lib/i18n.sh
 [[ -f "${_E_LIB_DIR}/i18n.sh" ]] && source "${_E_LIB_DIR}/i18n.sh" || { _t() { local f="$1"; shift; printf -- "$f" "$@"; }; _dw() { echo "${#1}"; }; _pad() { printf '%-*s' "$2" "$1"; }; _is_yes() { [[ "${1,,}" == y* ]]; }; _detect_lang() { :; }; _lang_load() { :; }; _lang_ok() { false; }; declare -A TR=(); }
 # shellcheck source=lib/distro.sh
