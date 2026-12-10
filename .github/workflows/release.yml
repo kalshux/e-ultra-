@@ -48,7 +48,7 @@ jobs:
         run: sed -i "s/^pkgver=.*/pkgver=${{ needs.release.outputs.version }}/; s/^pkgrel=.*/pkgrel=1/" packaging/arch/PKGBUILD
       - name: Publish to AUR
         if: env.HAS_KEY == 'true'
-        uses: KSXGitHub/github-actions-deploy-aur@v3.0.1
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
         with:
           pkgname: e-ultra
           pkgbuild: packaging/arch/PKGBUILD
