@@ -6,6 +6,24 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
+Packages for the latest release (1.2):
+
+```sh
+# Ubuntu, Debian, Mint, Pop!_OS, Kali
+wget https://github.com/kalshux/e-ultra-/releases/download/v1.2/e-ultra_1.2-1_all.deb
+sudo apt install ./e-ultra_1.2-1_all.deb
+
+# Fedora
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.2/e-ultra-1.2-1.noarch.rpm
+
+# Arch, Manjaro, EndeavourOS
+sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.2/e-ultra-1.2-1-any.pkg.tar.zst
+```
+
+Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
+
+Or install from source, on any distro:
+
 ```sh
 git clone https://github.com/kalshux/e-ultra-.git
 cd e-ultra-
