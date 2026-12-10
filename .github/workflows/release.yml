@@ -35,6 +35,42 @@ jobs:
             else gh release create "v$V" --target "$GITHUB_SHA" --title "e ultra $V" --generate-notes; fi
           fi
 
+  packages:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      V: ${{ needs.release.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Debian/Ubuntu package
+        run: packaging/debian/build-deb.sh dist
+      - name: Arch package
+        run: |
+          docker run --rm -v "$PWD":/w archlinux:latest bash -c '
+            set -e
+            pacman -Syu --noconfirm --needed base-devel >/dev/null
+            useradd -m b && cp /w/packaging/arch/PKGBUILD /home/b/ && chown -R b /home/b
+            cd /home/b && sed -i "s/^pkgver=.*/pkgver=$0/" PKGBUILD
+            su b -c "makepkg --noconfirm --skipchecksums"
+            mkdir -p /w/dist && cp ./*.pkg.tar.zst /w/dist/
+          ' "$V"
+      - name: Fedora package
+        run: |
+          docker run --rm -v "$PWD":/w fedora:latest bash -c '
+            set -e
+            dnf -y -q install rpm-build rpmdevtools
+            cp /w/packaging/fedora/e-ultra.spec /tmp/ && cd /tmp
+            sed -i "s/^Version:.*/Version:        $0/" e-ultra.spec
+            spectool -g -R e-ultra.spec && rpmbuild -bb e-ultra.spec
+            mkdir -p /w/dist && cp ~/rpmbuild/RPMS/noarch/*.rpm "/w/dist/e-ultra-$0-1.noarch.rpm"
+          ' "$V"
+      - name: Attach to the release
+        run: |
+          sudo chown -R "$USER" dist
+          ls -l dist
+          gh release upload "v$V" dist/* --clobber
+
   aur:
     needs: release
     runs-on: ubuntu-latest
