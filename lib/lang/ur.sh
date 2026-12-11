@@ -336,6 +336,17 @@ TR=(
   ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='لوکل ماڈل %s (Ollama) سے یہ لکھواتا ہے اور %s میں محفوظ کرتا ہے۔'
   ['Writes a starter program and saves it in %s.']='ایک ابتدائی پروگرام لکھتا ہے اور %s میں محفوظ کرتا ہے۔'
   ['e has no starter template for that. An AI helper can write it: e install claude code']='e کے پاس اس کا ابتدائی ٹیمپلیٹ نہیں ہے۔ AI ہیلپر اسے لکھ سکتا ہے: e install claude code'
+  ['Can'\''t reach GitHub to check for updates. Are you online?']='اپڈیٹس دیکھنے کے لیے GitHub تک نہیں پہنچ پا رہے۔ کیا آپ آن لائن ہیں؟'
+  ['e ultra %s is up to date.']='e ultra %s تازہ ترین ہے۔'
+  ['e ultra %s is out (you have %s). Update with: e update yourself']='e ultra %s آ گیا ہے (آپ کے پاس %s ہے)۔ اپڈیٹ کریں: e update yourself'
+  ['Updating e ultra %s to %s...']='e ultra %s کو %s میں اپڈیٹ کیا جا رہا ہے...'
+  ['Updated e ultra to %s.']='e ultra، %s میں اپڈیٹ ہو گیا۔'
+  ['What'\''s new: %s']='نیا کیا ہے: %s'
+  ['Couldn'\''t download e ultra %s.']='e ultra %s ڈاؤن لوڈ نہیں ہو سکا۔'
+  ['The e ultra %s download doesn'\''t look right, so nothing was changed.']='e ultra %s کا ڈاؤن لوڈ ٹھیک نہیں لگ رہا، اس لیے کچھ نہیں بدلا گیا۔'
+  ['Couldn'\''t download %s.']='%s ڈاؤن لوڈ نہیں ہو سکا۔'
+  ['Downloads the newest e ultra from GitHub and puts it in place of this one (%s).']='GitHub سے نیا e ultra ڈاؤن لوڈ کر کے اس (%s) کی جگہ رکھتا ہے۔'
+  ['Checks GitHub for a newer e ultra. You have %s.']='GitHub پر نیا e ultra دیکھتا ہے۔ آپ کے پاس %s ہے۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے
@@ -359,6 +370,7 @@ TR=(
   e -n ...     کمانڈ دکھاتا ہے، چلاتا نہیں
   e --history  پہلے کیا چلایا تھا
   e --version  ورژن دکھاتا ہے
+  e --update   e ultra کو نئے ورژن میں اپڈیٹ کرتا ہے
 
 جو بھی انسٹال کرے، مٹائے، پروگرام بند کرے یا ری اسٹارٹ کرے، وہ پہلے پوچھتا ہے۔
 e انگریزی اور 8 اور زبانیں بھی سمجھتا ہے۔'

@@ -336,6 +336,17 @@ TR=(
   ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='Demande au modèle local %s (Ollama) de l'\''écrire, et l'\''enregistre dans %s.'
   ['Writes a starter program and saves it in %s.']='Écrit un programme de départ et l'\''enregistre dans %s.'
   ['e has no starter template for that. An AI helper can write it: e install claude code']='e n'\''a pas de modèle de départ pour ça. Un assistant IA peut l'\''écrire : e install claude code'
+  ['Can'\''t reach GitHub to check for updates. Are you online?']='Impossible de joindre GitHub pour chercher des mises à jour. Êtes-vous en ligne ?'
+  ['e ultra %s is up to date.']='e ultra %s est à jour.'
+  ['e ultra %s is out (you have %s). Update with: e update yourself']='e ultra %s est sorti (vous avez %s). Mettez à jour avec : e update yourself'
+  ['Updating e ultra %s to %s...']='Mise à jour de e ultra %s vers %s...'
+  ['Updated e ultra to %s.']='e ultra a été mis à jour vers %s.'
+  ['What'\''s new: %s']='Nouveautés : %s'
+  ['Couldn'\''t download e ultra %s.']='Impossible de télécharger e ultra %s.'
+  ['The e ultra %s download doesn'\''t look right, so nothing was changed.']='Le téléchargement de e ultra %s semble incorrect, donc rien n'\''a été changé.'
+  ['Couldn'\''t download %s.']='Impossible de télécharger %s.'
+  ['Downloads the newest e ultra from GitHub and puts it in place of this one (%s).']='Télécharge le dernier e ultra depuis GitHub et le met à la place de celui-ci (%s).'
+  ['Checks GitHub for a newer e ultra. You have %s.']='Cherche sur GitHub un e ultra plus récent. Vous avez %s.'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc
@@ -354,6 +365,7 @@ TR=(
   e -n ...     affiche la commande sans l'\''exécuter
   e --history  ce que vous avez lancé avant
   e --version  affiche la version
+  e --update   met e ultra à jour vers la dernière version
 
 Tout ce qui installe, supprime, ferme des programmes ou redémarre demande d'\''abord.
 e comprend aussi l'\''anglais et 8 autres langues.'

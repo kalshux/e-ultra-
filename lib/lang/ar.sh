@@ -336,6 +336,17 @@ TR=(
   ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='يطلب من النموذج المحلي %s (Ollama) كتابته، ويحفظه في %s.'
   ['Writes a starter program and saves it in %s.']='يكتب برنامجًا مبدئيًا ويحفظه في %s.'
   ['e has no starter template for that. An AI helper can write it: e install claude code']='لا يملك e قالبًا مبدئيًا لهذا. يستطيع مساعد ذكاء اصطناعي كتابته: e install claude code'
+  ['Can'\''t reach GitHub to check for updates. Are you online?']='تعذر الوصول إلى GitHub للبحث عن تحديثات. هل أنت متصل بالإنترنت؟'
+  ['e ultra %s is up to date.']='e ultra %s محدّث.'
+  ['e ultra %s is out (you have %s). Update with: e update yourself']='صدر e ultra %s (لديك %s). حدّث بهذا: e update yourself'
+  ['Updating e ultra %s to %s...']='جارٍ تحديث e ultra من %s إلى %s...'
+  ['Updated e ultra to %s.']='تم تحديث e ultra إلى %s.'
+  ['What'\''s new: %s']='ما الجديد: %s'
+  ['Couldn'\''t download e ultra %s.']='تعذر تنزيل e ultra %s.'
+  ['The e ultra %s download doesn'\''t look right, so nothing was changed.']='يبدو تنزيل e ultra %s غير سليم، لذا لم يتغير شيء.'
+  ['Couldn'\''t download %s.']='تعذر تنزيل %s.'
+  ['Downloads the newest e ultra from GitHub and puts it in place of this one (%s).']='ينزّل أحدث e ultra من GitHub ويضعه مكان هذا الإصدار (%s).'
+  ['Checks GitHub for a newer e ultra. You have %s.']='يبحث في GitHub عن إصدار أحدث من e ultra. لديك %s.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة
@@ -359,6 +370,7 @@ TR=(
   e -n ...     يعرض الأمر دون تشغيله
   e --history  ما شغلته من قبل
   e --version  يعرض الإصدار
+  e --update   يحدّث e ultra إلى أحدث إصدار
 
 كل ما يثبت أو يحذف أو يغلق البرامج أو يعيد التشغيل يسألك أولاً.
 يفهم e الإنجليزية و8 لغات أخرى أيضاً.'

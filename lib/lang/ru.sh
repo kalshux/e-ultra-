@@ -336,6 +336,17 @@ TR=(
   ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='Просит локальную модель %s (Ollama) написать это и сохраняет в %s.'
   ['Writes a starter program and saves it in %s.']='Пишет заготовку программы и сохраняет в %s.'
   ['e has no starter template for that. An AI helper can write it: e install claude code']='У e нет заготовки для этого. ИИ-помощник может написать это: e install claude code'
+  ['Can'\''t reach GitHub to check for updates. Are you online?']='Не удаётся связаться с GitHub, чтобы проверить обновления. Есть интернет?'
+  ['e ultra %s is up to date.']='e ultra %s — последняя версия.'
+  ['e ultra %s is out (you have %s). Update with: e update yourself']='Вышел e ultra %s (у вас %s). Обновить: e update yourself'
+  ['Updating e ultra %s to %s...']='Обновляем e ultra %s до %s...'
+  ['Updated e ultra to %s.']='e ultra обновлён до %s.'
+  ['What'\''s new: %s']='Что нового: %s'
+  ['Couldn'\''t download e ultra %s.']='Не удалось скачать e ultra %s.'
+  ['The e ultra %s download doesn'\''t look right, so nothing was changed.']='Загрузка e ultra %s выглядит неправильно, поэтому ничего не изменено.'
+  ['Couldn'\''t download %s.']='Не удалось скачать %s.'
+  ['Downloads the newest e ultra from GitHub and puts it in place of this one (%s).']='Скачивает новый e ultra с GitHub и ставит его вместо этого (%s).'
+  ['Checks GitHub for a newer e ultra. You have %s.']='Ищет на GitHub новую версию e ultra. У вас %s.'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc
@@ -354,6 +365,7 @@ TR=(
   e -n ...     показывает команду, не запуская её
   e --history  что вы запускали раньше
   e --version  показывает версию
+  e --update   обновляет e ultra до новой версии
 
 Всё, что устанавливает, удаляет, закрывает программы или перезагружает, сначала спрашивает.
 e также понимает английский и ещё 8 языков.'

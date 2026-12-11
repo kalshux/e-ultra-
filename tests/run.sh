@@ -619,6 +619,41 @@ check '[[ "$(cg _codegen_detect_lang "a cli tool in c++")" == cpp ]]' "c++ is de
 check '[[ "$(cg _codegen_detect_lang "a happy birthday page")" == "" ]]' "no language when none is named"
 check '[[ "$(PATH="$NOAI" HOME="$SANDBOX/cghome" cg _codegen_run "a cli tool in c++")" == *"no starter template"* ]] && [[ -z "$(ls -A "$SANDBOX/cghome/e-projects" 2>/dev/null)" ]]' "no template and no AI: say so, leave no empty file"
 
+
+# e update yourself
+expect "_e_self_update"            "update yourself"
+expect "_e_self_update"            "upgrade e ultra"
+expect "_e_self_update"            "can you update yourself"
+expect "_e_self_update check"      "check for e ultra updates"
+expect "_e_self_update check"      "is there a new e ultra"
+expect "_e_self_update check"      "what version are you"
+expect "_e_self_update"            --update
+expect_says "Downloads the newest e ultra" "update yourself"
+says "Run it?"                     update yourself
+# a real install, then an update to a fake 9.9 release served from files
+REL="$SANDBOX/rel"; mkdir -p "$REL/e-ultra--9.9"
+cp -r "$ROOT/e" "$ROOT/lib" "$ROOT/hooks.example.sh" "$REL/e-ultra--9.9/"
+sed -i 's/^VERSION=.*/VERSION="9.9"/' "$REL/e-ultra--9.9/e"
+tar -czf "$REL/v9.9.tar.gz" -C "$REL" e-ultra--9.9
+printf '{"url": "x", "tag_name": "v9.9", "name": "e ultra 9.9"}\n' > "$REL/latest.json"
+printf 'y\n' | sh "$ROOT/install.sh" --prefix "$SANDBOX/prefix" >/dev/null 2>&1
+mkdir -p "$SANDBOX/prefix/share/e-ultra/plugins"; echo "# mine" > "$SANDBOX/prefix/share/e-ultra/plugins/mine.sh"
+run ultra set confirm_install no >/dev/null
+upd() { E_UPDATE_API="file://$REL/${API:-latest.json}" E_UPDATE_TARBALL="file://$REL/v%s.tar.gz" bash "$SANDBOX/prefix/bin/e" "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
+check '[[ "$(upd check for e ultra updates)" == *"9.9 is out"* ]]' "check says a new version is out"
+check '[[ "$(upd update yourself)" == *"Updated e ultra to 9.9"* ]]' "update yourself installs the new release"
+check '[[ "$(bash "$SANDBOX/prefix/bin/e" --version)" == "e 9.9" ]]' "the new version runs"
+check '[[ -f "$SANDBOX/prefix/share/e-ultra/plugins/mine.sh" && ! -e "$SANDBOX/prefix/share/e-ultra.old" && ! -e "$SANDBOX/prefix/share/e-ultra.new" ]]' "the update keeps your own files and cleans up"
+check '[[ "$(upd update yourself)" == *"is up to date"* ]]' "a second update says it's up to date"
+check '[[ "$(API=missing.json upd update yourself)" == *"reach GitHub"* && "$(bash "$SANDBOX/prefix/bin/e" --version)" == "e 9.9" ]]' "offline: say so and change nothing"
+run ultra set confirm_install yes >/dev/null
+# shellcheck disable=SC1090  # the lib modules, sourced by name
+su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="$ROOT/lib"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
+check '[[ "$(E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" == *"9.9 is out"* ]]' "after a system update, e mentions its own update"
+check '[[ -z "$(V=9.9 E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" ]]' "no notice when e is up to date"
+check '[[ "$(su9 _e_install_kind)" == git ]]' "a git checkout updates with git"
+check 'su9 _e_newer 1.10 1.9 && ! su9 _e_newer 1.3 1.3 && ! su9 _e_newer 1.2 1.3' "versions compare like numbers"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

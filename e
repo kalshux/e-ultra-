@@ -146,6 +146,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/android.sh" ]] && source "${_E_LIB_DIR}/android.sh" || true
 # shellcheck source=lib/sources.sh
 [[ -f "${_E_LIB_DIR}/sources.sh" ]] && source "${_E_LIB_DIR}/sources.sh" || true
+# shellcheck source=lib/selfupdate.sh
+[[ -f "${_E_LIB_DIR}/selfupdate.sh" ]] && source "${_E_LIB_DIR}/selfupdate.sh" || true
 # shellcheck source=lib/plugins.sh
 [[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
 settings_load
@@ -174,6 +176,7 @@ e ${VERSION}: say what you want, e finds the command.
   e -n ...     show the command without running it
   e --history  list what you ran before
   e --version  print the version
+  e --update   update e ultra to the newest version
 
 Anything that installs, deletes, closes programs or restarts asks first.
 HELP
@@ -192,6 +195,7 @@ case "${1:-}" in
   --refresh-apps) _apps_force_refresh; exit 0 ;;
   -n|--dry-run)   DRY_RUN=true; shift ;;
 esac
+[[ "${1:-}" == --update ]] && set -- update yourself
 
 if [[ $# -eq 0 ]]; then
   $DRY_RUN && { show_help; exit 0; }
@@ -1073,6 +1077,15 @@ _pkg_list() {
   echo "$pl"
 }
 
+# ── E ULTRA ITSELF ────────────────────────────────────────────────────────────
+if [[ -z "$CMD" ]] && declare -f _e_self_update &>/dev/null; then
+  if [[ "$I" =~ ^((update|upgrade)[[:space:]]+(yourself|itself|e|e[[:space:]-]?ultra)|self[[:space:]-]?update)$ ]]; then
+    CMD="_e_self_update"; INTENT="self-update"; IS_DESTRUCTIVE=true
+  elif [[ "$I" =~ ^(check[[:space:]]+for[[:space:]]+(e[[:space:]-]?ultra|e)[[:space:]]+updates?|is[[:space:]]+there[[:space:]]+an?[[:space:]]+new(er)?[[:space:]]+(version[[:space:]]+of[[:space:]]+)?(e[[:space:]-]?ultra|e)|what[[:space:]]+version[[:space:]]+(are[[:space:]]+you|is[[:space:]]+this|of[[:space:]]+e([[:space:]-]?ultra)?[[:space:]]+(is[[:space:]]+this|do[[:space:]]+i[[:space:]]+have)))$ ]]; then
+    CMD="_e_self_update check"; INTENT="self-check"
+  fi
+fi
+
 if [[ -z "$CMD" ]]; then
   PKG=""
   # "install steam on my laptop", "remove vlc from this pc": the place isn't part of the name
@@ -1415,6 +1428,8 @@ _and() {
 _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
+    self-update)      _t 'Downloads the newest e ultra from GitHub and puts it in place of this one (%s).' "$VERSION" ;;
+    self-check)       _t 'Checks GitHub for a newer e ultra. You have %s.' "$VERSION" ;;
     code-ai)          _t 'Asks Claude Code to do this in %s. It asks before it changes any file.' "$(_human_path "$PWD")" ;;
     code-ai-local)    _t 'Asks the local model %s (Ollama) to write this, and saves it in %s.' "$(_codegen_model)" "$(_human_path "$E_PROJECTS_DIR")" ;;
     codegen)          _t 'Writes a starter program and saves it in %s.' "$(_human_path "$E_PROJECTS_DIR")" ;;
@@ -1587,7 +1602,7 @@ if [[ "$CMD" == find\ * ]] && ! command -v find &>/dev/null; then
 fi
 
 case "$INTENT" in
-  package-*|reinstall|clean-cache|android-app) _confirm_key=confirm_install ;;
+  package-*|reinstall|clean-cache|android-app|self-update) _confirm_key=confirm_install ;;
   delete|delete-bulk|empty-trash)      _confirm_key=confirm_delete ;;
   kill|restart-app)                    _confirm_key=confirm_close ;;
   service|service-sound)               _confirm_key=confirm_services ;;
@@ -1634,4 +1649,5 @@ if (( rc != 0 && rc != 130 )); then
   (( rc == 127 )) && echo -e "  ${CD}$(_t "A program it needs isn't installed. Try: e install %s" "${CMD%% *}")${C0}"
   exit "$rc"
 fi
+if [[ "$INTENT" == package-update* ]] && declare -f _e_update_notice &>/dev/null; then _e_update_notice || true; fi
 [[ "$INTENT" == kill ]] && echo -e "  ${CG}$(_t 'Closed %s.' "$KILL_NAME")${C0}"

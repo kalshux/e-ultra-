@@ -336,6 +336,17 @@ TR=(
   ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='让本地模型 %s（Ollama）来写，并保存到 %s。'
   ['Writes a starter program and saves it in %s.']='写一个入门程序并保存到 %s。'
   ['e has no starter template for that. An AI helper can write it: e install claude code']='e 没有这个的入门模板。AI 助手可以帮你写：e install claude code'
+  ['Can'\''t reach GitHub to check for updates. Are you online?']='无法连接 GitHub 检查更新。你联网了吗？'
+  ['e ultra %s is up to date.']='e ultra %s 已是最新版本。'
+  ['e ultra %s is out (you have %s). Update with: e update yourself']='e ultra %s 已发布（你的是 %s）。更新方法：e update yourself'
+  ['Updating e ultra %s to %s...']='正在把 e ultra %s 更新到 %s...'
+  ['Updated e ultra to %s.']='e ultra 已更新到 %s。'
+  ['What'\''s new: %s']='更新内容：%s'
+  ['Couldn'\''t download e ultra %s.']='无法下载 e ultra %s。'
+  ['The e ultra %s download doesn'\''t look right, so nothing was changed.']='e ultra %s 的下载内容不对劲，所以什么都没改。'
+  ['Couldn'\''t download %s.']='无法下载 %s。'
+  ['Downloads the newest e ultra from GitHub and puts it in place of this one (%s).']='从 GitHub 下载最新的 e ultra，替换当前版本（%s）。'
+  ['Checks GitHub for a newer e ultra. You have %s.']='在 GitHub 上查找更新的 e ultra。你的是 %s。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc
@@ -354,6 +365,7 @@ TR=(
   e -n ...     只显示命令，不运行
   e --history  以前运行过的命令
   e --version  显示版本
+  e --update   把 e ultra 更新到最新版本
 
 凡是安装、删除、关闭程序或重启的操作，都会先问你。
 e 也能听懂英语和另外 8 种语言。'

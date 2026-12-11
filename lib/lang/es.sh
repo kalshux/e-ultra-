@@ -336,6 +336,17 @@ TR=(
   ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='Le pide al modelo local %s (Ollama) que lo escriba y lo guarda en %s.'
   ['Writes a starter program and saves it in %s.']='Escribe un programa inicial y lo guarda en %s.'
   ['e has no starter template for that. An AI helper can write it: e install claude code']='e no tiene una plantilla para eso. Un ayudante de IA puede escribirlo: e install claude code'
+  ['Can'\''t reach GitHub to check for updates. Are you online?']='No se puede conectar con GitHub para buscar actualizaciones. ¿Tienes internet?'
+  ['e ultra %s is up to date.']='e ultra %s está al día.'
+  ['e ultra %s is out (you have %s). Update with: e update yourself']='Salió e ultra %s (tienes %s). Actualiza con: e update yourself'
+  ['Updating e ultra %s to %s...']='Actualizando e ultra %s a %s...'
+  ['Updated e ultra to %s.']='e ultra se actualizó a %s.'
+  ['What'\''s new: %s']='Novedades: %s'
+  ['Couldn'\''t download e ultra %s.']='No se pudo descargar e ultra %s.'
+  ['The e ultra %s download doesn'\''t look right, so nothing was changed.']='La descarga de e ultra %s no parece correcta, así que no se cambió nada.'
+  ['Couldn'\''t download %s.']='No se pudo descargar %s.'
+  ['Downloads the newest e ultra from GitHub and puts it in place of this one (%s).']='Descarga el e ultra más nuevo de GitHub y lo pone en lugar de este (%s).'
+  ['Checks GitHub for a newer e ultra. You have %s.']='Busca en GitHub un e ultra más nuevo. Tienes %s.'
   [__help__]='e {v}: di lo que quieres y e encuentra el comando.
 
   e qué está usando mi ram        e instala vlc
@@ -353,6 +364,7 @@ TR=(
   e -n ...     muestra el comando sin ejecutarlo
   e --history  lo que ejecutaste antes
   e --version  muestra la versión
+  e --update   actualiza e ultra a la versión más nueva
 
 Todo lo que instala, borra, cierra programas o reinicia pregunta antes.
 También entiende inglés y otros 8 idiomas.'
