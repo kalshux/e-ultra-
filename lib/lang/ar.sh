@@ -285,6 +285,23 @@ TR=(
   ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s ليس برنامجًا حرًا. السماح بالتطبيقات غير الحرة في configuration.nix؟'
   ['%s is already in configuration.nix.']='%s موجود بالفعل في configuration.nix.'
   ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s ليس في configuration.nix. إذا ثبّتّه عبر nix-env فأزله بهذا: nix-env -e %s'
+  ['%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.']='%s تطبيق أندرويد. يمكن لـ e تشغيله عبر Waydroid، الذي يشغّل تطبيقات أندرويد على لينكس.'
+  ['Sets up Waydroid, which runs Android apps on Linux.']='يُعدّ Waydroid، الذي يشغّل تطبيقات أندرويد على لينكس.'
+  ['Waydroid needs a Wayland desktop (like Plasma or GNOME on Wayland). This session isn'\''t Wayland, so Android may not start.']='يحتاج Waydroid إلى سطح مكتب Wayland (مثل Plasma أو GNOME على Wayland). هذه الجلسة ليست Wayland، لذا قد لا يبدأ أندرويد.'
+  ['e can'\''t install Waydroid on this system by itself. See https://docs.waydro.id']='لا يستطيع e تثبيت Waydroid على هذا النظام وحده. راجع https://docs.waydro.id'
+  ['Installing Waydroid first...']='جارٍ تثبيت Waydroid أولًا...'
+  ['Waydroid didn'\''t install. See https://docs.waydro.id']='لم يُثبَّت Waydroid. راجع https://docs.waydro.id'
+  ['Setting up Waydroid. It downloads Android once (about 1 GB), so this takes a while...']='جارٍ إعداد Waydroid. يُنزّل أندرويد مرة واحدة (نحو 1 غيغابايت)، لذا يستغرق بعض الوقت...'
+  ['Starting Android...']='جارٍ تشغيل أندرويد...'
+  ['Downloading F-Droid...']='جارٍ تنزيل F-Droid...'
+  ['Downloading needs curl. Get it with: e install curl']='التنزيل يحتاج curl. ثبّته بهذا: e install curl'
+  ['F-Droid is installed. Open it from your app menu, or run: waydroid app launch org.fdroid.fdroid']='تم تثبيت F-Droid. افتحه من قائمة التطبيقات، أو شغّل: waydroid app launch org.fdroid.fdroid'
+  ['Aurora Store is in F-Droid: open F-Droid and search for Aurora Store.']='Aurora Store موجود في F-Droid: افتح F-Droid وابحث عن Aurora Store.'
+  ['The Play Store is ready. Open Waydroid from your app menu and sign in with your Google account.']='متجر Play جاهز. افتح Waydroid من قائمة التطبيقات وسجّل الدخول بحساب Google.'
+  ['If Google says this device isn'\''t certified, see https://docs.waydro.id/faq/google-play-certification']='إذا قال Google إن الجهاز غير معتمد، راجع https://docs.waydro.id/faq/google-play-certification'
+  ['Waydroid is ready. Open it from your app menu.']='Waydroid جاهز. افتحه من قائمة التطبيقات.'
+  ['Waydroid is ready. Get the app for %s as an .apk file and run: waydroid app install FILE.apk']='Waydroid جاهز. احصل على تطبيق %s كملف .apk وشغّل: waydroid app install FILE.apk'
+  ['Waydroid help: %s']='مساعدة Waydroid: %s'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

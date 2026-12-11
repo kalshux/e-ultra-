@@ -285,6 +285,23 @@ TR=(
   ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s 不是自由软件。要在 configuration.nix 中允许非自由应用吗？'
   ['%s is already in configuration.nix.']='%s 已经在 configuration.nix 里了。'
   ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s 不在 configuration.nix 里。如果是用 nix-env 安装的，请用这个命令删除：nix-env -e %s'
+  ['%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.']='%s 是安卓应用。e 可以用 Waydroid 运行它，Waydroid 能在 Linux 上运行安卓应用。'
+  ['Sets up Waydroid, which runs Android apps on Linux.']='设置 Waydroid，它能在 Linux 上运行安卓应用。'
+  ['Waydroid needs a Wayland desktop (like Plasma or GNOME on Wayland). This session isn'\''t Wayland, so Android may not start.']='Waydroid 需要 Wayland 桌面（比如 Wayland 下的 Plasma 或 GNOME）。当前会话不是 Wayland，安卓可能无法启动。'
+  ['e can'\''t install Waydroid on this system by itself. See https://docs.waydro.id']='e 无法在这个系统上自动安装 Waydroid。请看 https://docs.waydro.id'
+  ['Installing Waydroid first...']='先安装 Waydroid...'
+  ['Waydroid didn'\''t install. See https://docs.waydro.id']='Waydroid 没有装上。请看 https://docs.waydro.id'
+  ['Setting up Waydroid. It downloads Android once (about 1 GB), so this takes a while...']='正在设置 Waydroid。它会下载一次安卓（约 1 GB），需要一些时间...'
+  ['Starting Android...']='正在启动安卓...'
+  ['Downloading F-Droid...']='正在下载 F-Droid...'
+  ['Downloading needs curl. Get it with: e install curl']='下载需要 curl。安装方法：e install curl'
+  ['F-Droid is installed. Open it from your app menu, or run: waydroid app launch org.fdroid.fdroid']='F-Droid 已安装。从应用菜单打开，或运行：waydroid app launch org.fdroid.fdroid'
+  ['Aurora Store is in F-Droid: open F-Droid and search for Aurora Store.']='Aurora Store 在 F-Droid 里：打开 F-Droid 搜索 Aurora Store。'
+  ['The Play Store is ready. Open Waydroid from your app menu and sign in with your Google account.']='Play 商店已就绪。从应用菜单打开 Waydroid，用你的 Google 账号登录。'
+  ['If Google says this device isn'\''t certified, see https://docs.waydro.id/faq/google-play-certification']='如果 Google 提示设备未认证，请看 https://docs.waydro.id/faq/google-play-certification'
+  ['Waydroid is ready. Open it from your app menu.']='Waydroid 已就绪。从应用菜单打开它。'
+  ['Waydroid is ready. Get the app for %s as an .apk file and run: waydroid app install FILE.apk']='Waydroid 已就绪。下载 %s 的 .apk 文件，然后运行：waydroid app install 文件.apk'
+  ['Waydroid help: %s']='Waydroid 帮助：%s'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

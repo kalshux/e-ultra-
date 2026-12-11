@@ -285,6 +285,23 @@ TR=(
   ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s não é software livre. Permitir apps não livres no configuration.nix?'
   ['%s is already in configuration.nix.']='%s já está no configuration.nix.'
   ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s não está no configuration.nix. Se você instalou com nix-env, remova com: nix-env -e %s'
+  ['%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.']='%s é um app Android. O e pode rodá-lo com o Waydroid, que roda apps Android no Linux.'
+  ['Sets up Waydroid, which runs Android apps on Linux.']='Configura o Waydroid, que roda apps Android no Linux.'
+  ['Waydroid needs a Wayland desktop (like Plasma or GNOME on Wayland). This session isn'\''t Wayland, so Android may not start.']='O Waydroid precisa de um desktop Wayland (como Plasma ou GNOME no Wayland). Esta sessão não é Wayland, então o Android pode não iniciar.'
+  ['e can'\''t install Waydroid on this system by itself. See https://docs.waydro.id']='O e não consegue instalar o Waydroid neste sistema sozinho. Veja https://docs.waydro.id'
+  ['Installing Waydroid first...']='Instalando o Waydroid primeiro...'
+  ['Waydroid didn'\''t install. See https://docs.waydro.id']='O Waydroid não foi instalado. Veja https://docs.waydro.id'
+  ['Setting up Waydroid. It downloads Android once (about 1 GB), so this takes a while...']='Configurando o Waydroid. Ele baixa o Android uma vez (cerca de 1 GB), então demora um pouco...'
+  ['Starting Android...']='Iniciando o Android...'
+  ['Downloading F-Droid...']='Baixando o F-Droid...'
+  ['Downloading needs curl. Get it with: e install curl']='Para baixar é preciso o curl. Instale com: e install curl'
+  ['F-Droid is installed. Open it from your app menu, or run: waydroid app launch org.fdroid.fdroid']='O F-Droid está instalado. Abra pelo menu de apps ou rode: waydroid app launch org.fdroid.fdroid'
+  ['Aurora Store is in F-Droid: open F-Droid and search for Aurora Store.']='A Aurora Store está no F-Droid: abra o F-Droid e procure Aurora Store.'
+  ['The Play Store is ready. Open Waydroid from your app menu and sign in with your Google account.']='A Play Store está pronta. Abra o Waydroid pelo menu de apps e entre com sua conta Google.'
+  ['If Google says this device isn'\''t certified, see https://docs.waydro.id/faq/google-play-certification']='Se o Google disser que o dispositivo não é certificado, veja https://docs.waydro.id/faq/google-play-certification'
+  ['Waydroid is ready. Open it from your app menu.']='O Waydroid está pronto. Abra pelo menu de apps.'
+  ['Waydroid is ready. Get the app for %s as an .apk file and run: waydroid app install FILE.apk']='O Waydroid está pronto. Pegue o app %s como arquivo .apk e rode: waydroid app install ARQUIVO.apk'
+  ['Waydroid help: %s']='Ajuda do Waydroid: %s'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

@@ -485,6 +485,48 @@ E_NIXOS_MARK="$SANDBOX/NIXOS" says "takes one of: config, profile"   ultra set n
 E_NIXOS_MARK="$SANDBOX/NIXOS" run ultra set nix_installs config >/dev/null
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_install vlc" "install vlc"
 
+
+# Android apps through Waydroid
+expect "_e_android_app fdroid"     "get f-droid"
+expect "_e_android_app fdroid"     "install f droid"
+expect "_e_android_app playstore"  "install the play store"
+expect "_e_android_app"            "set up waydroid"
+expect "_e_android_app"            "install android apps"
+expect "_e_android_app"            "run android apps"
+expect_says "is an Android app"    "install f droid"
+expect_says "runs Android apps"    "set up waydroid"
+expect "apt-get update && "        "install updates"
+expect_says "not sure what you mean" "get the time"
+expect "apt-get install -y vlc"    "get me vlc"
+says "is an Android app"           install f droid
+mkdir -p "$SANDBOX/adbin" "$SANDBOX/aptmiss"
+cat > "$SANDBOX/adbin/waydroid" <<'STUB'
+#!/bin/sh
+echo "waydroid $*" >> "$WAYDROID_LOG"
+[ "$1" = status ] && printf 'Session:\tRUNNING\n'
+exit 0
+STUB
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && echo apk > "$2"; shift; done\n' > "$SANDBOX/adbin/curl"
+printf '#!/bin/sh\nexec "$@"\n' > "$SANDBOX/adbin/sudo"
+printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/adbin/systemctl"
+printf '#!/bin/sh\nexit 1\n' > "$SANDBOX/aptmiss/apt-cache"
+chmod +x "$SANDBOX"/adbin/* "$SANDBOX/aptmiss/apt-cache"
+export WAYDROID_LOG="$SANDBOX/waydroid.log"
+# shellcheck disable=SC1090  # the lib modules, sourced by name
+ad() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; for m in distro pkgnames configs nixos android; do source "$ROOT/lib/$m.sh"; done; "$@" ) 2>&1; }
+adw() { PATH="$SANDBOX/adbin:$PATH" E_WAYDROID_CFG="$SANDBOX/waydroid.cfg" ad "$@"; }
+check '[[ "$(WAYLAND_DISPLAY= adw _e_android_app)" == *"Wayland"* ]]' "Waydroid warns when the desktop isn't Wayland"
+rm -f "$SANDBOX/waydroid.cfg" "$WAYDROID_LOG"
+check 'o=$(WAYLAND_DISPLAY=wayland-0 adw _e_android_app fdroid); [[ "$o" != *"Wayland"* && "$o" == *"F-Droid is installed"* ]]' "no Wayland warning on Wayland"
+check 'grep -qx "waydroid init" "$WAYDROID_LOG" && grep -qx "waydroid app install $HOME/Downloads/F-Droid.apk" "$WAYDROID_LOG" && [[ -s "$HOME/Downloads/F-Droid.apk" ]]' "F-Droid: set up Waydroid, download the apk, install it"
+echo "system_ota = https://ota.waydro.id/system/lineage/waydroid_x86_64/VANILLA.json" > "$SANDBOX/waydroid.cfg"; rm -f "$WAYDROID_LOG"
+check '[[ "$(WAYLAND_DISPLAY=wayland-0 adw _e_android_app playstore)" == *"sign in"* ]] && grep -qx "waydroid init -s GAPPS -f" "$WAYDROID_LOG"' "Play Store: switch Waydroid to the Google image, then sign in"
+check '[[ "$(PATH="$SANDBOX/pacbin:$PATH" E_PKG_MGR=pacman ad _android_install_cmd)" == "_src_install aur waydroid" ]]' "Waydroid from the AUR when pacman doesn't have it"
+check '[[ "$(E_PKG_MGR=apt ad _android_install_cmd)" == *"apt-get install -y waydroid" ]]' "Waydroid from the repos when they have it"
+check '[[ "$(PATH="$SANDBOX/aptmiss:$PATH" E_PKG_MGR=apt ad _android_install_cmd)" == *"https://repo.waydro.id"*"apt-get install -y waydroid" ]]' "Waydroid from its own repo on Debian and Ubuntu"
+check '[[ "$(E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env ad _android_install_cmd)" == "_nixos_enable virtualisation.waydroid.enable true" ]]' "Waydroid on NixOS is an option in configuration.nix"
+check '[[ "$(E_PKG_MGR=xyz ad _e_android_app)" == *"docs.waydro.id"* ]]' "unknown systems get the Waydroid docs"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

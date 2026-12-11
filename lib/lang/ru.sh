@@ -285,6 +285,23 @@ TR=(
   ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s не свободное ПО. Разрешить несвободные приложения в configuration.nix?'
   ['%s is already in configuration.nix.']='%s уже есть в configuration.nix.'
   ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s нет в configuration.nix. Если вы ставили его через nix-env, удалите так: nix-env -e %s'
+  ['%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.']='%s это Android-приложение. e может запустить его через Waydroid, который запускает Android-приложения в Linux.'
+  ['Sets up Waydroid, which runs Android apps on Linux.']='Настраивает Waydroid, который запускает Android-приложения в Linux.'
+  ['Waydroid needs a Wayland desktop (like Plasma or GNOME on Wayland). This session isn'\''t Wayland, so Android may not start.']='Waydroid нужен рабочий стол Wayland (например, Plasma или GNOME на Wayland). Эта сессия не Wayland, поэтому Android может не запуститься.'
+  ['e can'\''t install Waydroid on this system by itself. See https://docs.waydro.id']='e не может сам установить Waydroid в этой системе. Смотрите https://docs.waydro.id'
+  ['Installing Waydroid first...']='Сначала ставим Waydroid...'
+  ['Waydroid didn'\''t install. See https://docs.waydro.id']='Waydroid не установился. Смотрите https://docs.waydro.id'
+  ['Setting up Waydroid. It downloads Android once (about 1 GB), so this takes a while...']='Настраиваем Waydroid. Android скачивается один раз (около 1 ГБ), это займёт время...'
+  ['Starting Android...']='Запускаем Android...'
+  ['Downloading F-Droid...']='Скачиваем F-Droid...'
+  ['Downloading needs curl. Get it with: e install curl']='Для загрузки нужен curl. Установите: e install curl'
+  ['F-Droid is installed. Open it from your app menu, or run: waydroid app launch org.fdroid.fdroid']='F-Droid установлен. Откройте его из меню приложений или выполните: waydroid app launch org.fdroid.fdroid'
+  ['Aurora Store is in F-Droid: open F-Droid and search for Aurora Store.']='Aurora Store есть в F-Droid: откройте F-Droid и найдите Aurora Store.'
+  ['The Play Store is ready. Open Waydroid from your app menu and sign in with your Google account.']='Play Store готов. Откройте Waydroid из меню приложений и войдите в свой аккаунт Google.'
+  ['If Google says this device isn'\''t certified, see https://docs.waydro.id/faq/google-play-certification']='Если Google пишет, что устройство не сертифицировано, смотрите https://docs.waydro.id/faq/google-play-certification'
+  ['Waydroid is ready. Open it from your app menu.']='Waydroid готов. Откройте его из меню приложений.'
+  ['Waydroid is ready. Get the app for %s as an .apk file and run: waydroid app install FILE.apk']='Waydroid готов. Скачайте приложение %s как файл .apk и выполните: waydroid app install ФАЙЛ.apk'
+  ['Waydroid help: %s']='Справка по Waydroid: %s'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

@@ -285,6 +285,23 @@ TR=(
   ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s মুক্ত সফটওয়্যার নয়। configuration.nix-এ অ-মুক্ত অ্যাপ অনুমতি দেবেন?'
   ['%s is already in configuration.nix.']='%s আগে থেকেই configuration.nix-এ আছে।'
   ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s configuration.nix-এ নেই। nix-env দিয়ে ইনস্টল করে থাকলে এভাবে সরান: nix-env -e %s'
+  ['%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.']='%s একটি Android অ্যাপ। e এটি Waydroid দিয়ে চালাতে পারে, যা Linux-এ Android অ্যাপ চালায়।'
+  ['Sets up Waydroid, which runs Android apps on Linux.']='Waydroid সেট আপ করে, যা Linux-এ Android অ্যাপ চালায়।'
+  ['Waydroid needs a Wayland desktop (like Plasma or GNOME on Wayland). This session isn'\''t Wayland, so Android may not start.']='Waydroid-এর Wayland ডেস্কটপ লাগে (যেমন Wayland-এ Plasma বা GNOME)। এই সেশন Wayland নয়, তাই Android চালু নাও হতে পারে।'
+  ['e can'\''t install Waydroid on this system by itself. See https://docs.waydro.id']='e এই সিস্টেমে নিজে থেকে Waydroid ইনস্টল করতে পারে না। দেখুন https://docs.waydro.id'
+  ['Installing Waydroid first...']='আগে Waydroid ইনস্টল হচ্ছে...'
+  ['Waydroid didn'\''t install. See https://docs.waydro.id']='Waydroid ইনস্টল হয়নি। দেখুন https://docs.waydro.id'
+  ['Setting up Waydroid. It downloads Android once (about 1 GB), so this takes a while...']='Waydroid সেট আপ হচ্ছে। এটি একবার Android ডাউনলোড করে (প্রায় 1 GB), তাই কিছুটা সময় লাগবে...'
+  ['Starting Android...']='Android চালু হচ্ছে...'
+  ['Downloading F-Droid...']='F-Droid ডাউনলোড হচ্ছে...'
+  ['Downloading needs curl. Get it with: e install curl']='ডাউনলোডের জন্য curl লাগবে। এভাবে নিন: e install curl'
+  ['F-Droid is installed. Open it from your app menu, or run: waydroid app launch org.fdroid.fdroid']='F-Droid ইনস্টল হয়েছে। অ্যাপ মেনু থেকে খুলুন, বা চালান: waydroid app launch org.fdroid.fdroid'
+  ['Aurora Store is in F-Droid: open F-Droid and search for Aurora Store.']='Aurora Store F-Droid-এ আছে: F-Droid খুলে Aurora Store খুঁজুন।'
+  ['The Play Store is ready. Open Waydroid from your app menu and sign in with your Google account.']='Play Store প্রস্তুত। অ্যাপ মেনু থেকে Waydroid খুলে আপনার Google অ্যাকাউন্টে সাইন ইন করুন।'
+  ['If Google says this device isn'\''t certified, see https://docs.waydro.id/faq/google-play-certification']='Google যদি বলে ডিভাইসটি সার্টিফায়েড নয়, দেখুন https://docs.waydro.id/faq/google-play-certification'
+  ['Waydroid is ready. Open it from your app menu.']='Waydroid প্রস্তুত। অ্যাপ মেনু থেকে খুলুন।'
+  ['Waydroid is ready. Get the app for %s as an .apk file and run: waydroid app install FILE.apk']='Waydroid প্রস্তুত। %s-এর .apk ফাইল নিয়ে চালান: waydroid app install FILE.apk'
+  ['Waydroid help: %s']='Waydroid সাহায্য: %s'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো

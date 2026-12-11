@@ -142,6 +142,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/configs.sh" ]] && source "${_E_LIB_DIR}/configs.sh" || true
 # shellcheck source=lib/nixos.sh
 [[ -f "${_E_LIB_DIR}/nixos.sh" ]] && source "${_E_LIB_DIR}/nixos.sh" || true
+# shellcheck source=lib/android.sh
+[[ -f "${_E_LIB_DIR}/android.sh" ]] && source "${_E_LIB_DIR}/android.sh" || true
 # shellcheck source=lib/plugins.sh
 [[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
 settings_load
@@ -1071,7 +1073,9 @@ _pkg_list() {
 
 if [[ -z "$CMD" ]]; then
   PKG=""
-  if [[ "$I" =~ ^reinstall[[:space:]]+(.+)$ ]]; then
+  if [[ "$I" =~ ^((set[[:space:]]*up|install|get|enable)[[:space:]]+(waydroid|android)|(install|run|get|use)[[:space:]]+android[[:space:]]+apps?)$ ]]; then
+    CMD="_e_android_app"; INTENT="android-app"; IS_DESTRUCTIVE=true
+  elif [[ "$I" =~ ^reinstall[[:space:]]+(.+)$ ]]; then
     PKG=$(_pkg_list "${BASH_REMATCH[1]}") && CMD="$(_pkg remove "$PKG") && $(_pkg install "$PKG")"
     IS_DESTRUCTIVE=true; INTENT="reinstall"
   elif [[ "$I" =~ ^(uninstall|remove|purge|get[[:space:]]rid[[:space:]]of)[[:space:]]+(.+)$ ]]; then
@@ -1079,7 +1083,12 @@ if [[ -z "$CMD" ]]; then
     IS_DESTRUCTIVE=true; INTENT="package-remove"
   elif [[ "$I" =~ ^(search|look[[:space:]]up|find)[[:space:]]+(for[[:space:]]+)?(a[[:space:]]+)?(package|pkg)s?[[:space:]]+(for[[:space:]]+|called[[:space:]]+|named[[:space:]]+)?([a-z0-9._+-]+)$ ]]; then
     PKG="${BASH_REMATCH[6]}"; CMD=$(_pkg search "$PKG"); INTENT="package-search"
-  elif [[ "$I" =~ ^(install|add[[:space:]]+package|add[[:space:]]+packages)[[:space:]]+(.+)$ ]]; then
+  elif [[ "$I" =~ ^get[[:space:]]+(the[[:space:]]+)?(.+)$ ]] && _get="${BASH_REMATCH[2]}" && declare -f _pkg_table &>/dev/null && _pkg_table "$_get" >/dev/null; then
+    # "get" only installs apps e knows by name, so "get the time" isn't an install
+    INTENT="package-install"
+    if PKG=$(_pkg_list "$_get"); then _pkg_install_cmd "$PKG"; fi
+    IS_DESTRUCTIVE=true
+  elif ! [[ "$I" =~ ^install[[:space:]]+(the[[:space:]]+|all[[:space:]]+)?updates$ ]] && [[ "$I" =~ ^(install|add[[:space:]]+package|add[[:space:]]+packages)[[:space:]]+(.+)$ ]]; then
     INTENT="package-install"
     if PKG=$(_pkg_list "${BASH_REMATCH[2]}"); then
       if declare -f _pkg_install_cmd &>/dev/null; then _pkg_install_cmd "$PKG"; else CMD=$(_pkg install "$PKG"); fi
@@ -1363,6 +1372,8 @@ _and() {
 _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
+    android-app)      if [[ "$CMD" == "_e_android_app "?* ]]; then _t '%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.' "$(_android_pretty "${CMD#_e_android_app }")"
+                      else _t 'Sets up Waydroid, which runs Android apps on Linux.'; fi ;;
     config-edit)      _t 'Opens %s in your editor. e saves a copy first and checks the file after.' "$TARGET" ;;
     config-set)       _t 'Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.' "$TARGET" ;;
     config-undo)      if [[ -n "${TARGET:-}" ]]; then _t 'Puts back the copy of %s that e saved before its last change.' "$TARGET"; else _t 'Puts back the last config file e changed.'; fi ;;
@@ -1518,7 +1529,7 @@ if [[ "$CMD" == find\ * ]] && ! command -v find &>/dev/null; then
 fi
 
 case "$INTENT" in
-  package-*|reinstall|clean-cache)     _confirm_key=confirm_install ;;
+  package-*|reinstall|clean-cache|android-app) _confirm_key=confirm_install ;;
   delete|delete-bulk|empty-trash)      _confirm_key=confirm_delete ;;
   kill|restart-app)                    _confirm_key=confirm_close ;;
   service|service-sound)               _confirm_key=confirm_services ;;
@@ -1556,6 +1567,7 @@ if (( rc != 0 && rc != 130 )); then
                                _sug=$(declare -f _pkg_suggest &>/dev/null && _pkg_suggest "${PKG%% *}")
                                [[ -n "$_sug" ]] && echo -e "  ${CD}$(_t 'Did you mean: %s' "$_sug")${C0}" ;;
     package-*)                 echo -e "  ${CD}$(_t 'Is your internet working? Try: e am i online')${C0}" ;;
+    android-app)               echo -e "  ${CD}$(_t 'Waydroid help: %s' https://docs.waydro.id)${C0}" ;;
     service)                   echo -e "  ${CD}$(_t 'See why with: e status %s' "$SVC_NAME")${C0}" ;;
     git-commit)                echo -e "  ${CD}$(_t 'If git asked who you are, set it once:')${C0}"
                                echo -e "  ${CD}  git config --global user.name \"Your Name\"${C0}"

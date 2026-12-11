@@ -285,6 +285,23 @@ TR=(
   ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s مفت سافٹ ویئر نہیں ہے۔ configuration.nix میں غیر مفت ایپس کی اجازت دیں؟'
   ['%s is already in configuration.nix.']='%s پہلے سے configuration.nix میں ہے۔'
   ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s configuration.nix میں نہیں ہے۔ اگر آپ نے اسے nix-env سے انسٹال کیا تھا تو اس سے ہٹائیں: nix-env -e %s'
+  ['%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.']='%s ایک Android ایپ ہے۔ e اسے Waydroid سے چلا سکتا ہے، جو Linux پر Android ایپس چلاتا ہے۔'
+  ['Sets up Waydroid, which runs Android apps on Linux.']='Waydroid سیٹ کرتا ہے، جو Linux پر Android ایپس چلاتا ہے۔'
+  ['Waydroid needs a Wayland desktop (like Plasma or GNOME on Wayland). This session isn'\''t Wayland, so Android may not start.']='Waydroid کو Wayland ڈیسک ٹاپ چاہیے (جیسے Wayland پر Plasma یا GNOME)۔ یہ سیشن Wayland نہیں ہے، اس لیے Android شاید شروع نہ ہو۔'
+  ['e can'\''t install Waydroid on this system by itself. See https://docs.waydro.id']='e اس سسٹم پر Waydroid خود انسٹال نہیں کر سکتا۔ دیکھیں https://docs.waydro.id'
+  ['Installing Waydroid first...']='پہلے Waydroid انسٹال ہو رہا ہے...'
+  ['Waydroid didn'\''t install. See https://docs.waydro.id']='Waydroid انسٹال نہیں ہوا۔ دیکھیں https://docs.waydro.id'
+  ['Setting up Waydroid. It downloads Android once (about 1 GB), so this takes a while...']='Waydroid سیٹ ہو رہا ہے۔ یہ ایک بار Android ڈاؤن لوڈ کرتا ہے (تقریباً 1 GB)، اس لیے کچھ وقت لگے گا...'
+  ['Starting Android...']='Android شروع ہو رہا ہے...'
+  ['Downloading F-Droid...']='F-Droid ڈاؤن لوڈ ہو رہا ہے...'
+  ['Downloading needs curl. Get it with: e install curl']='ڈاؤن لوڈ کے لیے curl چاہیے۔ اس سے لیں: e install curl'
+  ['F-Droid is installed. Open it from your app menu, or run: waydroid app launch org.fdroid.fdroid']='F-Droid انسٹال ہو گیا۔ اسے ایپ مینو سے کھولیں، یا چلائیں: waydroid app launch org.fdroid.fdroid'
+  ['Aurora Store is in F-Droid: open F-Droid and search for Aurora Store.']='Aurora Store، F-Droid میں ہے: F-Droid کھولیں اور Aurora Store تلاش کریں۔'
+  ['The Play Store is ready. Open Waydroid from your app menu and sign in with your Google account.']='Play Store تیار ہے۔ ایپ مینو سے Waydroid کھولیں اور اپنے Google اکاؤنٹ سے سائن ان کریں۔'
+  ['If Google says this device isn'\''t certified, see https://docs.waydro.id/faq/google-play-certification']='اگر Google کہے کہ یہ ڈیوائس تصدیق شدہ نہیں ہے، تو دیکھیں https://docs.waydro.id/faq/google-play-certification'
+  ['Waydroid is ready. Open it from your app menu.']='Waydroid تیار ہے۔ اسے ایپ مینو سے کھولیں۔'
+  ['Waydroid is ready. Get the app for %s as an .apk file and run: waydroid app install FILE.apk']='Waydroid تیار ہے۔ %s کی .apk فائل لیں اور چلائیں: waydroid app install FILE.apk'
+  ['Waydroid help: %s']='Waydroid مدد: %s'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے
