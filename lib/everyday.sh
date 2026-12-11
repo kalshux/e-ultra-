@@ -418,26 +418,37 @@ _e_cleanup() {
 
 # ── swap a command whose tool is missing for one that reads /proc ───────────
 _e_fallback() {
-  local have_ps=0 have_awk=0
+  local have_ps=0 have_awk=0 old="$CMD"
   # busybox ps (Alpine) has no --sort: count it as missing
   ps -eo pid= --sort=-pid &>/dev/null && have_ps=1
   command -v awk &>/dev/null && have_awk=1
+  _FB_SHOW=""
   case "$CMD" in
-    "free -h") command -v free &>/dev/null || CMD="_e_mem" ;;
-    uptime*) command -v uptime &>/dev/null || CMD="_e_uptime" ;;
-    lscpu*) command -v lscpu &>/dev/null || CMD="_e_cpu" ;;
-    who) command -v who &>/dev/null || CMD="_e_who" ;;
-    *thermal_zone*) CMD="_e_temp" ;;
-    *"/proc/net/fib_trie"*|"ip addr show | grep 'inet ' | awk"*) (( have_awk )) && command -v ip &>/dev/null || CMD="_e_ips" ;;
-    "ss -tlnp") CMD="_e_ports" ;;
-    "ip -brief address"*) CMD="_e_ifaces" ;;
-    "find "*" -type f 2>/dev/null | wc -l") command -v find &>/dev/null || CMD="_e_count_files $X_DIR" ;;
-    "find "*" -type d -empty"*) command -v find &>/dev/null || CMD="_e_empty_dirs $X_DIR" ;;
+    "free -h") command -v free &>/dev/null || { CMD="_e_mem"; _FB_SHOW="/proc/meminfo"; } ;;
+    uptime*) command -v uptime &>/dev/null || { CMD="_e_uptime"; _FB_SHOW="/proc/uptime"; } ;;
+    lscpu*) command -v lscpu &>/dev/null || { CMD="_e_cpu"; _FB_SHOW="/proc/cpuinfo"; } ;;
+    who) command -v who &>/dev/null || { CMD="_e_who"; _FB_SHOW="loginctl list-sessions"; } ;;
+    *thermal_zone*) CMD="_e_temp"; _FB_SHOW="/sys/class/thermal/*/temp" ;;
+    *"/proc/net/fib_trie"*|"ip addr show | grep 'inet ' | awk"*)
+      (( have_awk )) && command -v ip &>/dev/null || { CMD="_e_ips"; _FB_SHOW="/proc/net/fib_trie"; } ;;
+    "ss -tlnp") command -v ss &>/dev/null || { CMD="_e_ports"; _FB_SHOW="/proc/net/tcp"; } ;;
+    "ip -brief address"*) command -v ip &>/dev/null || { CMD="_e_ifaces"; _FB_SHOW="/sys/class/net"; } ;;
+    "find "*" -type f 2>/dev/null | wc -l") command -v find &>/dev/null || { CMD="_e_count_files $X_DIR"; _FB_SHOW="bash: $X_DIR/**"; } ;;
+    "find "*" -type d -empty"*) command -v find &>/dev/null || { CMD="_e_empty_dirs $X_DIR"; _FB_SHOW="bash: $X_DIR/**/"; } ;;
     ps\ *) if (( ! have_ps )); then
-              if [[ "$CMD" == *sort=-%mem* ]]; then CMD="_e_top_proc mem 10"; else CMD="_e_top_proc cpu 10"; fi
+              if [[ "$CMD" == *sort=-%mem* ]]; then CMD="_e_top_proc mem 10"; _FB_SHOW="/proc/*/status"
+              else CMD="_e_top_proc cpu 10"; _FB_SHOW="/proc/*/stat"; fi
             fi ;;
-    _e_top_apps*) (( have_ps && have_awk )) || CMD="_e_top_proc ${CMD#_e_top_apps }" ;;
+    _e_top_apps*) if (( ! have_ps || ! have_awk )); then
+                    CMD="_e_top_proc ${CMD#_e_top_apps }"
+                    [[ "$CMD" == *mem* ]] && _FB_SHOW="/proc/*/status" || _FB_SHOW="/proc/*/stat"
+                  fi ;;
   esac
+  # say which program is missing
+  if [[ -n "$_FB_SHOW" ]]; then
+    local miss; miss=$(_e_missing_tool "$old")
+    [[ -n "$miss" ]] && _FB_SHOW+="  ($(_t 'no %s here' "$miss"))"
+  fi
   return 0
 }
 

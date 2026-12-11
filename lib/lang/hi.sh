@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='कोई नेटवर्क पता नहीं। यह कंप्यूटर किसी नेटवर्क से नहीं जुड़ा है।'
   ['Nothing is listening for connections.']='कोई भी कनेक्शन का इंतज़ार नहीं कर रहा।'
   ['No duplicate files found.']='कोई डुप्लिकेट फ़ाइल नहीं मिली।'
+  ['no %s here']='यहाँ %s नहीं है'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

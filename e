@@ -1595,13 +1595,16 @@ fi
 _why=$(_explain)
 [[ "${E_SET[explain]}" == yes ]] || _why=""
 _simplify
+# a tool is missing: answer from /proc and /sys instead
+_FB_SHOW=""
+declare -f _e_fallback &>/dev/null && _e_fallback
 case "$INTENT" in
   about)   _show="uname, free, df and /etc/os-release" ;;
   battery) _show="cat /sys/class/power_supply/BAT*/capacity" ;;
   online)  _show="ping 1.1.1.1, then a DNS lookup" ;;
   empty-trash) _show="gio trash --empty, ~/.local/share/Trash" ;;
   check-installed) _show="command -v ${PKG}" ;;
-  *)       _show="${X_SHOW:-${_SIMPLE_LABEL:-$CMD}}" ;;
+  *)       _show="${_FB_SHOW:-${X_SHOW:-${_SIMPLE_LABEL:-$CMD}}}" ;;
 esac
 if [[ "${E_SET[simplify]}" == 2 && "$INTENT" != launch-cmd ]]; then
   [[ -n "$_why" ]] && printf "   ${CG}→${C0} %s\n" "$_why"
@@ -1611,9 +1614,6 @@ else
 fi
 
 $DRY_RUN && { echo -e "\n  ${CD}$(_t 'Dry run: nothing was changed.')${C0}"; exit 0; }
-
-# a tool is missing: answer from /proc and /sys instead
-declare -f _e_fallback &>/dev/null && _e_fallback
 
 if [[ "$CMD" == ps\ * ]] && ! command -v ps &>/dev/null; then
   echo -e "  ${CR}e:${C0} $(_t 'listing programs needs ps. Get it with: e install procps')"

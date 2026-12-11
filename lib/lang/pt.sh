@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='Nenhum endereço de rede. Este computador não está conectado a uma rede.'
   ['Nothing is listening for connections.']='Nada está esperando conexões.'
   ['No duplicate files found.']='Nenhum arquivo duplicado.'
+  ['no %s here']='aqui não tem %s'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

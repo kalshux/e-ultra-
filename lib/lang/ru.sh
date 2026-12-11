@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='Нет сетевого адреса. Компьютер не подключён к сети.'
   ['Nothing is listening for connections.']='Никто не ждёт подключений.'
   ['No duplicate files found.']='Дубликатов нет.'
+  ['no %s here']='%s здесь нет'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

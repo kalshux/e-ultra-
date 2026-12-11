@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='کوئی نیٹ ورک پتہ نہیں۔ یہ کمپیوٹر کسی نیٹ ورک سے نہیں جڑا۔'
   ['Nothing is listening for connections.']='کوئی بھی کنکشن کا انتظار نہیں کر رہا۔'
   ['No duplicate files found.']='کوئی ڈپلیکیٹ فائل نہیں ملی۔'
+  ['no %s here']='یہاں %s نہیں ہے'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

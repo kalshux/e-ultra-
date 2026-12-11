@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='Aucune adresse réseau. Cet ordinateur n'\''est connecté à aucun réseau.'
   ['Nothing is listening for connections.']='Rien n'\''attend de connexion.'
   ['No duplicate files found.']='Aucun fichier en double.'
+  ['no %s here']='pas de %s ici'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc

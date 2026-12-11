@@ -28,12 +28,18 @@ cd "$HOME" || exit 1
 sleep 300 &
 SLEEPER=$!
 
+# dry runs only show a command: stand-ins for tools a minimal system lacks keep
+# them the same everywhere (the tests near the end cover the missing-tool case)
+FAKE="$SANDBOX/faketools"; mkdir -p "$FAKE"
+for t in ps free lscpu ss ip who uptime; do
+  command -v "$t" >/dev/null || { printf '#!/bin/sh\nexit 0\n' > "$FAKE/$t"; chmod +x "$FAKE/$t"; }
+done
 picked() {
-  bash "$E" -n "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -m1 '→' | sed 's/^ *→ //; s/sudo //g'
+  PATH="$PATH:$FAKE" bash "$E" -n "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -m1 '→' | sed 's/^ *→ //; s/sudo //g'
 }
 
 said() {
-  bash "$E" -n "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'
+  PATH="$PATH:$FAKE" bash "$E" -n "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'
 }
 
 run() { bash "$E" "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
@@ -91,7 +97,7 @@ expect "du -sh"                    "what's using space in downloads"
 expect "uname, free, df"           about this computer
 expect "power_supply/BAT"          battery
 expect "ping 1.1.1.1"              am i online
-if command -v ip &>/dev/null; then expect "ip addr show" "what's my ip"; else expect "fib_trie" "what's my ip"; fi
+expect "ip addr show" "what's my ip"
 expect "ifconfig.me"               "what's my public ip"
 expect "os-release"                "which linux is this"
 expect "thermal"                   "is my cpu too hot"
@@ -791,6 +797,7 @@ check '[[ "$(bare about this computer)" == *"used of"* && "$(bare about this com
 check '[[ "$(bare what is eating my ram)" == *" MB"* ]]'               "top programs without ps"
 check '[[ "$(bare check temperature)" != *"didn"* ]]'                  "temperature never fails"
 check '[[ "$(bare uptime)" != *"command not found"* ]]'                "uptime alias without uptime"
+check '[[ "$(bare how much ram do i have)" == *"/proc/meminfo  (no free here)"* ]]' "shows where the answer comes from when free is missing"
 check 'bash "$E" where am i </dev/null >/dev/null' "a command that worked exits with 0"
 NOFREE="$SANDBOX/nofree"; mkdir -p "$NOFREE"; ln -sf "$(command -v bash)" "$NOFREE/bash"
 printf '#!/bin/sh\nexit 127\n' > "$NOFREE/smartctl"

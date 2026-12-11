@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='네트워크 주소가 없어요. 이 컴퓨터는 네트워크에 연결되어 있지 않아요.'
   ['Nothing is listening for connections.']='연결을 기다리는 프로그램이 없어요.'
   ['No duplicate files found.']='중복 파일이 없어요.'
+  ['no %s here']='여기엔 %s 없음'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘

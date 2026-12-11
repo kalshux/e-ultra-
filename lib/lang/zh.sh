@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='没有网络地址。这台电脑没有连接网络。'
   ['Nothing is listening for connections.']='没有程序在等待连接。'
   ['No duplicate files found.']='没有重复的文件。'
+  ['no %s here']='这里没有 %s'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

@@ -415,6 +415,7 @@ TR=(
   ['No network address. This computer is not connected to a network.']='لا يوجد عنوان شبكة. هذا الحاسوب غير متصل بأي شبكة.'
   ['Nothing is listening for connections.']='لا شيء ينتظر اتصالات.'
   ['No duplicate files found.']='لا توجد ملفات مكررة.'
+  ['no %s here']='لا يوجد %s هنا'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة
