@@ -253,6 +253,13 @@ TR=(
   ['not charging']='চার্জ হচ্ছে না'
   ['unknown']='অজানা'
   ['Plugin %s has an error.']='প্লাগইন %s এ একটি ত্রুটি আছে।'
+  ['Couldn'\''t back up %s, so nothing was changed.']='%s এর ব্যাকআপ নেওয়া যায়নি, তাই কিছু বদলানো হয়নি।'
+  ['Couldn'\''t write %s.']='%s এ লেখা যায়নি।'
+  ['That change would break %s, so e put it back.']='এই পরিবর্তনে %s নষ্ট হয়ে যেত, তাই e আগেরটা ফিরিয়ে দিয়েছে।'
+  ['Couldn'\''t check %s, but there'\''s a backup: %s']='%s যাচাই করা যায়নি, তবে একটি ব্যাকআপ আছে: %s'
+  ['No backups of %s yet.']='%s এর এখনও কোনো ব্যাকআপ নেই।'
+  ['No backups yet.']='এখনও কোনো ব্যাকআপ নেই।'
+  ['Put back %s from %s.']='%s কে %s এর সংস্করণে ফিরিয়ে আনা হয়েছে।'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো

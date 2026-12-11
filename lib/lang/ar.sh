@@ -253,6 +253,13 @@ TR=(
   ['not charging']='لا يشحن'
   ['unknown']='غير معروف'
   ['Plugin %s has an error.']='في الإضافة %s خطأ.'
+  ['Couldn'\''t back up %s, so nothing was changed.']='تعذّر نسخ %s احتياطيًا، لذا لم يتغير شيء.'
+  ['Couldn'\''t write %s.']='تعذّرت الكتابة في %s.'
+  ['That change would break %s, so e put it back.']='هذا التغيير كان سيُفسد %s، لذا أعاده e كما كان.'
+  ['Couldn'\''t check %s, but there'\''s a backup: %s']='تعذّر فحص %s، لكن هناك نسخة احتياطية: %s'
+  ['No backups of %s yet.']='لا توجد نسخ احتياطية من %s بعد.'
+  ['No backups yet.']='لا توجد نسخ احتياطية بعد.'
+  ['Put back %s from %s.']='أُعيد %s إلى نسخة %s.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

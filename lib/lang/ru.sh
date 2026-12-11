@@ -253,6 +253,13 @@ TR=(
   ['not charging']='не заряжается'
   ['unknown']='неизвестно'
   ['Plugin %s has an error.']='В плагине %s ошибка.'
+  ['Couldn'\''t back up %s, so nothing was changed.']='Не удалось сделать резервную копию %s, поэтому ничего не изменено.'
+  ['Couldn'\''t write %s.']='Не удалось записать %s.'
+  ['That change would break %s, so e put it back.']='Это изменение сломало бы %s, поэтому e вернул всё как было.'
+  ['Couldn'\''t check %s, but there'\''s a backup: %s']='Не удалось проверить %s, но есть резервная копия: %s'
+  ['No backups of %s yet.']='Резервных копий %s пока нет.'
+  ['No backups yet.']='Резервных копий пока нет.'
+  ['Put back %s from %s.']='%s возвращён к версии от %s.'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

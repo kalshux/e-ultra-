@@ -368,6 +368,25 @@ expect "df -h"                    "show disk space"
 rm -f "$HOME/.config/e-ultra/plugins/hello.sh"
 expect_not "hello from plugin"    "say hello"
 
+# safe config edits: back up, change, check, and put it back if it's broken
+CFG_T="$SANDBOX/cfg"; mkdir -p "$CFG_T"
+cfg() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$ROOT/lib/configs.sh"; "$@" ) 2>&1; }
+printf '{"a":1}\n' > "$CFG_T/s.json"; printf '{"a":2}\n' > "$CFG_T/new.json"; printf '{"a":\n' > "$CFG_T/bad.json"
+check '[[ "$(cfg _cfg_write "$CFG_T/s.json" "$CFG_T/new.json"; echo "rc=$?")" == *"rc=0"* ]]' "config write keeps a good change"
+check 'grep -q "\"a\":2" "$CFG_T/s.json"' "the good change is in the file"
+check '[[ $(wc -l < "$XDG_DATA_HOME/e-ultra/backups/index") -eq 1 ]]' "the backup is listed"
+check '[[ "$(cfg _cfg_write "$CFG_T/s.json" "$CFG_T/bad.json"; echo "rc=$?")" == *"put it back"*"rc=1"* ]]' "a breaking change is refused"
+check 'grep -q "\"a\":2" "$CFG_T/s.json"' "the broken change was put back"
+check '[[ $(wc -l < "$XDG_DATA_HOME/e-ultra/backups/index") -eq 1 ]]' "a refused change leaves no backup entry"
+check '[[ "$(cfg _cfg_restore_last "$CFG_T/s.json"; cat "$CFG_T/s.json")" == *"\"a\":1"* ]]' "undo puts back the earlier version"
+check '[[ "$(cfg _cfg_restore_last; echo "rc=$?")" == *"rc=1"* ]]' "undo with no backups left says so"
+mkdir -p "$SANDBOX/minbin"; for t in cp mv cat mkdir date dirname tee rm chmod; do ln -sf "$(command -v $t)" "$SANDBOX/minbin/$t"; done
+printf '{ a = 1; }\n' > "$CFG_T/c.nix"; printf '{ a = 2; }\n' > "$CFG_T/c2.nix"
+check '[[ "$(PATH="$SANDBOX/minbin" cfg _cfg_write "$CFG_T/c.nix" "$CFG_T/c2.nix"; echo "rc=$?")" == *"t check"*"rc=0"* ]]' "a change e can't check says so and keeps a backup"
+check '[[ "$(cfg _cfg_path pacman)" == /etc/pacman.conf ]]' "config files by name"
+check '[[ "$(cfg _cfg_path sway)" == "$HOME/.config/sway/config" ]]' "user config files by name"
+check '! cfg _cfg_path nope >/dev/null' "unknown config name"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

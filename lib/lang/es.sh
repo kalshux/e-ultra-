@@ -253,6 +253,13 @@ TR=(
   ['not charging']='sin cargar'
   ['unknown']='desconocido'
   ['Plugin %s has an error.']='El plugin %s tiene un error.'
+  ['Couldn'\''t back up %s, so nothing was changed.']='No se pudo hacer una copia de %s, así que no se cambió nada.'
+  ['Couldn'\''t write %s.']='No se pudo escribir %s.'
+  ['That change would break %s, so e put it back.']='Ese cambio rompería %s, así que e lo dejó como estaba.'
+  ['Couldn'\''t check %s, but there'\''s a backup: %s']='No se pudo comprobar %s, pero hay una copia: %s'
+  ['No backups of %s yet.']='Todavía no hay copias de %s.'
+  ['No backups yet.']='Todavía no hay copias.'
+  ['Put back %s from %s.']='Se restauró %s a la versión de %s.'
   [__help__]='e {v}: di lo que quieres y e encuentra el comando.
 
   e qué está usando mi ram        e instala vlc

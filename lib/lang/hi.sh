@@ -253,6 +253,13 @@ TR=(
   ['not charging']='चार्ज नहीं हो रही'
   ['unknown']='पता नहीं'
   ['Plugin %s has an error.']='प्लगइन %s में गड़बड़ी है।'
+  ['Couldn'\''t back up %s, so nothing was changed.']='%s का बैकअप नहीं बन सका, इसलिए कुछ नहीं बदला गया।'
+  ['Couldn'\''t write %s.']='%s में लिखा नहीं जा सका।'
+  ['That change would break %s, so e put it back.']='यह बदलाव %s को खराब कर देता, इसलिए e ने उसे वापस रख दिया।'
+  ['Couldn'\''t check %s, but there'\''s a backup: %s']='%s की जाँच नहीं हो सकी, लेकिन बैकअप है: %s'
+  ['No backups of %s yet.']='%s का अभी कोई बैकअप नहीं है।'
+  ['No backups yet.']='अभी कोई बैकअप नहीं है।'
+  ['Put back %s from %s.']='%s को %s वाले संस्करण पर वापस रखा।'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

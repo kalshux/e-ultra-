@@ -253,6 +253,13 @@ TR=(
   ['not charging']='چارج نہیں ہو رہی'
   ['unknown']='معلوم نہیں'
   ['Plugin %s has an error.']='پلگ ان %s میں خرابی ہے۔'
+  ['Couldn'\''t back up %s, so nothing was changed.']='%s کا بیک اپ نہیں بن سکا، اس لیے کچھ نہیں بدلا گیا۔'
+  ['Couldn'\''t write %s.']='%s میں لکھا نہیں جا سکا۔'
+  ['That change would break %s, so e put it back.']='یہ تبدیلی %s کو خراب کر دیتی، اس لیے e نے اسے واپس رکھ دیا۔'
+  ['Couldn'\''t check %s, but there'\''s a backup: %s']='%s کی جانچ نہیں ہو سکی، لیکن بیک اپ موجود ہے: %s'
+  ['No backups of %s yet.']='%s کا ابھی کوئی بیک اپ نہیں ہے۔'
+  ['No backups yet.']='ابھی کوئی بیک اپ نہیں ہے۔'
+  ['Put back %s from %s.']='%s کو %s والے ورژن پر واپس رکھ دیا۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

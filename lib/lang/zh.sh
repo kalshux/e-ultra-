@@ -253,6 +253,13 @@ TR=(
   ['not charging']='未充电'
   ['unknown']='未知'
   ['Plugin %s has an error.']='插件 %s 有错误。'
+  ['Couldn'\''t back up %s, so nothing was changed.']='无法备份 %s，所以没有做任何更改。'
+  ['Couldn'\''t write %s.']='无法写入 %s。'
+  ['That change would break %s, so e put it back.']='这个更改会弄坏 %s，所以 e 已经把它恢复了。'
+  ['Couldn'\''t check %s, but there'\''s a backup: %s']='无法检查 %s，但已有备份：%s'
+  ['No backups of %s yet.']='%s 还没有备份。'
+  ['No backups yet.']='还没有备份。'
+  ['Put back %s from %s.']='已恢复 %s（%s 的版本）。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc
