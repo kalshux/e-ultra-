@@ -6,18 +6,18 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
-Packages for the latest release (1.2):
+Packages for the latest release (1.3):
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v1.2/e-ultra_1.2-1_all.deb
-sudo apt install ./e-ultra_1.2-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/download/v1.3/e-ultra_1.3-1_all.deb
+sudo apt install ./e-ultra_1.3-1_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.2/e-ultra-1.2-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.3/e-ultra-1.3-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.2/e-ultra-1.2-1-any.pkg.tar.zst
+sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.3/e-ultra-1.3-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
@@ -33,6 +33,15 @@ sudo ./install.sh       # everyone, /usr/local/bin/e
 
 A user install adds `~/.local/bin` to your `PATH` in `~/.bashrc` and `~/.zshrc` if it isn't there already. Open a new terminal afterwards.
 
+To update later:
+
+```sh
+e update yourself              # or: e --update
+e check for e ultra updates
+```
+
+`e` updates the same way it was installed: `git pull` for a clone, the release package for apt, dnf and pacman installs, and the release download for `install.sh` installs.
+
 ## Usage
 
 ```
@@ -46,7 +55,7 @@ $ e find pdfs bigger than 5mb in downloads
 
 $ e install vlc and gimp
    → sudo apt-get install -y vlc gimp
-     Downloads and installs vlc gimp.
+     Downloads and installs vlc and gimp.
    Run it? [y/N]
 
 $ e close firefox
@@ -78,13 +87,80 @@ Run `e` on its own for a menu, `e help` for more examples, or `e ultra` for sett
 
 When `gio` or `trash-put` is installed, deleting a single file or folder moves it to the trash. `e` refuses to delete `/`, your home folder or system directories.
 
+## Installing apps
+
+`e install` works out the package name for your distro before it installs anything. "obs studio" is one app, not two packages:
+
+```
+$ e install obs studio
+   → sudo pacman -S --needed --noconfirm obs-studio
+     Downloads and installs obs-studio.
+   Run it? [y/N]
+```
+
+If your distro doesn't have an app, `e` gets it from the AUR on Arch, or from Flathub everywhere else. If a name doesn't exist at all, it says so and suggests close matches instead of failing halfway through.
+
+You can also pick where an app comes from:
+
+```
+e install spotify from aur        # Arch only, through paru or yay
+e install vlc from flathub        # just for you, no admin password
+e install htop from fedora        # runs inside a Fedora box, shows up in your app menu
+e remove htop from fedora
+```
+
+The boxes use [distrobox](https://distrobox.it). You can pick `ubuntu`, `debian`, `fedora`, `opensuse`, `alpine`, `void` or `arch`. The first time, `e` installs distrobox and podman, and downloads that distro.
+
+## Android apps
+
+`e install f droid` sets up [Waydroid](https://waydro.id), which runs Android apps on Linux, and then installs F-Droid inside it. `e install the play store` sets up Waydroid with Google's apps instead, and then you sign in. `e set up waydroid` just sets up Waydroid.
+
+Waydroid needs a Wayland desktop (Plasma, GNOME and most others today). `e` warns you if you're on X11. The first setup downloads Android once, about 1 GB.
+
+## NixOS
+
+On NixOS, `e install vlc` adds `vlc` to `environment.systemPackages` in `/etc/nixos/configuration.nix` and runs `nixos-rebuild switch`. If the rebuild fails, `e` puts your old `configuration.nix` back, and the system stays on the generation it was already running. Apps that aren't free software (Steam, Discord, Spotify...) ask before `e` turns on `allowUnfree`.
+
+`e remove vlc` takes an app out the same way, and `e update everything` runs `nixos-rebuild switch --upgrade`. If you'd rather use `nix-env`, run `e ultra set nix_installs profile`.
+
+## Config files
+
+`e` can open, change and undo config files by name:
+
+```
+e edit my bashrc
+e edit fstab
+e set Color to yes in pacman config
+e set PermitRootLogin to no in sshd config
+e where is my hyprland config
+e undo last config change
+```
+
+Before changing a file, `e` saves a copy in `~/.local/share/e-ultra/backups`. Afterwards it checks the file with the program that reads it (`visudo` for sudoers, `sshd -t`, `nix-instantiate`, `findmnt --verify`, `bash -n` and a few others). If the check fails, it puts the old file back and shows you what was wrong.
+
+The names it knows are bash, zsh, fish, git, ssh, sshd, sudoers, pacman, makepkg, mkinitcpio, fstab, hosts, hostname, grub, nixos, dnf, apt, environment, locale, sway, hyprland, i3, kitty, alacritty, foot, waybar and nvim. For anything else, give the path: `e edit /etc/something.conf`.
+
+## Coding
+
+`e code ...` passes your request to [Claude Code](https://claude.com/claude-code) if you have it, in the folder you're in:
+
+```
+$ e code a snake game in python
+   → claude 'a snake game in python'
+     Asks Claude Code to do this in ~/projects. It asks before it changes any file.
+```
+
+Without Claude Code, it asks a local model through [Ollama](https://ollama.com) and saves the result in `~/e-projects`. The model is `qwen2.5-coder` unless you pick another one with `e ultra set ai_model NAME`. With neither installed, `e` tells you how to get one: `e install claude code` or `e install ollama`.
+
+`e make me a bouncing ball game` still works without either of them, from a built-in template.
+
 ## How it works
 
 `e` is a bash script, not an AI. It matches what you type against a list of patterns ("install X", "find pdfs bigger than 5mb", "what's eating my ram") and fills in the matching shell command. The same words always give the same command. Nothing you type is sent anywhere.
 
-The only network use is the obvious kind: installing packages, `e am i online`, and `e what's my public ip` (asks ifconfig.me).
+The only network use is the obvious kind: installing packages, `e am i online`, `e what's my public ip` (asks ifconfig.me) and `e update yourself` (asks GitHub). After a system update, `e` also asks GitHub once whether there's a newer `e`.
 
-One optional exception: `e make me a python script that ...` writes a starter file from a built-in template. If you have [Ollama](https://ollama.com) installed, it asks your local `codellama` model instead and tells you the code came from a model before running anything.
+The coding commands are the one place AI comes in, and only if you've installed Claude Code or Ollama yourself (see [Coding](#coding)). Code from a model is labeled as such, and `e` asks before running it.
 
 ## Languages
 
@@ -122,17 +198,22 @@ Run `e ultra` to open the settings. That's where you choose what `e` asks about,
 
 ```
 $ e ultra
-  1) Ask before install/remove              [on]
-  2) Ask before deleting                    [on]
-  3) Ask before closing apps                [on]
-  4) Ask before service changes             [on]
-  5) Ask before restart/shutdown            [on]
-  6) Ask before move/copy                  [off]
-  7) Ask before git push                    [on]
-  8) Simplify level                     [0 full]
-  9) Explain each command                   [on]
-  10) Delete to trash if possible           [on]
+  1) Language                          [auto]
+  2) Ask before install/remove           [on]
+  3) Ask before deleting                 [on]
+  4) Ask before closing apps             [on]
+  5) Ask before service changes          [on]
+  6) Ask before restart/shutdown         [on]
+  7) Ask before move/copy               [off]
+  8) Ask before git push                 [on]
+  9) Ask before changing config files    [on]
+  10) Simplify level                 [0 full]
+  11) Explain each command               [on]
+  12) Delete to trash if possible        [on]
+  13) Local AI model (Ollama)  [qwen2.5-coder]
 ```
+
+On NixOS there's one more: whether apps go in `configuration.nix` or through `nix-env`.
 
 Pick a number to switch it. Changes are saved straight away to `~/.config/e-ultra/config`.
 
@@ -165,6 +246,22 @@ e ultra reset                 # back to defaults
 
 Even with every "ask before" switch turned off, `e` still refuses to delete `/`, your home folder or system directories. Running a command typed after `e run` always asks first.
 
+## Plugins
+
+A plugin teaches `e` new phrases. It's a bash file in `~/.config/e-ultra/plugins/` (or `/etc/e-ultra/plugins/` for everyone on the computer) with a function whose name starts with `e_plugin_`. The function looks at `$I`, the request in lowercase, and sets `CMD` if the request is one it handles:
+
+```bash
+# ~/.config/e-ultra/plugins/weather.sh
+e_plugin_weather() {
+  [[ "$I" == "weather" || "$I" == "what's the weather" ]] || return 0
+  CMD="curl -s wttr.in/?0"
+  INTENT="plugin-weather"
+  E_PLUGIN_WHY="Shows today's weather from wttr.in."
+}
+```
+
+Set `IS_DESTRUCTIVE=true` if `e` should ask before running it. Plugins run before the built-in phrases, so they can also change what an existing phrase does.
+
 ## Uninstall
 
 ```sh
@@ -176,7 +273,7 @@ This removes the `e` command and its files. It asks before deleting the cache in
 
 ## Compatibility
 
-`e` needs bash 4 or newer. It detects the package manager (apt, pacman, dnf, zypper, xbps, apk, nix or Termux `pkg`) and the init system (systemd, OpenRC, runit or SysV). The test suite passes on Ubuntu 24.04, Debian 12, Arch, Fedora 41, openSUSE Tumbleweed and Kali Rolling. Alpine and Void should work but haven't been tested.
+`e` needs bash 4.4 or newer. It detects the package manager (apt, pacman, dnf, zypper, xbps, apk, nix or Termux `pkg`) and the init system (systemd, OpenRC, runit or SysV). The test suite passes on Ubuntu 24.04, Debian 12, Arch, Fedora 41, openSUSE Tumbleweed and Kali Rolling. Alpine and Void should work but haven't been tested.
 
 When you run it as root, it leaves out `sudo`. If `sudo` is missing and `doas` is installed, it uses `doas`. Menus use `dialog` or `whiptail` when available, and plain text otherwise.
 
@@ -188,7 +285,7 @@ To add your own phrases, point `E_HOOK` at a script (see `hooks.example.sh`). `E
 tests/run.sh
 ```
 
-The tests use `e -n`, so they never run anything.
+Most tests use `e -n`, so they never run anything. The rest work on copies in a temporary folder, with stand-ins for `sudo`, package managers, `nixos-rebuild`, Waydroid and distrobox.
 
 ## Support
 

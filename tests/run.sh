@@ -559,7 +559,7 @@ printf '#!/bin/sh\nexec "$@"\n' > "$SANDBOX/srcbin/sudo"
 chmod +x "$SANDBOX"/srcbin/*
 export SRC_LOG="$SANDBOX/src.log"
 # shellcheck disable=SC1090  # the lib modules, sourced by name
-sr() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; for m in distro pkgnames configs nixos sources; do source "$ROOT/lib/$m.sh"; done; "$@" ) 2>&1; }
+sr() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; _tty_read() { printf -v "$1" n; }; _is_yes() { [[ "${1,,}" == y* ]]; }; for m in distro pkgnames configs nixos sources; do source "$ROOT/lib/$m.sh"; done; "$@" ) 2>&1; }
 srb() { PATH="$SANDBOX/srcbin:$PATH" sr "$@"; }
 rm -f "$SRC_LOG"; srb _src_install flathub org.videolan.VLC >/dev/null
 check 'grep -qx "flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo" "$SRC_LOG" && grep -qx "flatpak install --user -y flathub org.videolan.VLC" "$SRC_LOG"' "Flathub installs are just for you, no sudo"
@@ -648,10 +648,12 @@ check '[[ "$(upd update yourself)" == *"is up to date"* ]]' "a second update say
 check '[[ "$(API=missing.json upd update yourself)" == *"reach GitHub"* && "$(bash "$SANDBOX/prefix/bin/e" --version)" == "e 9.9" ]]' "offline: say so and change nothing"
 run ultra set confirm_install yes >/dev/null
 # shellcheck disable=SC1090  # the lib modules, sourced by name
-su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="$ROOT/lib"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
+su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="${LIBDIR:-$ROOT/lib}"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
 check '[[ "$(E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" == *"9.9 is out"* ]]' "after a system update, e mentions its own update"
 check '[[ -z "$(V=9.9 E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" ]]' "no notice when e is up to date"
-check '[[ "$(su9 _e_install_kind)" == git ]]' "a git checkout updates with git"
+mkdir -p "$SANDBOX/clone/.git" "$SANDBOX/clone/lib"
+check '[[ "$(LIBDIR="$SANDBOX/clone/lib" su9 _e_install_kind)" == git ]]' "a git checkout updates with git"
+check '[[ "$(LIBDIR="$SANDBOX/prefix/share/e-ultra/lib" su9 _e_install_kind)" == copy ]]' "an install.sh copy updates from the release download"
 check 'su9 _e_newer 1.10 1.9 && ! su9 _e_newer 1.3 1.3 && ! su9 _e_newer 1.2 1.3' "versions compare like numbers"
 
 
