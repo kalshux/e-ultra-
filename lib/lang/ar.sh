@@ -260,6 +260,18 @@ TR=(
   ['No backups of %s yet.']='لا توجد نسخ احتياطية من %s بعد.'
   ['No backups yet.']='لا توجد نسخ احتياطية بعد.'
   ['Put back %s from %s.']='أُعيد %s إلى نسخة %s.'
+  ['No text editor found. Get one with: e install nano']='لا يوجد محرر نصوص. ثبّت واحدًا بـ: e install nano'
+  ['No changes.']='لا تغييرات.'
+  ['That breaks %s. Undo your change?']='هذا يُفسد %s. أتريد التراجع عن تغييرك؟'
+  ['Put it back. Nothing was changed.']='أُعيد كما كان. لم يتغير شيء.'
+  ['Couldn'\''t find %s in %s, and e won'\''t guess which section it goes in. Change it with: e edit %s']='لم يُعثر على %s في %s، ولن يخمّن e القسم المناسب. غيّره بـ: e edit %s'
+  ['e doesn'\''t know where the %s config is. Use its path, like: e edit /etc/%s.conf']='لا يعرف e مكان إعدادات %s. استخدم مسارها، مثل: e edit /etc/%s.conf'
+  ['Opens %s in your editor. e saves a copy first and checks the file after.']='يفتح %s في محررك. يحفظ e نسخة أولًا ويفحص الملف بعدها.'
+  ['Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.']='يغيّر إعدادًا واحدًا في %s. يحفظ e نسخة أولًا ويعيدها إن كان التغيير سيُفسد الملف.'
+  ['Puts back the copy of %s that e saved before its last change.']='يعيد نسخة %s التي حفظها e قبل آخر تغيير.'
+  ['Puts back the last config file e changed.']='يعيد آخر ملف إعدادات غيّره e.'
+  ['Shows %s.']='يعرض %s.'
+  ['Ask before changing config files']='اسأل قبل تغيير ملفات الإعدادات'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

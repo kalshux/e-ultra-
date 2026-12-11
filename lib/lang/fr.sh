@@ -260,6 +260,18 @@ TR=(
   ['No backups of %s yet.']='Pas encore de sauvegarde de %s.'
   ['No backups yet.']='Pas encore de sauvegarde.'
   ['Put back %s from %s.']='%s a été remis à la version du %s.'
+  ['No text editor found. Get one with: e install nano']='Aucun éditeur de texte. Installez-en un avec : e installe nano'
+  ['No changes.']='Aucun changement.'
+  ['That breaks %s. Undo your change?']='Cela casse %s. Annuler votre changement ?'
+  ['Put it back. Nothing was changed.']='Remis en place. Rien n'\''a été modifié.'
+  ['Couldn'\''t find %s in %s, and e won'\''t guess which section it goes in. Change it with: e edit %s']='%s introuvable dans %s, et e ne devinera pas la section. Modifiez-le avec : e edit %s'
+  ['e doesn'\''t know where the %s config is. Use its path, like: e edit /etc/%s.conf']='e ne sait pas où est la configuration de %s. Donnez son chemin, par exemple : e edit /etc/%s.conf'
+  ['Opens %s in your editor. e saves a copy first and checks the file after.']='Ouvre %s dans votre éditeur. e garde une copie avant et vérifie le fichier après.'
+  ['Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.']='Change un réglage dans %s. e garde une copie avant et la remet si le changement casserait le fichier.'
+  ['Puts back the copy of %s that e saved before its last change.']='Remet la copie de %s que e a gardée avant le dernier changement.'
+  ['Puts back the last config file e changed.']='Remet le dernier fichier de configuration modifié par e.'
+  ['Shows %s.']='Affiche %s.'
+  ['Ask before changing config files']='Demander avant de modifier les fichiers de configuration'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc

@@ -4,7 +4,7 @@
 
 E_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/e-ultra/config"
 
-E_SETTING_KEYS=(lang confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git simplify explain trash)
+E_SETTING_KEYS=(lang confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git confirm_config simplify explain trash)
 
 declare -A E_SET=(
   [lang]=auto
@@ -15,6 +15,7 @@ declare -A E_SET=(
   [confirm_power]=yes
   [confirm_files]=no
   [confirm_git]=yes
+  [confirm_config]=yes
   [simplify]=0
   [explain]=yes
   [trash]=yes
@@ -29,6 +30,7 @@ declare -A E_SET_LABEL=(
   [confirm_power]="Ask before restart/shutdown"
   [confirm_files]="Ask before move/copy"
   [confirm_git]="Ask before git push"
+  [confirm_config]="Ask before changing config files"
   [simplify]="Simplify level"
   [explain]="Explain each command"
   [trash]="Delete to trash if possible"

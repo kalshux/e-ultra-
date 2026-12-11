@@ -752,6 +752,41 @@ if [[ -z "$CMD" ]]; then
   fi
 fi
 
+# ── CONFIG FILES ──────────────────────────────────────────────────────────────
+if [[ -z "$CMD" ]] && declare -f _cfg_path &>/dev/null; then
+  _cn="" _cact="" _ck="" _cv=""
+  if [[ "$INPUT" =~ ^(edit|open|change|modify|fix)[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?([^[:space:]]+)[[:space:]]+(config|configuration|conf|config[[:space:]]+file|settings[[:space:]]+file)$ ]]; then
+    _cn="${BASH_REMATCH[3]}"; _cact=edit
+  elif [[ "$INPUT" =~ ^(edit|open)[[:space:]]+(the[[:space:]]+|my[[:space:]]+)?(config|configuration)[[:space:]]+(file[[:space:]]+)?(for|of)[[:space:]]+([^[:space:]]+)$ ]]; then
+    _cn="${BASH_REMATCH[6]}"; _cact=edit
+  elif [[ "$INPUT" =~ ^edit[[:space:]]+([^[:space:]]*/[^[:space:]]+)$ ]]; then
+    _cn="${BASH_REMATCH[1]}"; _cact=edit
+  elif [[ "$INPUT" =~ ^set[[:space:]]+([^[:space:]=]+)[[:space:]]*(=|[[:space:]]to[[:space:]])[[:space:]]*(.+)[[:space:]]+in[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?([^[:space:]]+)([[:space:]]+(config|configuration|conf|file))?$ ]]; then
+    _ck="${BASH_REMATCH[1]}"; _cv="${BASH_REMATCH[3]}"; _cn="${BASH_REMATCH[5]}"; _cact="set"
+  elif [[ "$I" =~ ^(undo|revert)[[:space:]]+(the[[:space:]]+|my[[:space:]]+)?(last[[:space:]]+)?(config|configuration)([[:space:]]+(file[[:space:]]+)?(change|edit))?$ ]]; then
+    CMD="_cfg_restore_last"; INTENT="config-undo"; IS_DESTRUCTIVE=true
+  elif [[ "$INPUT" =~ ^(restore|undo[[:space:]]+changes[[:space:]]+to)[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?([^[:space:]]+)[[:space:]]+(config|configuration)$ ]]; then
+    _cn="${BASH_REMATCH[3]}"; _cact=undo
+  elif [[ "$INPUT" =~ ^(where[[:space:]]+is|show|show[[:space:]]+me)[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?([^[:space:]]+)[[:space:]]+(config|configuration)([[:space:]]+file)?$ ]]; then
+    _cn="${BASH_REMATCH[3]}"; [[ "${BASH_REMATCH[1],,}" == where* ]] && _cact=where || _cact=show
+  fi
+  if [[ -n "$_cn" ]]; then
+    if _cf=$(_cfg_path "$_cn"); then
+      TARGET="$_cf"
+      case "$_cact" in
+        edit)  CMD="_cfg_edit $(_q "$_cf")"; INTENT="config-edit" ;;
+        set)   CMD="_cfg_set $(_q "$_cf") $(_q "$_ck") $(_q "$_cv")"; INTENT="config-set"; IS_DESTRUCTIVE=true ;;
+        undo)  CMD="_cfg_restore_last $(_q "$_cf")"; INTENT="config-undo"; IS_DESTRUCTIVE=true ;;
+        show)  CMD="cat $(_q "$_cf")"; INTENT="config-show" ;;
+        where) CMD="echo $(_q "$_cf")"; INTENT="config-show" ;;
+      esac
+    elif [[ "$_cact" != show && "$_cact" != where ]]; then
+      echo -e "  ${CR}e:${C0} $(_t "e doesn't know where the %s config is. Use its path, like: e edit /etc/%s.conf" "$_cn" "${_cn,,}")"
+      exit 1
+    fi
+  fi
+fi
+
 # ── SHOW / LIST ───────────────────────────────────────────────────────────────
 if [[ -z "$CMD" ]]; then
   if   [[ "$I" =~ (whats|what.s|show|list|display)[[:space:]]+(me[[:space:]]+)?(running|active|open)[[:space:]]*(process|app|task|program) || "$I" =~ ^(what.s|whats|what[[:space:]]+is)[[:space:]]+running$ ]]; then
@@ -1321,6 +1356,10 @@ _and() {
 _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
+    config-edit)      _t 'Opens %s in your editor. e saves a copy first and checks the file after.' "$TARGET" ;;
+    config-set)       _t 'Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.' "$TARGET" ;;
+    config-undo)      if [[ -n "${TARGET:-}" ]]; then _t 'Puts back the copy of %s that e saved before its last change.' "$TARGET"; else _t 'Puts back the last config file e changed.'; fi ;;
+    config-show)      _t 'Shows %s.' "$TARGET" ;;
     big-files)        _t 'Lists the biggest files in %s (hidden files skipped).' "$(_human_path "$LOC")" ;;
     where)            _t "Shows which folder you're in." ;;
     list)             _t "Lists what's in %s." "$(_human_path "$LOC")" ;;
@@ -1479,6 +1518,7 @@ case "$INTENT" in
   power-*)                             _confirm_key=confirm_power ;;
   move|copy|mkdir|extract|new-file|compress) _confirm_key=confirm_files ;;
   git)                                 _confirm_key=confirm_git ;;
+  config-set|config-undo)              _confirm_key=confirm_config ;;
   *)                                   _confirm_key="" ;;
 esac
 if [[ -n "$_confirm_key" ]]; then

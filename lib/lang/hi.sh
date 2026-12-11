@@ -260,6 +260,18 @@ TR=(
   ['No backups of %s yet.']='%s का अभी कोई बैकअप नहीं है।'
   ['No backups yet.']='अभी कोई बैकअप नहीं है।'
   ['Put back %s from %s.']='%s को %s वाले संस्करण पर वापस रखा।'
+  ['No text editor found. Get one with: e install nano']='कोई टेक्स्ट एडिटर नहीं मिला। इससे लें: e install nano'
+  ['No changes.']='कोई बदलाव नहीं।'
+  ['That breaks %s. Undo your change?']='इससे %s खराब हो जाता है। अपना बदलाव वापस लें?'
+  ['Put it back. Nothing was changed.']='वापस रख दिया। कुछ नहीं बदला।'
+  ['Couldn'\''t find %s in %s, and e won'\''t guess which section it goes in. Change it with: e edit %s']='%s में %s नहीं मिला, और e अंदाज़ा नहीं लगाएगा कि यह किस सेक्शन में जाए। इससे बदलें: e edit %s'
+  ['e doesn'\''t know where the %s config is. Use its path, like: e edit /etc/%s.conf']='e को नहीं पता कि %s की कॉन्फ़िग कहाँ है। उसका पाथ दें, जैसे: e edit /etc/%s.conf'
+  ['Opens %s in your editor. e saves a copy first and checks the file after.']='%s को आपके एडिटर में खोलता है। e पहले कॉपी बचाता है और बाद में फ़ाइल जाँचता है।'
+  ['Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.']='%s में एक सेटिंग बदलता है। e पहले कॉपी बचाता है और अगर बदलाव फ़ाइल खराब करे तो उसे वापस रख देता है।'
+  ['Puts back the copy of %s that e saved before its last change.']='%s की वह कॉपी वापस रखता है जो e ने पिछले बदलाव से पहले बचाई थी।'
+  ['Puts back the last config file e changed.']='e ने जो आख़िरी कॉन्फ़िग फ़ाइल बदली थी उसे वापस रखता है।'
+  ['Shows %s.']='%s दिखाता है।'
+  ['Ask before changing config files']='कॉन्फ़िग फ़ाइल बदलने से पहले पूछें'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

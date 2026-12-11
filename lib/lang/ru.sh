@@ -260,6 +260,18 @@ TR=(
   ['No backups of %s yet.']='Резервных копий %s пока нет.'
   ['No backups yet.']='Резервных копий пока нет.'
   ['Put back %s from %s.']='%s возвращён к версии от %s.'
+  ['No text editor found. Get one with: e install nano']='Текстовый редактор не найден. Установите: e install nano'
+  ['No changes.']='Изменений нет.'
+  ['That breaks %s. Undo your change?']='Это ломает %s. Отменить изменение?'
+  ['Put it back. Nothing was changed.']='Возвращено. Ничего не изменилось.'
+  ['Couldn'\''t find %s in %s, and e won'\''t guess which section it goes in. Change it with: e edit %s']='%s не найден в %s, и e не будет угадывать раздел. Измените так: e edit %s'
+  ['e doesn'\''t know where the %s config is. Use its path, like: e edit /etc/%s.conf']='e не знает, где настройки %s. Укажите путь, например: e edit /etc/%s.conf'
+  ['Opens %s in your editor. e saves a copy first and checks the file after.']='Открывает %s в редакторе. e сначала сохраняет копию, а потом проверяет файл.'
+  ['Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.']='Меняет одну настройку в %s. e сначала сохраняет копию и возвращает её, если изменение сломает файл.'
+  ['Puts back the copy of %s that e saved before its last change.']='Возвращает копию %s, сохранённую e перед последним изменением.'
+  ['Puts back the last config file e changed.']='Возвращает последний файл настроек, изменённый e.'
+  ['Shows %s.']='Показывает %s.'
+  ['Ask before changing config files']='Спрашивать перед изменением файлов настроек'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

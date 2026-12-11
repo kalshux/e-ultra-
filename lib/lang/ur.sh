@@ -260,6 +260,18 @@ TR=(
   ['No backups of %s yet.']='%s کا ابھی کوئی بیک اپ نہیں ہے۔'
   ['No backups yet.']='ابھی کوئی بیک اپ نہیں ہے۔'
   ['Put back %s from %s.']='%s کو %s والے ورژن پر واپس رکھ دیا۔'
+  ['No text editor found. Get one with: e install nano']='کوئی ٹیکسٹ ایڈیٹر نہیں ملا۔ اس سے لیں: e install nano'
+  ['No changes.']='کوئی تبدیلی نہیں۔'
+  ['That breaks %s. Undo your change?']='اس سے %s خراب ہو جاتا ہے۔ اپنی تبدیلی واپس لیں؟'
+  ['Put it back. Nothing was changed.']='واپس رکھ دیا۔ کچھ نہیں بدلا۔'
+  ['Couldn'\''t find %s in %s, and e won'\''t guess which section it goes in. Change it with: e edit %s']='%s میں %s نہیں ملا، اور e اندازہ نہیں لگائے گا کہ یہ کس حصے میں جائے۔ اس سے بدلیں: e edit %s'
+  ['e doesn'\''t know where the %s config is. Use its path, like: e edit /etc/%s.conf']='e کو نہیں پتا کہ %s کی کنفیگ کہاں ہے۔ اس کا راستہ دیں، جیسے: e edit /etc/%s.conf'
+  ['Opens %s in your editor. e saves a copy first and checks the file after.']='%s کو آپ کے ایڈیٹر میں کھولتا ہے۔ e پہلے ایک کاپی رکھتا ہے اور بعد میں فائل جانچتا ہے۔'
+  ['Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.']='%s میں ایک سیٹنگ بدلتا ہے۔ e پہلے ایک کاپی رکھتا ہے اور اگر تبدیلی فائل خراب کرے تو اسے واپس رکھ دیتا ہے۔'
+  ['Puts back the copy of %s that e saved before its last change.']='%s کی وہ کاپی واپس رکھتا ہے جو e نے پچھلی تبدیلی سے پہلے رکھی تھی۔'
+  ['Puts back the last config file e changed.']='e نے جو آخری کنفیگ فائل بدلی تھی اسے واپس رکھتا ہے۔'
+  ['Shows %s.']='%s دکھاتا ہے۔'
+  ['Ask before changing config files']='کنفیگ فائلیں بدلنے سے پہلے پوچھیں'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

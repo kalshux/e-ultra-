@@ -260,6 +260,18 @@ TR=(
   ['No backups of %s yet.']='%s 还没有备份。'
   ['No backups yet.']='还没有备份。'
   ['Put back %s from %s.']='已恢复 %s（%s 的版本）。'
+  ['No text editor found. Get one with: e install nano']='没有找到文本编辑器。安装一个：e install nano'
+  ['No changes.']='没有更改。'
+  ['That breaks %s. Undo your change?']='这样会弄坏 %s。撤销你的更改吗？'
+  ['Put it back. Nothing was changed.']='已恢复，没有做任何更改。'
+  ['Couldn'\''t find %s in %s, and e won'\''t guess which section it goes in. Change it with: e edit %s']='在 %s 中找不到 %s，e 不会猜它属于哪一节。请用这个修改：e edit %s'
+  ['e doesn'\''t know where the %s config is. Use its path, like: e edit /etc/%s.conf']='e 不知道 %s 的配置在哪里。请用路径，例如：e edit /etc/%s.conf'
+  ['Opens %s in your editor. e saves a copy first and checks the file after.']='在编辑器中打开 %s。e 会先保存一份副本，之后检查文件。'
+  ['Changes one setting in %s. e saves a copy first and puts it back if the change would break the file.']='修改 %s 中的一项设置。e 会先保存副本，如果更改会弄坏文件就恢复它。'
+  ['Puts back the copy of %s that e saved before its last change.']='恢复 e 在上次更改前保存的 %s 副本。'
+  ['Puts back the last config file e changed.']='恢复 e 最近修改的配置文件。'
+  ['Shows %s.']='显示 %s。'
+  ['Ask before changing config files']='修改配置文件前询问'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

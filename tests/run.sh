@@ -387,6 +387,30 @@ check '[[ "$(cfg _cfg_path pacman)" == /etc/pacman.conf ]]' "config files by nam
 check '[[ "$(cfg _cfg_path sway)" == "$HOME/.config/sway/config" ]]' "user config files by name"
 check '! cfg _cfg_path nope >/dev/null' "unknown config name"
 
+# config commands: edit, set, undo, by name or path
+expect "_cfg_edit $HOME/.config/sway/config"              "edit sway config"
+expect "_cfg_edit $HOME/.config/sway/config"              "edit the config for sway"
+expect "_cfg_set /etc/pacman.conf ParallelDownloads 10"   "set ParallelDownloads to 10 in pacman config"
+expect "_cfg_set /etc/pacman.conf ParallelDownloads 10"   "set ParallelDownloads = 10 in the pacman config"
+expect "_cfg_restore_last"                                "undo last config change"
+expect "_cfg_restore_last /etc/fstab"                     "restore fstab config"
+expect_says "doesn't know where"                          "edit flurb config"
+printf '[options]\n#ParallelDownloads = 5\n#Color\nHoldPkg = pacman glibc\n' > "$CFG_T/pacman.conf"
+cfg _cfg_set "$CFG_T/pacman.conf" ParallelDownloads 10 >/dev/null
+check 'grep -qx "ParallelDownloads = 10" "$CFG_T/pacman.conf"' "set uncomments and changes a key"
+check 'grep -qx "#Color" "$CFG_T/pacman.conf" && grep -qx "HoldPkg = pacman glibc" "$CFG_T/pacman.conf"' "set leaves other lines alone"
+cfg _cfg_set "$CFG_T/pacman.conf" Color yes >/dev/null
+check 'grep -qx "Color" "$CFG_T/pacman.conf"' "set turns on a bare flag"
+check '[[ "$(cfg _cfg_set "$CFG_T/pacman.conf" NoSuchKey 1; echo "rc=$?")" == *"rc=1"* ]] && ! grep -q NoSuchKey "$CFG_T/pacman.conf"' "set won't guess which section a new key goes in"
+printf 'FOO=1\n' > "$CFG_T/env"
+cfg _cfg_set "$CFG_T/env" BAR "a b" >/dev/null
+check 'grep -qx "BAR=\"a b\"" "$CFG_T/env"' "set adds a new key in the file's own style"
+cfg _cfg_set "$CFG_T/env" FOO 2 >/dev/null
+check 'grep -qx "FOO=2" "$CFG_T/env"' "key=value keeps no spaces"
+cp "$CFG_T/env" "$CFG_T/env.before"; ls "$XDG_DATA_HOME/e-ultra/backups" > "$CFG_T/bk.before"
+said "set FOO to 9 in $CFG_T/env config" >/dev/null
+check 'cmp -s "$CFG_T/env" "$CFG_T/env.before" && [[ "$(ls "$XDG_DATA_HOME/e-ultra/backups")" == "$(cat "$CFG_T/bk.before")" ]]' "dry run changes no file and no backups"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

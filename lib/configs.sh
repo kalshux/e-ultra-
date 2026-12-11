@@ -156,3 +156,86 @@ _cfg_restore_last() {
   if (( ${#lines[@]} )); then printf '%s\n' "${lines[@]}" > "$E_BACKUP_DIR/index"; else : > "$E_BACKUP_DIR/index"; fi
   _t 'Put back %s from %s.' "$f" "$(date -d "@$ts" '+%F %H:%M' 2>/dev/null || echo "$ts")"; echo
 }
+
+# open FILE in your editor (sudoedit for system files), then check it
+_cfg_edit() {
+  local f="$1" b ed="${VISUAL:-${EDITOR:-}}" rc
+  if [[ -z "$ed" ]]; then
+    for ed in nano vim vi ""; do [[ -n "$ed" ]] && _cfg_have "$ed" && break; done
+  fi
+  [[ -n "$ed" ]] || { _t 'No text editor found. Get one with: e install nano'; echo; return 1; }
+  b=$(_cfg_backup "$f") || { _t "Couldn't back up %s, so nothing was changed." "$f"; echo; return 1; }
+  [[ -e "$f" ]] || mkdir -p "$(dirname "$f")" 2>/dev/null || true
+  if [[ -w "$f" ]] || { [[ ! -e "$f" ]] && [[ -w "$(dirname "$f")" ]]; }; then
+    $ed "$f"
+  else
+    SUDO_EDITOR="$ed" sudoedit "$f"
+  fi
+  if [[ "$b" != "-" ]] && cmp -s "$f" "$b" 2>/dev/null; then
+    _cfg_drop_last; rm -f -- "$b"; _t 'No changes.'; echo; return 0
+  fi
+  _cfg_check "$f"; rc=$?
+  if (( rc == 1 )); then
+    printf '   %s %s ' "$(_t 'That breaks %s. Undo your change?' "$f")" "$(_t '[Y/n]')"
+    local REPLY; _tty_read REPLY y
+    if _is_yes "$REPLY"; then
+      _cfg_put_back "$f" "$b"; _cfg_drop_last; [[ "$b" != "-" ]] && rm -f -- "$b"
+      _t 'Put it back. Nothing was changed.'; echo
+      return 1
+    fi
+  elif (( rc == 2 )); then
+    _t "Couldn't check %s, but there's a backup: %s" "$f" "$b"; echo
+  fi
+}
+
+# change one setting: KEY = VALUE, KEY=VALUE, KEY VALUE, or a bare flag
+_cfg_set() {
+  local f="$1" k="$2" v="$3" i hit=-1 kre re new old sep="" ind="" sections=false pass
+  local -a L=()
+  if [[ -r "$f" ]]; then mapfile -t L < "$f"
+  elif [[ -e "$f" ]]; then mapfile -t L < <(sudo cat -- "$f")
+  fi
+  kre=$(printf '%s' "$k" | sed 's/[][\.*^$(){}?+|/]/\\&/g')
+  # a real line wins over a commented-out example
+  for pass in live commented; do
+    for i in "${!L[@]}"; do
+      [[ "${L[i]}" =~ ^[[:space:]]*\[ ]] && sections=true
+      if [[ $pass == live ]]; then re="^([[:space:]]*)${kre}([[:space:]]*=[[:space:]]*|[[:space:]]+|$)"
+      else re="^([[:space:]]*)[#;]+[[:space:]]*${kre}([[:space:]]*=[[:space:]]*|[[:space:]]+|$)"; fi
+      if [[ "${L[i]}" =~ $re ]]; then hit=$i; ind="${BASH_REMATCH[1]}"; sep="${BASH_REMATCH[2]}"; break 2; fi
+    done
+  done
+  if (( hit >= 0 )) && [[ -z "$sep" ]]; then
+    # a bare flag like pacman's Color: yes turns it on, no turns it off
+    case "${v,,}" in
+      yes|true|on|1)  new="${ind}${k}" ;;
+      no|false|off|0) new="${ind}#${k}" ;;
+      *)              new="${ind}${k} = ${v}" ;;
+    esac
+    L[hit]="$new"
+  elif (( hit >= 0 )); then
+    [[ "$sep" == "=" && "$v" == *" "* && "$v" != \"*\" ]] && v="\"$v\""
+    L[hit]="${ind}${k}${sep}${v}"
+  else
+    if $sections; then
+      _t "Couldn't find %s in %s, and e won't guess which section it goes in. Change it with: e edit %s" "$k" "$f" "$f"; echo
+      return 1
+    fi
+    sep=" = "
+    for i in "${!L[@]}"; do
+      if [[ "${L[i]}" =~ ^[A-Za-z_][A-Za-z0-9_.-]*([[:space:]]*=[[:space:]]*) ]]; then sep="${BASH_REMATCH[1]}"; break; fi
+    done
+    [[ "$sep" == "=" && "$v" == *" "* && "$v" != \"*\" ]] && v="\"$v\""
+    L+=("${k}${sep}${v}")
+  fi
+  old=$(mktemp) new=$(mktemp)
+  if (( ${#L[@]} )); then printf '%s\n' "${L[@]}" > "$new"; else : > "$new"; fi
+  # shellcheck disable=SC2024  # read as root if needed, keep the copy as you
+  if [[ -r "$f" ]]; then cat -- "$f" > "$old"; elif [[ -e "$f" ]]; then sudo cat -- "$f" > "$old"; fi
+  if _cfg_write "$f" "$new"; then
+    diff -u --label "$f" --label "$f" "$old" "$new" | tail -n +3
+    rm -f -- "$old" "$new"
+  else
+    rm -f -- "$old" "$new"; return 1
+  fi
+}
