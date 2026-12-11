@@ -4,6 +4,7 @@ E_YES='д да y'
 TR=(
   ['cancel']='отмена'
   ['Choose [1-%d/q]: ']='Выберите [1-%d/q]: '
+  ['Pick a number from 1 to %d.']='Выберите число от 1 до %d.'
   ['(no history yet)']='(истории пока нет)'
   ['Kal OS          (theme, desktop)']='Kal OS          (тема, рабочий стол)'
   ['Settings        (e ultra)']='Настройки       (e ultra)'

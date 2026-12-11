@@ -69,14 +69,19 @@ helper_box() {
     printf "\n  %s" "$(_t 'Choose [1-%d/q]: ' "$n")"
   } >&3
 
-  local sel; _tty_read sel "0"
-  if [[ "$sel" == "q" || -z "$sel" || "$sel" == "0" ]]; then
-    echo "0"
-  elif [[ "$sel" =~ ^[0-9]+$ ]] && (( sel >= 1 && sel <= n )); then
-    echo "$sel"
-  else
-    echo "0"
-  fi
+  local sel tries=0
+  while true; do
+    _tty_read sel "0"
+    sel="${sel//[[:space:]]/}"
+    if [[ "$sel" == [qQ] || "$sel" == "0" ]]; then
+      echo "0"; return
+    elif [[ "$sel" =~ ^[0-9]+$ ]] && (( 10#$sel >= 1 && 10#$sel <= n )); then
+      echo "$(( 10#$sel ))"; return
+    fi
+    # bad input: ask again instead of quietly closing the menu
+    (( ++tries >= 5 )) && { echo "0"; return; }
+    printf "  ${CR}%s${C0}  %s" "$(_t 'Pick a number from 1 to %d.' "$n")" "$(_t 'Choose [1-%d/q]: ' "$n")" >&3
+  done
 }
 
 # ask_input PROMPT  →  echoes user input (empty on cancel)
@@ -210,7 +215,7 @@ I="${I//’/\'}"
 I="${I%%[?!.]}"
 
 _egg=""
-if [[ "$I" =~ ^((do|does)[[:space:]]+(people|anyone|anybody|everyone|everybody|nobody)[[:space:]]+(love|like)[[:space:]]+me|am[[:space:]]+i[[:space:]]+loved|(does|do)[[:space:]]+(anyone|people)[[:space:]]+care[[:space:]]+about[[:space:]]+me)$ ]]; then
+if [[ "$I" =~ ^((do|does)[[:space:]]+(you|u|ya|people|anyone|anybody|someone|somebody|everyone|everybody|nobody)[[:space:]]+(even[[:space:]]+)?(love|like)[[:space:]]+me|(does|do)[[:space:]]+e[[:space:]]+(love|like)[[:space:]]+me|am[[:space:]]+i[[:space:]]+loved|(does|do)[[:space:]]+(anyone|people)[[:space:]]+care[[:space:]]+about[[:space:]]+me)$ ]]; then
   _egg=en
 else
   { _lc="${LC_ALL-}"; LC_ALL=C.UTF-8; } 2>/dev/null
@@ -276,6 +281,28 @@ if [[ -n "$INPUT" ]]; then
     [[ -n "$INPUT" ]] || { show_help; exit 0; }
   fi
 fi
+# drop polite filler so "pls find me a photo under 100mb, thanks" reads as "find a photo under 100mb"
+_polite() {
+  local x="$1" o=""
+  shopt -s nocasematch
+  while [[ "$x" != "$o" ]]; do
+    o="$x"
+    [[ "$x" =~ ^(hey|hi|yo|ok|okay|e)[,[:space:]]+(.+)$ ]] && x="${BASH_REMATCH[2]}"
+    [[ "$x" =~ ^(pls|plz|please|kindly|(can|could|would|will)[[:space:]]+(you|u)|i[[:space:]]+(want|need)[[:space:]]+(you[[:space:]]+)?to)[,[:space:]]+(.+)$ ]] && x="${BASH_REMATCH[6]}"
+    [[ "$x" =~ ^(.+[^,[:space:]])[,[:space:]]+(pls|plz|please|thanks|thank[[:space:]]+you|thx|ty|for[[:space:]]+me)$ ]] && x="${BASH_REMATCH[1]}"
+  done
+  [[ "$x" =~ ^(find|get|search)[[:space:]]+me[[:space:]]+(.+)$ ]] && x="${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+  shopt -u nocasematch
+  printf '%s' "$x"
+}
+if [[ -n "$INPUT" ]]; then
+  _p=$(_polite "$INPUT")
+  if [[ -n "$_p" && "$_p" != "$INPUT" ]]; then
+    INPUT="$_p"; I="${INPUT,,}"; I="${I//’/\'}"; I="${I%%[?!.]}"
+    [[ "$I" =~ ^(help|examples)$ ]] && { show_help; exit 0; }
+  fi
+fi
+
 shopt -s nocasematch
 set -f
 
@@ -469,6 +496,29 @@ _e_simple_disk() {
   df -h -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null | awk 'NR>1 {print $1, $2, $3, $4, $5, $6}' |
     while read -r _ s u _ p m; do _t '%s: %s used of %s (%s full)' "$m" "$u" "$s" "$p"; echo; done
 }
+# top apps by memory or cpu, with helper processes added to their app
+# (firefox tabs count as firefox, .spotify-wrapped shows as spotify)
+_e_top_apps() {
+  local what="${1:-mem}" n="${2:-4}" col=rss
+  [[ "$what" == cpu ]] && col=pcpu
+  ps -eo "$col=,args=" 2>/dev/null | awk -v what="$what" -v n="$n" '
+    {
+      v = $1; a = $2
+      if (a ~ /^\[/) next                      # kernel threads
+      sub(/.*\//, "", a); sub(/:$/, "", a); sub(/^\./, "", a)
+      sub(/-wrap(ped|per)?$/, "", a); sub(/\.(bin|real)$/, "", a)
+      if ((a == "python" || a == "python3" || a == "node" || a == "bash" || a == "sh") && $3 != "" && $3 !~ /^-/) {
+        b = $3; sub(/.*\//, "", b); sub(/\.(py|js|pl|sh)$/, "", b); a = b
+      }
+      if (a ~ /^(ps|awk|sort|head|e)$/ || a == "") next
+      t[a] += v
+    }
+    END { for (k in t) print t[k], k }' | sort -rn | head -"$n" |
+    while read -r v a; do
+      if [[ "$what" == cpu ]]; then printf '%-20s %5.1f%%\n' "$a" "$v"
+      else printf '%-20s %6.0f MB\n' "$a" "$(( v / 1024 ))"; fi
+    done
+}
 _e_installed() {
   if command -v "$1" >/dev/null; then echo "$(_t 'yes:') $(command -v "$1")"
   else _t 'no, %s is not installed (try: e install %s)' "$1" "$1"; echo; fi
@@ -493,7 +543,7 @@ if [[ -z "$CMD" ]]; then
     cpu|processor)                 CMD="lscpu | grep -E 'Model name|^CPU\(s\)|MHz'"; INTENT="system" ;;
     disk|storage|space|df)         CMD="$DISK_CMD";                                     INTENT="disk"   ;;
     net|network|wifi|inet)         CMD="ip addr show | grep -E 'inet |state'";      INTENT="network";;
-    proc|ps|processes|tasks)       CMD="ps aux --sort=-%cpu | head -15";            INTENT="process";;
+    proc|ps|processes|tasks)       CMD="ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -15"; INTENT="process";;
     temp|temperature|thermal)      CMD="cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | awk '{printf \"%.1f\xc2\xb0C\\n\",\$1/1000}'"; INTENT="system" ;;
     top|htop|monitor)              CMD="top";                                        INTENT="process";;
     uptime)                        CMD="uptime -p 2>/dev/null || uptime";           INTENT="system" ;;
@@ -540,6 +590,8 @@ if [[ -z "$CMD" ]] && ! [[ "$I" =~ (package|pkg) ]]; then
       [[ " $I " == *" $word "* ]] && { _find_trigger=true; break; }
     done
   fi
+  # "find big files" means the biggest files, not files named "big" (handled below)
+  [[ "$I" =~ (^|[[:space:]])(big|bigger|biggest|large|larger|largest|huge)[[:space:]]+files ]] && ! parse_size "$I" && _find_trigger=false
   if $_find_trigger; then
     INTENT="find"
     FTYPE=""
@@ -697,11 +749,11 @@ fi
 # ── SHOW / LIST ───────────────────────────────────────────────────────────────
 if [[ -z "$CMD" ]]; then
   if   [[ "$I" =~ (whats|what.s|show|list|display)[[:space:]]+(me[[:space:]]+)?(running|active|open)[[:space:]]*(process|app|task|program) || "$I" =~ ^(what.s|whats|what[[:space:]]+is)[[:space:]]+running$ ]]; then
-    CMD="ps aux --sort=-%cpu | awk 'NR==1 || NR<=21'";       INTENT="process"
+    CMD="ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -21"; INTENT="process"
   elif [[ "$I" =~ (eating.*(ram|memory)|most memory|most ram|top memory|highest memory) ]]; then
-    CMD="ps aux --sort=-%mem | awk 'NR==1 || (NR>1 && NR<=11)'"; INTENT="process"
+    CMD="ps -eo pid,user,%mem,rss,comm --sort=-%mem | head -11"; INTENT="process"
   elif [[ "$I" =~ (whats eating|what.s eating|most cpu|top cpu|highest cpu|using (my |the )?(cpu|processor)|(so|running|is) slow|slowing|lagging|freezing) ]]; then
-    CMD="ps aux --sort=-%cpu | awk 'NR==1 || (NR>1 && NR<=11)'"; INTENT="process"
+    CMD="ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -11"; INTENT="process"
   elif [[ "$I" =~ (open port|listening port|active port|network connection) ]]; then
     CMD="ss -tlnp";                                            INTENT="network"
   elif [[ "$I" =~ (public|external|outside)[[:space:]]+ip ]]; then
@@ -1153,7 +1205,7 @@ if [[ -z "$CMD" ]]; then
   FCMDS=(
     "$DISK_CMD"
     "free -h"
-    "ps aux --sort=-%cpu | head -15"
+    "ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -15"
     "ip -brief addr show"
     "$ABOUT_CMD"
     "cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | awk '{printf \"%.1f°C\\n\",\$1/1000}'"
@@ -1206,7 +1258,7 @@ if [[ -z "$CMD" ]]; then
 
   if [[ -z "$CMD" ]]; then
     echo -e "  ${CR}e:${C0} $(_t 'not sure what you mean by %s' "${CB}\"$*\"${C0}")"
-    if command -v "${INPUT%% *}" &>/dev/null; then
+    if [[ "$(type -t -- "${INPUT%% *}" 2>/dev/null)" == file ]]; then
       echo -e "  ${CD}$(_t '%s is a command. Run it directly: %s' "${INPUT%% *}" "${INPUT}")${C0}"
     else
       echo -e "  ${CD}$(_t 'Run %s for examples.' "${C0}e help${CD}")${C0}"
@@ -1225,8 +1277,8 @@ _human_path() {
   echo "${p/#$HOME/\~}"
 }
 
-SIMPLE_MEM="ps -eo rss=,comm= | awk '\$2 !~ /^(ps|awk|sort|head|sh)\$/ {m[\$2]+=\$1} END {for (k in m) print m[k], k}' | sort -rn | head -4 | awk '{printf \"%-18s %6.0f MB\\n\", \$2, \$1/1024}'"
-SIMPLE_CPU="ps -eo pcpu=,comm= | awk '\$2 !~ /^(ps|awk|sort|head|sh)\$/ {c[\$2]+=\$1} END {for (k in c) print c[k], k}' | sort -rn | head -4 | awk '{printf \"%-18s %5.1f%%\\n\", \$2, \$1}'"
+SIMPLE_MEM="_e_top_apps mem"
+SIMPLE_CPU="_e_top_apps cpu"
 SIMPLE_DISK="_e_simple_disk"
 SIMPLE_IP="ip -brief -4 addr show 2>/dev/null | awk '\$1 != \"lo\" {print \$1 \": \" \$3}'"
 
@@ -1234,7 +1286,7 @@ _simplify() {
   (( ${E_SET[simplify]} >= 1 )) || return 0
   case "$INTENT" in
     process)
-      if [[ "$CMD" == *%mem* ]]; then CMD="$SIMPLE_MEM"; _SIMPLE_LABEL="ps, top 4 programs by memory"
+      if [[ "$CMD" == *sort=-%mem* ]]; then CMD="$SIMPLE_MEM"; _SIMPLE_LABEL="ps, top 4 programs by memory"
       else CMD="$SIMPLE_CPU"; _SIMPLE_LABEL="ps, top 4 programs by CPU"; fi ;;
     disk)
       [[ "$CMD" == "$DISK_CMD" ]] && { CMD="$SIMPLE_DISK"; _SIMPLE_LABEL="df, one line per disk"; }
@@ -1325,7 +1377,7 @@ _explain() {
     launch-app)       _t 'Opens %s.' "$TARGET" ;;
     launch-cmd)       _t 'Runs this command exactly as typed.' ;;
     process)
-      if [[ "$CMD" == *%mem* || "$CMD" == "$SIMPLE_MEM" ]]; then _t 'Lists the programs using the most memory.'
+      if [[ "$CMD" == *sort=-%mem* || "$CMD" == "$SIMPLE_MEM" ]]; then _t 'Lists the programs using the most memory.'
       else _t 'Lists the programs using the most CPU.'; fi ;;
     disk)
       case "$CMD" in

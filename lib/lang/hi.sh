@@ -4,6 +4,7 @@ E_YES='हाँ हां हा जी y'
 TR=(
   ['cancel']='रद्द करें'
   ['Choose [1-%d/q]: ']='चुनें [1-%d/q]: '
+  ['Pick a number from 1 to %d.']='1 से %d तक की कोई संख्या चुनें।'
   ['(no history yet)']='(अभी कोई इतिहास नहीं)'
   ['Kal OS          (theme, desktop)']='Kal OS          (थीम, डेस्कटॉप)'
   ['Settings        (e ultra)']='सेटिंग्स        (e ultra)'

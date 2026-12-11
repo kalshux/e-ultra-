@@ -240,8 +240,8 @@ expect "ls -lAh"                           "show hidden files"
 expect "uptime"                            "how long has my pc been on"
 expect "os-release"                        "what version of linux is this"
 expect "who"                               "who is logged in"
-expect "ps aux --sort=-%cpu"               "what's running"
-expect "ps aux --sort=-%cpu"               "what's using my cpu"
+expect "--sort=-%cpu"                      "what's running"
+expect "--sort=-%cpu"                      "what's using my cpu"
 expect "reboot"                            "restart my computer"
 expect "Trash"                             "empty trash"
 expect "apt-get clean"                     "clear cache"
@@ -338,6 +338,21 @@ said_has "Muestra"      "show disk space"
 says "Idioma"           ultra show
 run ultra set lang auto >/dev/null
 said_has "Shows how full" "show disk space"
+
+# things found testing on NixOS
+says "e:"                         "do you love me"
+says "e:"                         "do u love me?"
+expect_not "is a command"         "do the thing"
+expect "-size -100M"              "pls find me a photo under 100mb"
+expect "-size -100M"              "can you find photos under 100mb please"
+expect "du -h"                    "find big files"
+expect "-size +1G"                "find big files over 1gb"
+expect "--sort=-%mem"             "qué me está comiendo la RAM"
+expect "--sort=-%mem"             "o que está comendo minha ram"
+expect "--sort=-%mem"             "qu'est-ce qui mange ma ram"
+check '[[ "$(source "$ROOT/lib/distro.sh"; E_PKG_MGR=nix-env; _pkg install claude)" == "nix-env -f '"'<nixpkgs>'"' -iA claude-code" ]]' "nix-env install works on NixOS"
+check '[[ "$(source "$ROOT/lib/distro.sh"; E_PKG_MGR=nix; _pkg install "vlc htop")" == "nix profile install nixpkgs#vlc nixpkgs#htop" ]]' "nix profile installs each package"
+check '[[ "$(printf "9/1\n2\n" | bash -c "source <(sed -n \"/^_tty_read()/,/^}/p;/^helper_box()/,/^}/p\" \"$E\"); _t(){ printf \"\$@\"; }; _pad(){ printf %s \"\$1\"; }; exec 3>/dev/null; helper_box t p a b c" 2>/dev/null)" == 2 ]]' "menu asks again after bad input"
 
 echo
 echo "$pass passed, $fail failed"

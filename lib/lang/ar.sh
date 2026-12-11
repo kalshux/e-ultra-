@@ -4,6 +4,7 @@ E_YES='نعم ن أجل ايوه y'
 TR=(
   ['cancel']='إلغاء'
   ['Choose [1-%d/q]: ']='اختر [1-%d/q]: '
+  ['Pick a number from 1 to %d.']='اختر رقمًا من 1 إلى %d.'
   ['(no history yet)']='(لا يوجد سجل بعد)'
   ['Kal OS          (theme, desktop)']='Kal OS          (السمة، سطح المكتب)'
   ['Settings        (e ultra)']='الإعدادات       (e ultra)'

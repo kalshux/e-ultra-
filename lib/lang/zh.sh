@@ -4,6 +4,7 @@ E_YES='是 好 要 确定 对 y'
 TR=(
   ['cancel']='取消'
   ['Choose [1-%d/q]: ']='请选择 [1-%d/q]：'
+  ['Pick a number from 1 to %d.']='请输入 1 到 %d 之间的数字。'
   ['(no history yet)']='（还没有历史记录）'
   ['Kal OS          (theme, desktop)']='Kal OS          （主题、桌面）'
   ['Settings        (e ultra)']='设置            （e ultra）'

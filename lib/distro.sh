@@ -20,8 +20,28 @@ _pkg_detect() {
 }
 [[ -z "${E_PKG_MGR:-}" ]] && _pkg_detect
 
+# nixpkgs names that differ from what people type
+_nix_name() {
+  local w out=()
+  for w in $1; do
+    case "$w" in
+      claude)          w=claude-code ;;
+      code|vs-code)    w=vscode ;;
+      chrome)          w=google-chrome ;;
+      node)            w=nodejs ;;
+      python)          w=python3 ;;
+    esac
+    out+=("$w")
+  done
+  echo "${out[*]}"
+}
+
 _pkg() {
-  local action="${1:-}" pkg="${2:-}"
+  local action="${1:-}" pkg="${2:-}" w nixp=""
+  if [[ "${E_PKG_MGR}" == nix || "${E_PKG_MGR}" == nix-env ]]; then
+    pkg=$(_nix_name "$pkg")
+    for w in $pkg; do nixp+="nixpkgs#$w "; done; nixp="${nixp% }"
+  fi
   case "${E_PKG_MGR}" in
     pacman)
       case "$action" in
@@ -67,14 +87,14 @@ _pkg() {
       esac ;;
     nix-env)
       case "$action" in
-        install) echo "nix-env -iA nixpkgs.${pkg}" ;;
+        install) echo "nix-env -f '<nixpkgs>' -iA ${pkg}" ;;
         remove)  echo "nix-env -e ${pkg}" ;;
         update)  echo "nix-channel --update && nix-env -u" ;;
-        search)  echo "nix-env -qaP ${pkg}" ;;
+        search)  echo "nix-env -f '<nixpkgs>' -qaP '.*${pkg// /.*}.*'" ;;
       esac ;;
     nix)
       case "$action" in
-        install) echo "nix profile install nixpkgs#${pkg}" ;;
+        install) echo "nix profile install ${nixp}" ;;
         remove)  echo "nix profile remove ${pkg}" ;;
         update)  echo "nix flake update" ;;
         search)  echo "nix search nixpkgs ${pkg}" ;;
