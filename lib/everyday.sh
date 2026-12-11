@@ -225,7 +225,7 @@ _e_tool_show() {
   case "$what" in
     volume)
       if command -v wpctl &>/dev/null; then
-        case "$a" in up) echo "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%+" ;; down) echo "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-" ;;
+        case "$a" in up) echo "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+" ;; down) echo "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-" ;;
           mute) echo "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1" ;; unmute) echo "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0" ;; set) echo "wpctl set-volume @DEFAULT_AUDIO_SINK@ $n%" ;; esac
       elif command -v pactl &>/dev/null; then
         case "$a" in up) echo "pactl set-sink-volume @DEFAULT_SINK@ +10%" ;; down) echo "pactl set-sink-volume @DEFAULT_SINK@ -10%" ;;
@@ -238,9 +238,15 @@ _e_tool_show() {
         case "$a" in up) echo "brightnessctl set 10%+" ;; down) echo "brightnessctl set 10%-" ;; set) echo "brightnessctl set $n%" ;; esac
       else echo "/sys/class/backlight/*/brightness"; fi ;;
     screenshot)
-      local t
-      for t in grim gnome-screenshot spectacle scrot import; do command -v "$t" &>/dev/null && { echo "$t ~/Pictures/Screenshot-….png"; return; }; done
-      echo "grim, gnome-screenshot, spectacle or scrot" ;;
+      # the same order _e_screenshot tries them in
+      # shellcheck disable=SC2088  # shown to people, not expanded
+      local shot='~/Pictures/Screenshot-….png'
+      if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v grim &>/dev/null; then echo "grim $shot"
+      elif command -v gnome-screenshot &>/dev/null; then echo "gnome-screenshot -f $shot"
+      elif command -v spectacle &>/dev/null; then echo "spectacle -b -n -f -o $shot"
+      elif [[ -n "${DISPLAY:-}" ]] && command -v scrot &>/dev/null; then echo "scrot $shot"
+      elif [[ -n "${DISPLAY:-}" ]] && command -v import &>/dev/null; then echo "import -window root $shot"
+      else echo "grim, gnome-screenshot, spectacle or scrot"; fi ;;
   esac
 }
 

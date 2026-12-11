@@ -775,8 +775,11 @@ expect "uname, free, df"    "system info"
 
 # the shown command is the one this computer will run
 WPB="$SANDBOX/wpbin"; mkdir -p "$WPB"; printf '#!/bin/sh\nexit 0\n' > "$WPB/wpctl"; chmod +x "$WPB/wpctl"
-check '[[ "$(PATH="$WPB:$PATH" picked turn the volume up)" == "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%+" ]]' "volume shows the real wpctl command"
+check '[[ "$(PATH="$WPB:$PATH" picked turn the volume up)" == "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+" ]]' "volume shows the real wpctl command"
 check '[[ "$(PATH="$WPB:$PATH" picked mute)" == "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1" ]]' "mute shows the real wpctl command"
+printf '#!/bin/sh\nexit 0\n' > "$WPB/grim"; printf '#!/bin/sh\nexit 0\n' > "$WPB/scrot"; chmod +x "$WPB/grim" "$WPB/scrot"
+check '[[ "$(WAYLAND_DISPLAY= DISPLAY=:0 PATH="$WPB:$PATH" picked take a screenshot)" == scrot* ]]' "on X11 the screenshot shows the X11 tool it runs"
+check '[[ "$(WAYLAND_DISPLAY=wayland-0 PATH="$WPB:$PATH" picked take a screenshot)" == grim* ]]' "on Wayland the screenshot shows grim"
 # an app installed from Flathub is uninstalled with flatpak
 FPB="$SANDBOX/fpbin"; mkdir -p "$FPB"
 printf '#!/bin/sh\n[ "$1" = info ] && [ "$2" = com.discordapp.Discord ] && exit 0\nexit 1\n' > "$FPB/flatpak"; chmod +x "$FPB/flatpak"
