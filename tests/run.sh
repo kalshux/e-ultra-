@@ -2,6 +2,10 @@
 # Checks what command e picks for a request, without running anything.
 # Usage: tests/run.sh
 set -u
+# run without a terminal, so no question can sit waiting for an answer
+if [[ -z "${E_TESTS_NOTTY:-}" ]] && setsid -w true 2>/dev/null; then
+  E_TESTS_NOTTY=1 exec setsid -w bash "$0" "$@"
+fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 E="$ROOT/e"
@@ -525,7 +529,8 @@ check '[[ "$(PATH="$SANDBOX/pacbin:$PATH" E_PKG_MGR=pacman ad _android_install_c
 check '[[ "$(E_PKG_MGR=apt ad _android_install_cmd)" == *"apt-get install -y waydroid" ]]' "Waydroid from the repos when they have it"
 check '[[ "$(PATH="$SANDBOX/aptmiss:$PATH" E_PKG_MGR=apt ad _android_install_cmd)" == *"https://repo.waydro.id"*"apt-get install -y waydroid" ]]' "Waydroid from its own repo on Debian and Ubuntu"
 check '[[ "$(E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env ad _android_install_cmd)" == "_nixos_enable virtualisation.waydroid.enable true" ]]' "Waydroid on NixOS is an option in configuration.nix"
-check '[[ "$(E_PKG_MGR=xyz ad _e_android_app)" == *"docs.waydro.id"* ]]' "unknown systems get the Waydroid docs"
+NOWD=$(IFS=:; for d in $PATH; do [[ -x "$d/waydroid" ]] || printf '%s:' "$d"; done); NOWD="${NOWD%:}"
+check '[[ "$(PATH="$NOWD" E_PKG_MGR=xyz ad _e_android_app)" == *"docs.waydro.id"* ]]' "unknown systems get the Waydroid docs"
 
 
 # install from other sources: the AUR, Flathub, or another distro in a box
@@ -566,8 +571,8 @@ check 'grep -qx "flatpak remote-add --if-not-exists --user flathub https://dl.fl
 rm -f "$SRC_LOG"; srb _src_remove flathub org.videolan.VLC >/dev/null
 check 'grep -qx "flatpak uninstall --user -y org.videolan.VLC" "$SRC_LOG"' "Flathub remove"
 check '[[ "$(E_PKG_MGR=apt sr _src_install aur yay)" == *"only for Arch"* ]]' "the AUR is only offered on Arch"
-check '[[ "$(E_PKG_MGR=pacman sr _src_install aur yay)" == *"made by users, not checked by Arch"* ]]' "AUR installs say who made the package"
-printf '#!/bin/sh\n' > "$SANDBOX/srcbin/yay"; printf '#!/bin/sh\n' > "$SANDBOX/srcbin/paru"; chmod +x "$SANDBOX/srcbin/yay" "$SANDBOX/srcbin/paru"
+for t in yay paru; do printf '#!/bin/sh\necho "%s $*" >> "$SRC_LOG"\n' "$t" > "$SANDBOX/srcbin/$t"; chmod +x "$SANDBOX/srcbin/$t"; done
+check '[[ "$(E_PKG_MGR=pacman srb _src_install aur yay)" == *"made by users, not checked by Arch"* ]]' "AUR installs say who made the package"
 check '[[ "$(srb _src_aur_helper)" == paru ]]' "paru is used when it's there"
 rm -f "$SANDBOX/srcbin/paru" "$SANDBOX/srcbin/yay"
 rm -f "$SRC_LOG"; srb _src_install ubuntu htop >/dev/null
@@ -647,7 +652,7 @@ check '[[ -f "$SANDBOX/prefix/share/e-ultra/plugins/mine.sh" && ! -e "$SANDBOX/p
 check '[[ "$(upd update yourself)" == *"is up to date"* ]]' "a second update says it's up to date"
 check '[[ "$(API=missing.json upd update yourself)" == *"reach GitHub"* && "$(bash "$SANDBOX/prefix/bin/e" --version)" == "e 9.9" ]]' "offline: say so and change nothing"
 run ultra set confirm_install yes >/dev/null
-# shellcheck disable=SC1090  # the lib modules, sourced by name
+# shellcheck disable=SC1090,SC2034  # the lib modules, sourced by name; selfupdate.sh reads VERSION
 su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="${LIBDIR:-$ROOT/lib}"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
 check '[[ "$(E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" == *"9.9 is out"* ]]' "after a system update, e mentions its own update"
 check '[[ -z "$(V=9.9 E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" ]]' "no notice when e is up to date"
