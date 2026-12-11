@@ -5,8 +5,8 @@
 # want package names, which differ between distros. E_PKG_TABLE maps one to
 # the other. Columns: what people type (comma separated) | pacman | apt | dnf |
 # nix | flatpak. "-" means that source doesn't have it, "aur:NAME" means it's
-# in the AUR, "@android" means it's an Android app, "@claude" means use the
-# official Claude Code installer.
+# in the AUR, "@android" means it's an Android app, "@claude" and "@ollama" mean
+# use that project's official installer.
 # shellcheck disable=SC2034  # _pkg_install_cmd sets INTENT for e
 
 E_PKG_TABLE='
@@ -35,6 +35,7 @@ android studio|aur:android-studio|-|-|android-studio|com.google.AndroidStudio
 vlc|vlc|vlc|vlc|vlc|org.videolan.VLC
 gimp|gimp|gimp|gimp|gimp|org.gimp.GIMP
 claude,claude code|aur:claude-code|@claude|@claude|claude-code|-
+ollama|ollama|@ollama|@ollama|ollama|-
 node,nodejs,node js|nodejs|nodejs|nodejs|nodejs|-
 python,python3|python|python3|python3|python3|-
 java,jdk,openjdk|jdk-openjdk|default-jdk|java-latest-openjdk|jdk|-
@@ -87,11 +88,11 @@ _pkg_table() {
     canon="${aliases%%,*}"
     if (( col )); then v="${f[col-1]}"
     elif [[ "${f[1]}" == @android ]]; then v="@android"
-    elif [[ "${f[2]}" == @claude ]]; then v="@claude"
+    elif [[ "${f[2]}" == @claude || "${f[2]}" == @ollama ]]; then v="${f[2]}"
     else v="${canon// /-}"; fi
     case "$v" in
       @android) canon="${canon// /}"; echo "@android:${canon//-/}" ;;
-      @claude)  echo "@claude" ;;
+      @claude|@ollama) echo "$v" ;;
       aur:*)    echo "@aur:${v#aur:}" ;;
       -)        if [[ "${f[5]}" != "-" ]]; then echo "@flatpak:${f[5]}"; else echo "@missing:$want"; fi ;;
       *)        echo "$v" ;;
@@ -113,6 +114,7 @@ _pkg_install_cmd() {
       @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")") ;;
       @flatpak:*) extra+=("_src_install flathub $(_q "${t#@flatpak:}")") ;;
       @claude)    extra+=("curl -fsSL https://claude.ai/install.sh | bash") ;;
+      @ollama)    extra+=("curl -fsSL https://ollama.com/install.sh | sh") ;;
       *)          plain+=("$t") ;;
     esac
   done
@@ -132,7 +134,7 @@ _pkg_install_cmd() {
 }
 
 # turn typed words into package names and markers:
-#   @android:NAME  @aur:NAME  @flatpak:ID  @claude  @missing:WORD
+#   @android:NAME  @aur:NAME  @flatpak:ID  @claude  @ollama  @missing:WORD
 _pkg_resolve() {
   local -a w out=() ok=()
   read -ra w <<< "$1"

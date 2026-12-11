@@ -1162,11 +1162,34 @@ if [[ -z "$CMD" ]]; then
   fi
 fi
 
+# ── CODING WITH AI ────────────────────────────────────────────────────────────
+# "code a snake game", "write a script that...": Claude Code if it's there, else a local model
+if [[ -z "$CMD" ]]; then
+  _req=""
+  if [[ "$INPUT" =~ ^code[[:space:]]+(.+)$ ]]; then _req="${BASH_REMATCH[1]}"
+  elif [[ "$I" =~ ^(write|make|build)[[:space:]](.*[[:space:]])?(code|script|app|program|game|website)s?([[:space:]]|$) ]]; then _req="$INPUT"
+  fi
+  [[ "$_req" == . || -e "$_req" ]] && _req=""
+  if [[ -n "$_req" ]]; then
+    if command -v claude &>/dev/null; then
+      CMD="claude ${_req@Q}"; INTENT="code-ai"
+    elif [[ "$I" =~ ^code[[:space:]] ]]; then
+      if command -v ollama &>/dev/null || [[ -n "${E_ULTRA_CODEGEN_CMD:-}" ]]; then
+        CMD="_codegen_run ${_req@Q} ai"; INTENT="code-ai-local"
+      else
+        echo -e "  ${CR}e:${C0} $(_t 'e code needs Claude Code or a local AI model.')"
+        echo -e "  ${CD}$(_t 'Get Claude Code: e install claude code')${C0}"
+        echo -e "  ${CD}$(_t 'Or a free local model: e install ollama')${C0}"
+        exit 1
+      fi
+    fi
+  fi
+fi
+
 # ── CODE GENERATION ───────────────────────────────────────────────────────────
 if [[ -z "$CMD" ]] && declare -f _codegen_detect &>/dev/null && _codegen_detect "$I"; then
   INTENT="codegen"
-  _codegen_run "$INPUT"
-  exit 0
+  CMD="_codegen_run ${INPUT@Q}"
 fi
 
 # ── EXTERNAL HOOK ─────────────────────────────────────────────────────────────
@@ -1392,6 +1415,9 @@ _and() {
 _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
+    code-ai)          _t 'Asks Claude Code to do this in %s. It asks before it changes any file.' "$(_human_path "$PWD")" ;;
+    code-ai-local)    _t 'Asks the local model %s (Ollama) to write this, and saves it in %s.' "$(_codegen_model)" "$(_human_path "$E_PROJECTS_DIR")" ;;
+    codegen)          _t 'Writes a starter program and saves it in %s.' "$(_human_path "$E_PROJECTS_DIR")" ;;
     android-app)      if [[ "$CMD" == "_e_android_app "?* ]]; then _t '%s is an Android app. e can run it with Waydroid, which runs Android apps on Linux.' "$(_android_pretty "${CMD#_e_android_app }")"
                       else _t 'Sets up Waydroid, which runs Android apps on Linux.'; fi ;;
     config-edit)      _t 'Opens %s in your editor. e saves a copy first and checks the file after.' "$TARGET" ;;

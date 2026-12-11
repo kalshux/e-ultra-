@@ -14,11 +14,12 @@ _codegen_detect() {
 }
 
 _codegen_detect_lang() {
-  local q="${1,,}"
-  [[ "$q" =~ \bpython\b|\bpy\b|\bpypy\b ]]                         && echo "python"  && return
-  [[ "$q" =~ \bhtml\b|\bhtml5\b|\bcanvas\b|\bjavascript\b|\bjs\b ]] && echo "html"    && return
-  [[ "$q" =~ \bbash\b|\bshell\b|\bsh\b ]]                          && echo "bash"    && return
-  [[ "$q" =~ \bc\+\+\b|\bcpp\b ]]                                  && echo "cpp"     && return
+  local q=" ${1,,} "
+  q="${q//[^a-z0-9+]/ }"
+  [[ "$q" =~ \ (python|py|pypy)\  ]]                   && echo "python"  && return
+  [[ "$q" =~ \ (html|html5|canvas|javascript|js)\  ]]  && echo "html"    && return
+  [[ "$q" =~ \ (bash|shell|sh)\  ]]                    && echo "bash"    && return
+  [[ "$q" =~ \ (c\+\+|cpp)\  ]]                        && echo "cpp"     && return
   [[ "$q" =~ (ball|bounce|bouncing|gravity|physics|animation|game|moving|moves) ]] && echo "html" && return
   echo ""
 }
@@ -230,12 +231,29 @@ if __name__ == "__main__":
 TPL
 }
 
+# the local model to ask (e ultra set ai_model NAME)
+_codegen_model() { echo "${E_SET[ai_model]:-qwen2.5-coder}"; }
+
+# start the Ollama server if it isn't running, and download the model the first time
+_codegen_ollama_ready() {
+  local m="$1" i
+  if ! ollama list >/dev/null 2>&1; then
+    (nohup ollama serve >/dev/null 2>&1 &)
+    for (( i = 0; i < 15; i++ )); do ollama list >/dev/null 2>&1 && break; sleep 1; done
+  fi
+  ollama list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -q "^${m}\(:\|$\)" && return 0
+  echo -e "  ${CL}$(_t 'Downloading the %s model. This happens once and can take a while...' "$m")${C0}" >&2
+  ollama pull "$m" >&2
+}
+
+# write code for DESC; with "ai" as the second word, ask the AI instead of using a template
 _codegen_run() {
-  local desc="$1"
+  local desc="$1" force_ai="${2:-}"
   local lang
   lang=$(_codegen_detect_lang "$desc")
 
-  if [[ -z "$lang" ]]; then
+  if [[ -z "$lang" && -n "$force_ai" ]]; then lang="ai"
+  elif [[ -z "$lang" ]]; then
     local sel
     sel=$(helper_box "e — Code Gen" \
       "What should I build? \"${desc:0:50}\"" \
@@ -255,7 +273,7 @@ _codegen_run() {
   local slug ext
   slug=$(echo "$desc" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' \
          | sed 's/^-//;s/-$//' | cut -c1-40)
-  case "$lang" in html) ext="html" ;; python) ext="py" ;; bash) ext="sh" ;; *) ext="txt" ;; esac
+  case "$lang" in html) ext="html" ;; python) ext="py" ;; bash) ext="sh" ;; cpp) ext="cpp" ;; *) ext="txt" ;; esac
   slug="${slug:-generated}"
 
   mkdir -p "$E_PROJECTS_DIR"
@@ -265,13 +283,15 @@ _codegen_run() {
   fi
 
   local used_ai=false
-  if [[ "$lang" == "ai" || -n "${E_ULTRA_CODEGEN_CMD:-}" ]]; then
+  if [[ "$lang" == "ai" || -n "$force_ai" || -n "${E_ULTRA_CODEGEN_CMD:-}" ]]; then
     local ai_out=""
     if [[ -n "${E_ULTRA_CODEGEN_CMD:-}" ]]; then
       ai_out=$("${E_ULTRA_CODEGEN_CMD}" "$desc" 2>/dev/null) || true
     elif command -v ollama &>/dev/null; then
-      echo -e "  ${CL}$(_t 'Asking Ollama...')${C0}" >&2
-      ai_out=$(ollama run codellama \
+      local model; model=$(_codegen_model)
+      _codegen_ollama_ready "$model"
+      echo -e "  ${CL}$(_t 'Asking %s (Ollama)...' "$model")${C0}" >&2
+      ai_out=$(ollama run "$model" \
         "Write complete working code for: ${desc}. Output only the code, no explanation." \
         2>/dev/null) || true
     fi
@@ -290,6 +310,8 @@ _codegen_run() {
       html)   _tpl_ball_html         > "$outfile" ;;
       python) _tpl_cli_python "$slug" > "$outfile"; chmod +x "$outfile" ;;
       bash)   _tpl_cli_bash   "$slug" > "$outfile"; chmod +x "$outfile" ;;
+      *)      echo -e "  ${CY}$(_t 'e has no starter template for that. An AI helper can write it: e install claude code')${C0}"
+              return 1 ;;
     esac
   fi
 

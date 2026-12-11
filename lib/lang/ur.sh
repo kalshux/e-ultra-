@@ -324,6 +324,18 @@ TR=(
   ['Uninstalls the Flathub copy of %s.']='%s کی Flathub والی کاپی ہٹاتا ہے۔'
   ['Uninstalls %s from the box running %s.']='%s کو %s والے باکس سے ہٹاتا ہے۔'
   ['e can install from: %s']='e ان سے انسٹال کر سکتا ہے: %s'
+  ['Local AI model (Ollama)']='لوکل AI ماڈل (Ollama)'
+  ['%s takes a model name, like %s']='%s ایک ماڈل کا نام لیتا ہے، جیسے %s'
+  ['Model name (like %s):']='ماڈل کا نام (جیسے %s):'
+  ['Downloading the %s model. This happens once and can take a while...']='%s ماڈل ڈاؤن لوڈ ہو رہا ہے۔ یہ ایک ہی بار ہوتا ہے اور وقت لگ سکتا ہے...'
+  ['Asking %s (Ollama)...']='%s (Ollama) سے پوچھ رہا ہے...'
+  ['e code needs Claude Code or a local AI model.']='e code کو Claude Code یا لوکل AI ماڈل چاہیے۔'
+  ['Get Claude Code: e install claude code']='Claude Code لیں: e install claude code'
+  ['Or a free local model: e install ollama']='یا ایک مفت لوکل ماڈل: e install ollama'
+  ['Asks Claude Code to do this in %s. It asks before it changes any file.']='Claude Code سے یہ کام %s میں کرواتا ہے۔ یہ کسی فائل کو بدلنے سے پہلے پوچھتا ہے۔'
+  ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='لوکل ماڈل %s (Ollama) سے یہ لکھواتا ہے اور %s میں محفوظ کرتا ہے۔'
+  ['Writes a starter program and saves it in %s.']='ایک ابتدائی پروگرام لکھتا ہے اور %s میں محفوظ کرتا ہے۔'
+  ['e has no starter template for that. An AI helper can write it: e install claude code']='e کے پاس اس کا ابتدائی ٹیمپلیٹ نہیں ہے۔ AI ہیلپر اسے لکھ سکتا ہے: e install claude code'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

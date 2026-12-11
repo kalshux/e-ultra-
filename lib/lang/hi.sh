@@ -324,6 +324,18 @@ TR=(
   ['Uninstalls the Flathub copy of %s.']='%s की Flathub वाली कॉपी हटाता है।'
   ['Uninstalls %s from the box running %s.']='%s को %s वाले बॉक्स से हटाता है।'
   ['e can install from: %s']='e इनसे इंस्टॉल कर सकता है: %s'
+  ['Local AI model (Ollama)']='लोकल AI मॉडल (Ollama)'
+  ['%s takes a model name, like %s']='%s एक मॉडल का नाम लेता है, जैसे %s'
+  ['Model name (like %s):']='मॉडल का नाम (जैसे %s):'
+  ['Downloading the %s model. This happens once and can take a while...']='%s मॉडल डाउनलोड हो रहा है। यह एक ही बार होता है और समय लग सकता है...'
+  ['Asking %s (Ollama)...']='%s (Ollama) से पूछ रहा है...'
+  ['e code needs Claude Code or a local AI model.']='e code को Claude Code या लोकल AI मॉडल चाहिए।'
+  ['Get Claude Code: e install claude code']='Claude Code लें: e install claude code'
+  ['Or a free local model: e install ollama']='या एक मुफ़्त लोकल मॉडल: e install ollama'
+  ['Asks Claude Code to do this in %s. It asks before it changes any file.']='Claude Code से यह काम %s में करवाता है। यह किसी फ़ाइल को बदलने से पहले पूछता है।'
+  ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='लोकल मॉडल %s (Ollama) से यह लिखवाता है और %s में सेव करता है।'
+  ['Writes a starter program and saves it in %s.']='एक शुरुआती प्रोग्राम लिखता है और %s में सेव करता है।'
+  ['e has no starter template for that. An AI helper can write it: e install claude code']='e के पास इसका शुरुआती टेम्पलेट नहीं है। AI हेल्पर इसे लिख सकता है: e install claude code'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

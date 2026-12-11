@@ -4,7 +4,7 @@
 
 E_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/e-ultra/config"
 
-E_SETTING_KEYS=(lang confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git confirm_config simplify explain trash)
+E_SETTING_KEYS=(lang confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git confirm_config simplify explain trash ai_model)
 
 declare -A E_SET=(
   [lang]=auto
@@ -19,6 +19,7 @@ declare -A E_SET=(
   [simplify]=0
   [explain]=yes
   [trash]=yes
+  [ai_model]=qwen2.5-coder
   [nix_installs]=config
 )
 
@@ -35,6 +36,7 @@ declare -A E_SET_LABEL=(
   [simplify]="Simplify level"
   [explain]="Explain each command"
   [trash]="Delete to trash if possible"
+  [ai_model]="Local AI model (Ollama)"
   [nix_installs]="NixOS: install apps with"
 )
 
@@ -47,6 +49,10 @@ declare -A E_SET_CHOICE_NAME=(
   [nix_installs:profile]="nix-env"
 )
 
+# settings that take a word you type, like a model name
+declare -A E_SET_TEXT=([ai_model]=1)
+_set_text_ok() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]*$ ]]; }
+
 # only show the NixOS setting on NixOS
 [[ -e "${E_NIXOS_MARK:-/etc/NIXOS}" ]] && E_SETTING_KEYS+=(nix_installs)
 
@@ -56,7 +62,7 @@ settings_load() {
   [[ -f "$E_CONFIG" ]] || return 0
   local line key val
   while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ "$line" =~ ^[[:space:]]*([a-z_]+)[[:space:]]*=[[:space:]]*([a-z0-9]+)[[:space:]]*$ ]] || continue
+    [[ "$line" =~ ^[[:space:]]*([a-z_]+)[[:space:]]*=[[:space:]]*([A-Za-z0-9._:/-]+)[[:space:]]*$ ]] || continue
     key="${BASH_REMATCH[1]}"; val="${BASH_REMATCH[2]}"
     [[ -n "${E_SET[$key]+x}" ]] || continue
     if [[ "$key" == "simplify" ]]; then
@@ -65,6 +71,8 @@ settings_load() {
       [[ "$val" == auto || " ${E_LANGS[*]:-en} " == *" $val "* ]] && E_SET[$key]="$val"
     elif [[ -n "${E_SET_CHOICES[$key]+x}" ]]; then
       [[ " ${E_SET_CHOICES[$key]} " == *" $val "* ]] && E_SET[$key]="$val"
+    elif [[ -n "${E_SET_TEXT[$key]+x}" ]]; then
+      _set_text_ok "$val" && E_SET[$key]="$val"
     else
       [[ "$val" =~ ^(yes|no)$ ]] && E_SET[$key]="$val"
     fi
@@ -93,6 +101,7 @@ settings_value() {
   elif [[ "$k" == "lang" ]]; then
     if [[ "${E_SET[$k]}" == auto ]]; then _t 'auto'; else _lang_name "${E_SET[$k]}"; fi
   elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then printf '%s' "${E_SET_CHOICE_NAME[$k:${E_SET[$k]}]:-${E_SET[$k]}}"
+  elif [[ -n "${E_SET_TEXT[$k]+x}" ]]; then printf '%s' "${E_SET[$k]}"
   elif [[ "${E_SET[$k]}" == yes ]]; then _t on
   else _t off
   fi
@@ -116,7 +125,7 @@ settings_show() {
 settings_set() {
   local k="${1:-}" v="${2:-}"
   [[ "$k" == language ]] && k=lang
-  [[ "$k" != lang && -z "${E_SET_CHOICES[$k]+x}" ]] && case "${v,,}" in on|true|1) [[ "$k" != simplify ]] && v=yes ;; off|false) v=no ;; esac
+  [[ "$k" != lang && -z "${E_SET_CHOICES[$k]+x}" && -z "${E_SET_TEXT[$k]+x}" ]] && case "${v,,}" in on|true|1) [[ "$k" != simplify ]] && v=yes ;; off|false) v=no ;; esac
   if [[ -z "${E_SET[$k]+x}" ]]; then
     echo -e "  ${CR}e:${C0} $(_t 'unknown setting "%s". Settings: %s' "$k" "${E_SETTING_KEYS[*]}")"
     return 1
@@ -125,6 +134,11 @@ settings_set() {
     v="${v,,}"
     if [[ "$v" != auto && " ${E_LANGS[*]:-en} " != *" $v "* ]]; then
       echo -e "  ${CR}e:${C0} $(_t 'language takes auto or one of: %s' "${E_LANGS[*]:-en}")"
+      return 1
+    fi
+  elif [[ -n "${E_SET_TEXT[$k]+x}" ]]; then
+    if ! _set_text_ok "$v"; then
+      echo -e "  ${CR}e:${C0} $(_t '%s takes a model name, like %s' "$k" qwen2.5-coder)"
       return 1
     fi
   elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then
@@ -166,6 +180,10 @@ settings_menu() {
         _lang_load "$u" || true
       elif [[ "$k" == simplify ]]; then
         E_SET[$k]=$(( (E_SET[$k] + 1) % 3 ))
+      elif [[ -n "${E_SET_TEXT[$k]+x}" ]]; then
+        local tv; tv=$(ask_input "$(_t 'Model name (like %s):' qwen2.5-coder)")
+        tv="${tv//[[:space:]]/}"
+        _set_text_ok "$tv" && E_SET[$k]="$tv"
       elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then
         local -a ch; read -ra ch <<< "${E_SET_CHOICES[$k]}"
         local c nc=0

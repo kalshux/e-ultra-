@@ -324,6 +324,18 @@ TR=(
   ['Uninstalls the Flathub copy of %s.']='Удаляет версию %s из Flathub.'
   ['Uninstalls %s from the box running %s.']='Удаляет %s из контейнера с %s.'
   ['e can install from: %s']='e умеет ставить из: %s'
+  ['Local AI model (Ollama)']='Локальная ИИ-модель (Ollama)'
+  ['%s takes a model name, like %s']='%s принимает имя модели, например %s'
+  ['Model name (like %s):']='Имя модели (например, %s):'
+  ['Downloading the %s model. This happens once and can take a while...']='Скачиваем модель %s. Это нужно один раз и может занять время...'
+  ['Asking %s (Ollama)...']='Спрашиваем %s (Ollama)...'
+  ['e code needs Claude Code or a local AI model.']='Для e code нужен Claude Code или локальная ИИ-модель.'
+  ['Get Claude Code: e install claude code']='Установить Claude Code: e install claude code'
+  ['Or a free local model: e install ollama']='Или бесплатную локальную модель: e install ollama'
+  ['Asks Claude Code to do this in %s. It asks before it changes any file.']='Просит Claude Code сделать это в %s. Он спрашивает перед изменением любого файла.'
+  ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='Просит локальную модель %s (Ollama) написать это и сохраняет в %s.'
+  ['Writes a starter program and saves it in %s.']='Пишет заготовку программы и сохраняет в %s.'
+  ['e has no starter template for that. An AI helper can write it: e install claude code']='У e нет заготовки для этого. ИИ-помощник может написать это: e install claude code'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

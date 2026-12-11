@@ -324,6 +324,18 @@ TR=(
   ['Uninstalls the Flathub copy of %s.']='يزيل نسخة Flathub من %s.'
   ['Uninstalls %s from the box running %s.']='يزيل %s من الصندوق الذي يعمل بنظام %s.'
   ['e can install from: %s']='يستطيع e التثبيت من: %s'
+  ['Local AI model (Ollama)']='نموذج ذكاء اصطناعي محلي (Ollama)'
+  ['%s takes a model name, like %s']='%s يقبل اسم نموذج، مثل %s'
+  ['Model name (like %s):']='اسم النموذج (مثل %s):'
+  ['Downloading the %s model. This happens once and can take a while...']='جارٍ تنزيل النموذج %s. يحدث هذا مرة واحدة وقد يستغرق وقتًا...'
+  ['Asking %s (Ollama)...']='جارٍ سؤال %s (Ollama)...'
+  ['e code needs Claude Code or a local AI model.']='يحتاج e code إلى Claude Code أو نموذج ذكاء اصطناعي محلي.'
+  ['Get Claude Code: e install claude code']='ثبّت Claude Code: e install claude code'
+  ['Or a free local model: e install ollama']='أو نموذج محلي مجاني: e install ollama'
+  ['Asks Claude Code to do this in %s. It asks before it changes any file.']='يطلب من Claude Code تنفيذ ذلك في %s. يسأل قبل تغيير أي ملف.'
+  ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='يطلب من النموذج المحلي %s (Ollama) كتابته، ويحفظه في %s.'
+  ['Writes a starter program and saves it in %s.']='يكتب برنامجًا مبدئيًا ويحفظه في %s.'
+  ['e has no starter template for that. An AI helper can write it: e install claude code']='لا يملك e قالبًا مبدئيًا لهذا. يستطيع مساعد ذكاء اصطناعي كتابته: e install claude code'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

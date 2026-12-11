@@ -582,6 +582,43 @@ if ! command -v flatpak >/dev/null; then
   check 'grep -qx "  services.flatpak.enable = true;" "$NXT/fp.nix"' "NixOS gets Flatpak through configuration.nix"
 fi
 
+
+# e code: Claude Code if it's there, else a local model through Ollama, else how to get one
+mkdir -p "$SANDBOX/clbin" "$SANDBOX/olbin"
+printf '#!/bin/sh\n' > "$SANDBOX/clbin/claude"; printf '#!/bin/sh\n' > "$SANDBOX/olbin/ollama"
+chmod +x "$SANDBOX/clbin/claude" "$SANDBOX/olbin/ollama"
+NOAI=$(IFS=:; for d in $PATH; do [[ -x "$d/claude" || -x "$d/ollama" ]] || printf '%s:' "$d"; done); NOAI="${NOAI%:}"
+CL="$SANDBOX/clbin:$NOAI"; OL="$SANDBOX/olbin:$NOAI"
+PATH="$CL" expect "claude 'a snake game in python'"                     "code a snake game in python"
+PATH="$CL" expect "claude 'write a python script that renames my photos'" "write a python script that renames my photos"
+PATH="$CL" expect "claude 'Make a website for my Bakery'"              "Make a website for my Bakery"
+PATH="$CL" expect_says "Claude Code"                                    "code a snake game in python"
+PATH="$CL" expect_not "claude"                                          "code ."
+PATH="$NOAI" expect_says "e install claude code"                        "code a snake game"
+PATH="$NOAI" expect_says "e install ollama"                             "code a snake game"
+PATH="$OL" expect "_codegen_run 'a snake game in python' ai"            "code a snake game in python"
+PATH="$OL" expect_says "qwen2.5-coder"                                  "code a snake game in python"
+PATH="$NOAI" said make me a bouncing ball game >/dev/null
+check '[[ ! -e "$HOME/e-projects" ]]' "a dry run doesn't write code"
+check '! grep -q codellama "$ROOT/lib/codegen.sh"' "codellama is gone"
+says "qwen2.5-coder"                                                    ultra show
+says "llama3.1:8b"                                                      ultra set ai_model llama3.1:8b
+PATH="$OL" expect_says "llama3.1:8b"                                    "code a snake game in python"
+says "takes a model name"                                               ultra set ai_model "bad name!"
+run ultra set ai_model qwen2.5-coder >/dev/null
+expect "ollama.com/install.sh"                                          "install ollama"
+pk expect "pacman -S --needed --noconfirm ollama"                       "install ollama"
+
+# code language detection (these words never matched before: "\b" in a bash regex is a plain b)
+# shellcheck disable=SC2034  # the color variables codegen.sh expects from e
+cg() { ( CR="" CG="" CY="" CB="" CD="" CL="" C0=""; _t() { local f="$1"; shift; printf -- "$f" "$@"; }; _tty_read() { printf -v "$1" n; }; _is_yes() { [[ "${1,,}" == y* ]]; }; source "$ROOT/lib/codegen.sh"; "$@" ) 2>&1; }
+check '[[ "$(cg _codegen_detect_lang "a snake game in python")" == python ]]' "python is detected"
+check '[[ "$(cg _codegen_detect_lang "a backup script in bash")" == bash ]]' "bash is detected"
+check '[[ "$(cg _codegen_detect_lang "a bouncing ball in javascript")" == html ]]' "javascript means html"
+check '[[ "$(cg _codegen_detect_lang "a cli tool in c++")" == cpp ]]' "c++ is detected"
+check '[[ "$(cg _codegen_detect_lang "a happy birthday page")" == "" ]]' "no language when none is named"
+check '[[ "$(PATH="$NOAI" HOME="$SANDBOX/cghome" cg _codegen_run "a cli tool in c++")" == *"no starter template"* ]] && [[ -z "$(ls -A "$SANDBOX/cghome/e-projects" 2>/dev/null)" ]]' "no template and no AI: say so, leave no empty file"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

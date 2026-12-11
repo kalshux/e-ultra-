@@ -324,6 +324,18 @@ TR=(
   ['Uninstalls the Flathub copy of %s.']='Desinstala a cópia de %s do Flathub.'
   ['Uninstalls %s from the box running %s.']='Desinstala %s da caixa com %s.'
   ['e can install from: %s']='O e pode instalar de: %s'
+  ['Local AI model (Ollama)']='Modelo de IA local (Ollama)'
+  ['%s takes a model name, like %s']='%s aceita um nome de modelo, como %s'
+  ['Model name (like %s):']='Nome do modelo (como %s):'
+  ['Downloading the %s model. This happens once and can take a while...']='Baixando o modelo %s. Isso só acontece uma vez e pode demorar...'
+  ['Asking %s (Ollama)...']='Perguntando ao %s (Ollama)...'
+  ['e code needs Claude Code or a local AI model.']='O e code precisa do Claude Code ou de um modelo de IA local.'
+  ['Get Claude Code: e install claude code']='Instale o Claude Code: e install claude code'
+  ['Or a free local model: e install ollama']='Ou um modelo local grátis: e install ollama'
+  ['Asks Claude Code to do this in %s. It asks before it changes any file.']='Pede ao Claude Code para fazer isso em %s. Ele pergunta antes de mudar qualquer arquivo.'
+  ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='Pede ao modelo local %s (Ollama) para escrever isso e salva em %s.'
+  ['Writes a starter program and saves it in %s.']='Escreve um programa inicial e salva em %s.'
+  ['e has no starter template for that. An AI helper can write it: e install claude code']='O e não tem um modelo inicial para isso. Um ajudante de IA pode escrever: e install claude code'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

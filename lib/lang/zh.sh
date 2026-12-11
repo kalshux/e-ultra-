@@ -324,6 +324,18 @@ TR=(
   ['Uninstalls the Flathub copy of %s.']='卸载来自 Flathub 的 %s。'
   ['Uninstalls %s from the box running %s.']='卸载 %s（在运行 %s 的盒子里）。'
   ['e can install from: %s']='e 可以从这些来源安装：%s'
+  ['Local AI model (Ollama)']='本地 AI 模型（Ollama）'
+  ['%s takes a model name, like %s']='%s 需要一个模型名，比如 %s'
+  ['Model name (like %s):']='模型名（比如 %s）：'
+  ['Downloading the %s model. This happens once and can take a while...']='正在下载 %s 模型。只需一次，可能要一些时间...'
+  ['Asking %s (Ollama)...']='正在询问 %s（Ollama）...'
+  ['e code needs Claude Code or a local AI model.']='e code 需要 Claude Code 或本地 AI 模型。'
+  ['Get Claude Code: e install claude code']='安装 Claude Code：e install claude code'
+  ['Or a free local model: e install ollama']='或者免费的本地模型：e install ollama'
+  ['Asks Claude Code to do this in %s. It asks before it changes any file.']='让 Claude Code 在 %s 里完成这件事。它改动任何文件前都会先问你。'
+  ['Asks the local model %s (Ollama) to write this, and saves it in %s.']='让本地模型 %s（Ollama）来写，并保存到 %s。'
+  ['Writes a starter program and saves it in %s.']='写一个入门程序并保存到 %s。'
+  ['e has no starter template for that. An AI helper can write it: e install claude code']='e 没有这个的入门模板。AI 助手可以帮你写：e install claude code'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc
