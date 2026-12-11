@@ -28,7 +28,7 @@ _cfg_path() {
     alacritty)           echo "$c/alacritty/alacritty.toml" ;;
     foot)                echo "$c/foot/foot.ini" ;;
     waybar)              echo "$c/waybar/config.jsonc" ;;
-    git)                 echo "$HOME/.gitconfig" ;;
+    git|gitconfig)       echo "$HOME/.gitconfig" ;;
     ssh)                 echo "$HOME/.ssh/config" ;;
     nvim|neovim)         echo "$c/nvim/init.lua" ;;
     pacman)              echo "/etc/pacman.conf" ;;

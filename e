@@ -610,6 +610,8 @@ if [[ -z "$CMD" ]] && ! [[ "$I" =~ (package|pkg) ]]; then
   fi
   # "find big files" means the biggest files, not files named "big" (handled below)
   [[ "$I" =~ (^|[[:space:]])(big|bigger|biggest|large|larger|largest|huge)[[:space:]]+files ]] && ! parse_size "$I" && _find_trigger=false
+  # "where is my sway config" asks where that config file lives (handled in CONFIG FILES)
+  [[ "$I" =~ ^where[[:space:]]+is[[:space:]].*[[:space:]](config|configuration)([[:space:]]+file)?$ ]] && _find_trigger=false
   if $_find_trigger; then
     INTENT="find"
     FTYPE=""
@@ -773,6 +775,10 @@ if [[ -z "$CMD" ]] && declare -f _cfg_path &>/dev/null; then
     _cn="${BASH_REMATCH[6]}"; _cact=edit
   elif [[ "$INPUT" =~ ^edit[[:space:]]+([^[:space:]]*/[^[:space:]]+)$ ]]; then
     _cn="${BASH_REMATCH[1]}"; _cact=edit
+  elif [[ "$INPUT" =~ ^(edit|modify|change)[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?([^[:space:]]+)([[:space:]]+file)?$ ]] && _cw="${BASH_REMATCH[3]}" && { [[ -f "$_cw" ]] || _cfg_path "$_cw" >/dev/null; }; then
+    # a file in this folder wins over a config name ("edit hosts" next to a file called hosts)
+    if [[ -f "$_cw" ]]; then _cn="$PWD/$_cw"; else _cn="$_cw"; fi
+    _cact=edit
   elif [[ "$INPUT" =~ ^set[[:space:]]+([^[:space:]=]+)[[:space:]]*(=|[[:space:]]to[[:space:]])[[:space:]]*(.+)[[:space:]]+in[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?([^[:space:]]+)([[:space:]]+(config|configuration|conf|file))?$ ]]; then
     _ck="${BASH_REMATCH[1]}"; _cv="${BASH_REMATCH[3]}"; _cn="${BASH_REMATCH[5]}"; _cact="set"
   elif [[ "$I" =~ ^(undo|revert)[[:space:]]+(the[[:space:]]+|my[[:space:]]+)?(last[[:space:]]+)?(config|configuration)([[:space:]]+(file[[:space:]]+)?(change|edit))?$ ]]; then
@@ -1417,11 +1423,13 @@ _simplify() {
   return 0
 }
 
+# "a b c" -> "a, b and c"; items with spaces in them are separated by | ("vs code|gimp")
 _and() {
-  local -a w; read -ra w <<< "$1"
+  local -a w
+  if [[ "$1" == *"|"* ]]; then IFS='|' read -ra w <<< "$1"; else read -ra w <<< "$1"; fi
   local n=${#w[@]} head
-  if (( n <= 1 )); then echo "$1"
-  else head="${w[*]:0:n-1}"; _t '%s and %s' "${head// /, }" "${w[n-1]}"
+  if (( n <= 1 )); then echo "${1//|/}"
+  else head=$(printf '%s, ' "${w[@]:0:n-1}"); _t '%s and %s' "${head%, }" "${w[n-1]}"
   fi
 }
 
@@ -1492,7 +1500,8 @@ _explain() {
     reinstall)        _t 'Uninstalls %s, then installs it fresh.' "$(_and "$PKG")" ;;
     package-remove)   _t 'Uninstalls %s. Your own files are not touched.' "$(_and "$PKG")" ;;
     package-search)   _t 'Searches the software list for %s.' "$PKG" ;;
-    package-install)  _t 'Downloads and installs %s.' "$(_and "$PKG")" ;;
+    package-install)  if [[ -n "${PKG_SHOW:-}" ]]; then _t 'Downloads and installs %s.' "$(_and "$PKG_SHOW|")"
+                      else _t 'Downloads and installs %s.' "$(_and "$PKG")"; fi ;;
     package-install-src)
                       case "$SRC" in
                         aur)     _t 'Installs %s from the AUR, where Arch users share packages.' "${SRC_WHAT:-$(_and "$PKG")}" ;;

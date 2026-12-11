@@ -654,6 +654,22 @@ check '[[ -z "$(V=9.9 E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notic
 check '[[ "$(su9 _e_install_kind)" == git ]]' "a git checkout updates with git"
 check 'su9 _e_newer 1.10 1.9 && ! su9 _e_newer 1.3 1.3 && ! su9 _e_newer 1.2 1.3' "versions compare like numbers"
 
+
+# explanations name what really gets installed, and more ways to ask for a config file
+pk expect_says "installs obs-studio."                "install obs studio"
+expect_says "installs vs code."                      "install vs code"
+expect_says "installs vlc and gimp."                 "install vlc and gimp"
+expect "_cfg_edit $HOME/.bashrc"                     "edit my bashrc"
+expect "_cfg_edit $HOME/.zshrc"                      "edit my zshrc"
+expect "_cfg_edit /etc/fstab"                        "edit fstab"
+expect "_cfg_edit /etc/hosts"                        "edit the hosts file"
+expect "hypr/hyprland.conf"                          "where is my hyprland config"
+expect "sway/config"                                 "where is the sway config"
+expect "-iname \*config\*"                           "find config files"
+echo "hi" > "$HOME/notes.txt"
+expect "_cfg_edit $HOME/notes.txt"                   "edit notes.txt"
+expect_says "not sure what you mean"                 "edit my wallpaper"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

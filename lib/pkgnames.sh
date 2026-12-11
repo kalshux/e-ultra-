@@ -7,7 +7,7 @@
 # nix | flatpak. "-" means that source doesn't have it, "aur:NAME" means it's
 # in the AUR, "@android" means it's an Android app, "@claude" and "@ollama" mean
 # use that project's official installer.
-# shellcheck disable=SC2034  # _pkg_install_cmd sets INTENT for e
+# shellcheck disable=SC2034  # _pkg_install_cmd sets INTENT and PKG_SHOW for e
 
 E_PKG_TABLE='
 f droid,fdroid,f-droid|@android|@android|@android|@android|@android
@@ -102,20 +102,30 @@ _pkg_table() {
   return 1
 }
 
+# the app name people know for a Flathub ID ("com.visualstudio.code" -> "vs code")
+_pkg_flatpak_name() {
+  local line
+  while IFS= read -r line; do
+    [[ -n "$line" && "${line##*|}" == "$1" ]] && { line="${line%%|*}"; echo "${line%%,*}"; return; }
+  done <<< "$E_PKG_TABLE"
+  echo "$1"
+}
+
 # set CMD (and INTENT) to install what was typed, or explain what can't be found
 _pkg_install_cmd() {
   local res t s
   local -a plain=() extra=() missing=()
   res=$(_pkg_resolve "$1")
+  PKG_SHOW=""
   for t in $res; do
     case "$t" in
       @android:*) CMD="_e_android_app ${t#@android:}"; INTENT="android-app"; return 0 ;;
       @missing:*) missing+=("${t#@missing:}") ;;
-      @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")") ;;
-      @flatpak:*) extra+=("_src_install flathub $(_q "${t#@flatpak:}")") ;;
-      @claude)    extra+=("curl -fsSL https://claude.ai/install.sh | bash") ;;
-      @ollama)    extra+=("curl -fsSL https://ollama.com/install.sh | sh") ;;
-      *)          plain+=("$t") ;;
+      @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")"); PKG_SHOW+="${PKG_SHOW:+|}${t#@aur:}" ;;
+      @flatpak:*) extra+=("_src_install flathub $(_q "${t#@flatpak:}")"); PKG_SHOW+="${PKG_SHOW:+|}$(_pkg_flatpak_name "${t#@flatpak:}")" ;;
+      @claude)    extra+=("curl -fsSL https://claude.ai/install.sh | bash"); PKG_SHOW+="${PKG_SHOW:+|}claude code" ;;
+      @ollama)    extra+=("curl -fsSL https://ollama.com/install.sh | sh"); PKG_SHOW+="${PKG_SHOW:+|}ollama" ;;
+      *)          plain+=("$t"); PKG_SHOW+="${PKG_SHOW:+|}$t" ;;
     esac
   done
   if (( ${#missing[@]} )); then
