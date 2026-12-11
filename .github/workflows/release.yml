@@ -27,6 +27,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.v.outputs.version }}
         run: |
+          # a release with no packages is left from a failed run: make it again from this commit
+          if gh release view "v$V" >/dev/null 2>&1 && [ "$(gh release view "v$V" --json assets -q '.assets | length')" = 0 ]; then
+            echo "v$V has no packages, so it's made again"
+            gh release delete "v$V" --yes --cleanup-tag
+          fi
           if gh release view "v$V" >/dev/null 2>&1; then
             echo "v$V already released"
           else
