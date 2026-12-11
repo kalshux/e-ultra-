@@ -13,7 +13,7 @@ pass=0 fail=0
 
 SANDBOX=$(mktemp -d)
 trap 'rm -rf "$SANDBOX"; kill "$SLEEPER" 2>/dev/null' EXIT
-export HOME="$SANDBOX/home" XDG_CACHE_HOME="$SANDBOX/cache" XDG_DATA_HOME="$SANDBOX/data"
+export HOME="$SANDBOX/home" XDG_CONFIG_HOME="$SANDBOX/home/.config" XDG_CACHE_HOME="$SANDBOX/cache" XDG_DATA_HOME="$SANDBOX/data"
 export E_PKG_MGR=apt E_SVC_MGR=systemd E_OPEN_CMD=xdg-open
 export E_KNOWN_SERVICES="nginx bluetooth NetworkManager cups sshd"
 # a stand-in apt-cache that knows every package, so install tests don't depend on this machine
