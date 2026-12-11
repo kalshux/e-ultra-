@@ -272,6 +272,9 @@ TR=(
   ['Puts back the last config file e changed.']='e ने जो आख़िरी कॉन्फ़िग फ़ाइल बदली थी उसे वापस रखता है।'
   ['Shows %s.']='%s दिखाता है।'
   ['Ask before changing config files']='कॉन्फ़िग फ़ाइल बदलने से पहले पूछें'
+  ['Can'\''t find %s.']='%s नहीं मिला।'
+  ['Did you mean: %s']='क्या आपका मतलब था: %s'
+  ['Or look on Flathub: e install %s from flathub']='या Flathub पर देखें: e install %s from flathub'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

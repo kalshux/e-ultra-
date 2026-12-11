@@ -12,6 +12,10 @@ trap 'rm -rf "$SANDBOX"; kill "$SLEEPER" 2>/dev/null' EXIT
 export HOME="$SANDBOX/home" XDG_CACHE_HOME="$SANDBOX/cache" XDG_DATA_HOME="$SANDBOX/data"
 export E_PKG_MGR=apt E_SVC_MGR=systemd E_OPEN_CMD=xdg-open
 export E_KNOWN_SERVICES="nginx bluetooth NetworkManager cups sshd"
+# a stand-in apt-cache that knows every package, so install tests don't depend on this machine
+mkdir -p "$SANDBOX/bin"
+printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/bin/apt-cache"; chmod +x "$SANDBOX/bin/apt-cache"
+export PATH="$SANDBOX/bin:$PATH"
 mkdir -p "$HOME"/{Downloads,Documents,Pictures}
 touch "$HOME/Downloads/Report.PDF" "$HOME/Documents/notes.txt" "$HOME/Downloads/backup.tar.gz"
 touch -d "40 days ago" "$HOME/Downloads/old.log"
@@ -410,6 +414,29 @@ check 'grep -qx "FOO=2" "$CFG_T/env"' "key=value keeps no spaces"
 cp "$CFG_T/env" "$CFG_T/env.before"; ls "$XDG_DATA_HOME/e-ultra/backups" > "$CFG_T/bk.before"
 said "set FOO to 9 in $CFG_T/env config" >/dev/null
 check 'cmp -s "$CFG_T/env" "$CFG_T/env.before" && [[ "$(ls "$XDG_DATA_HOME/e-ultra/backups")" == "$(cat "$CFG_T/bk.before")" ]]' "dry run changes no file and no backups"
+
+# installs find the right name first ("f droid" is one app, not two packages)
+mkdir -p "$SANDBOX/pacbin"
+cat > "$SANDBOX/pacbin/pacman" <<'STUB'
+#!/bin/bash
+case "$1" in
+  -Si) shift; for p in "$@"; do case "$p" in vlc|gimp|obs-studio|fdroidcl) ;; *) exit 1 ;; esac; done ;;
+  -Sl) echo "extra vlc 3.0" ;;
+  -Ss) printf 'extra/vlc 3.0-1\n    media player\nextra/vlc-plugins-all 3.0-1\n    every plugin\n' ;;
+esac
+STUB
+chmod +x "$SANDBOX/pacbin/pacman"
+pk() { PATH="$SANDBOX/pacbin:$PATH" E_PKG_MGR=pacman "$@"; }
+pk expect "pacman -S --needed --noconfirm vlc gimp"   "install vlc gimp"
+pk expect "pacman -S --needed --noconfirm obs-studio" "install obs studio"
+pk expect "pacman -S --needed --noconfirm fdroidcl"   "install fdroid cl"
+pk expect "_e_android_app fdroid"                     "install f droid"
+pk expect "_e_android_app fdroid"                     "install the fdroid app"
+pk expect_says "Can't find zzqx"                      "install zzqx"
+pk expect_says "vlc-plugins-all"                      "install vl"
+pk expect "_src_install aur google-chrome"            "install chrome"
+E_PKG_MGR=apt expect "_src_install flathub com.spotify.Client" "install spotify"
+E_PKG_MGR=brew expect "brew install zzqx"             "install zzqx"
 
 echo
 echo "$pass passed, $fail failed"

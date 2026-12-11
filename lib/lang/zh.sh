@@ -272,6 +272,9 @@ TR=(
   ['Puts back the last config file e changed.']='恢复 e 最近修改的配置文件。'
   ['Shows %s.']='显示 %s。'
   ['Ask before changing config files']='修改配置文件前询问'
+  ['Can'\''t find %s.']='找不到 %s。'
+  ['Did you mean: %s']='你是不是想要：%s'
+  ['Or look on Flathub: e install %s from flathub']='或者在 Flathub 上找：e install %s from flathub'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

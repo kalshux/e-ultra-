@@ -272,6 +272,9 @@ TR=(
   ['Puts back the last config file e changed.']='e نے جو آخری کنفیگ فائل بدلی تھی اسے واپس رکھتا ہے۔'
   ['Shows %s.']='%s دکھاتا ہے۔'
   ['Ask before changing config files']='کنفیگ فائلیں بدلنے سے پہلے پوچھیں'
+  ['Can'\''t find %s.']='%s نہیں ملا۔'
+  ['Did you mean: %s']='کیا آپ کا مطلب تھا: %s'
+  ['Or look on Flathub: e install %s from flathub']='یا Flathub پر دیکھیں: e install %s from flathub'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

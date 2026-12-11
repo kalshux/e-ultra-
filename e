@@ -136,6 +136,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/codegen.sh" ]] && source "${_E_LIB_DIR}/codegen.sh" || true
 # shellcheck source=lib/settings.sh
 [[ -f "${_E_LIB_DIR}/settings.sh" ]] && source "${_E_LIB_DIR}/settings.sh" || true
+# shellcheck source=lib/pkgnames.sh
+[[ -f "${_E_LIB_DIR}/pkgnames.sh" ]] && source "${_E_LIB_DIR}/pkgnames.sh" || true
 # shellcheck source=lib/configs.sh
 [[ -f "${_E_LIB_DIR}/configs.sh" ]] && source "${_E_LIB_DIR}/configs.sh" || true
 # shellcheck source=lib/plugins.sh
@@ -1076,8 +1078,11 @@ if [[ -z "$CMD" ]]; then
   elif [[ "$I" =~ ^(search|look[[:space:]]up|find)[[:space:]]+(for[[:space:]]+)?(a[[:space:]]+)?(package|pkg)s?[[:space:]]+(for[[:space:]]+|called[[:space:]]+|named[[:space:]]+)?([a-z0-9._+-]+)$ ]]; then
     PKG="${BASH_REMATCH[6]}"; CMD=$(_pkg search "$PKG"); INTENT="package-search"
   elif [[ "$I" =~ ^(install|add[[:space:]]+package|add[[:space:]]+packages)[[:space:]]+(.+)$ ]]; then
-    PKG=$(_pkg_list "${BASH_REMATCH[2]}") && CMD=$(_pkg install "$PKG")
-    IS_DESTRUCTIVE=true; INTENT="package-install"
+    INTENT="package-install"
+    if PKG=$(_pkg_list "${BASH_REMATCH[2]}"); then
+      if declare -f _pkg_install_cmd &>/dev/null; then _pkg_install_cmd "$PKG"; else CMD=$(_pkg install "$PKG"); fi
+    fi
+    IS_DESTRUCTIVE=true
   elif [[ "$I" =~ ^(update|upgrade|install[[:space:]]updates|get[[:space:]]updates|check[[:space:]]for[[:space:]]updates)([[:space:]]+(my|the))?([[:space:]]+(system|computer|pc|packages|everything|all|apps|software|linux))?([[:space:]]+(and|then)[[:space:]]+(restart|reboot))?$ ]]; then
     CMD=$(_pkg update); IS_DESTRUCTIVE=true; INTENT="package-update"
     [[ "$I" =~ (restart|reboot)$ ]] && { CMD="${CMD} && sudo reboot"; INTENT="package-update-reboot"; }
@@ -1545,7 +1550,9 @@ set -e
 if (( rc != 0 && rc != 130 )); then
   echo -e "\n  ${CR}$(_t "That didn't work")${C0} ${CD}($(_t 'exit code %s' "$rc"))${C0}"
   case "$INTENT" in
-    package-install|reinstall) echo -e "  ${CD}$(_t 'Check the name is right: e search package %s' "${PKG%% *}")${C0}" ;;
+    package-install|reinstall) echo -e "  ${CD}$(_t 'Check the name is right: e search package %s' "${PKG%% *}")${C0}"
+                               _sug=$(declare -f _pkg_suggest &>/dev/null && _pkg_suggest "${PKG%% *}")
+                               [[ -n "$_sug" ]] && echo -e "  ${CD}$(_t 'Did you mean: %s' "$_sug")${C0}" ;;
     package-*)                 echo -e "  ${CD}$(_t 'Is your internet working? Try: e am i online')${C0}" ;;
     service)                   echo -e "  ${CD}$(_t 'See why with: e status %s' "$SVC_NAME")${C0}" ;;
     git-commit)                echo -e "  ${CD}$(_t 'If git asked who you are, set it once:')${C0}"

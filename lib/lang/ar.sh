@@ -272,6 +272,9 @@ TR=(
   ['Puts back the last config file e changed.']='يعيد آخر ملف إعدادات غيّره e.'
   ['Shows %s.']='يعرض %s.'
   ['Ask before changing config files']='اسأل قبل تغيير ملفات الإعدادات'
+  ['Can'\''t find %s.']='لم يُعثر على %s.'
+  ['Did you mean: %s']='هل تقصد: %s'
+  ['Or look on Flathub: e install %s from flathub']='أو ابحث في Flathub: e install %s from flathub'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

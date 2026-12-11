@@ -272,6 +272,9 @@ TR=(
   ['Puts back the last config file e changed.']='e শেষ যে কনফিগ ফাইল বদলেছিল সেটা ফিরিয়ে দেয়।'
   ['Shows %s.']='%s দেখায়।'
   ['Ask before changing config files']='কনফিগ ফাইল বদলানোর আগে জিজ্ঞেস করুন'
+  ['Can'\''t find %s.']='%s পাওয়া যায়নি।'
+  ['Did you mean: %s']='আপনি কি এটা বোঝাতে চেয়েছেন: %s'
+  ['Or look on Flathub: e install %s from flathub']='অথবা Flathub এ দেখুন: e install %s from flathub'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো

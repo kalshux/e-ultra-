@@ -272,6 +272,9 @@ TR=(
   ['Puts back the last config file e changed.']='Restaura o último arquivo de configuração que o e alterou.'
   ['Shows %s.']='Mostra %s.'
   ['Ask before changing config files']='Perguntar antes de alterar arquivos de configuração'
+  ['Can'\''t find %s.']='Não encontrei %s.'
+  ['Did you mean: %s']='Você quis dizer: %s'
+  ['Or look on Flathub: e install %s from flathub']='Ou procure no Flathub: e install %s from flathub'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc
