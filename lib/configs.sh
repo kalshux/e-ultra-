@@ -8,6 +8,13 @@
 
 E_BACKUP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/backups"
 
+# true when two files are the same; uses sha256sum where cmp (diffutils) isn't installed
+_cfg_same() {
+  [[ -f "$1" && -f "$2" ]] || return 1
+  if command -v cmp &>/dev/null; then cmp -s "$1" "$2"; return; fi
+  [[ "$(sha256sum < "$1")" == "$(sha256sum < "$2")" ]]
+}
+
 _cfg_have() { command -v "$1" >/dev/null 2>&1; }
 
 # the file for a config name e knows, or the path itself
@@ -171,7 +178,7 @@ _cfg_edit() {
   else
     SUDO_EDITOR="$ed" sudoedit "$f"
   fi
-  if [[ "$b" != "-" ]] && cmp -s "$f" "$b" 2>/dev/null; then
+  if [[ "$b" != "-" ]] && _cfg_same "$f" "$b"; then
     _cfg_drop_last; rm -f -- "$b"; _t 'No changes.'; echo; return 0
   fi
   _cfg_check "$f"; rc=$?

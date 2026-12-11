@@ -8,6 +8,7 @@ Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.
 BuildArch:      noarch
 
 Requires:       bash coreutils findutils gawk grep procps-ng sed
+BuildRequires:  bash coreutils diffutils findutils gawk grep sed
 Recommends:     zip
 Suggests:       fzf NetworkManager glib2
 
@@ -23,7 +24,7 @@ Bengali, Portuguese, Russian and Urdu, and answers in the language you used.
 %build
 
 %check
-bash tests/run.sh >/dev/null
+bash tests/run.sh > tests.log 2>&1 || { tail -40 tests.log; exit 1; }
 
 %install
 install -d %{buildroot}%{_datadir}/e-ultra/lib/lang %{buildroot}%{_bindir}

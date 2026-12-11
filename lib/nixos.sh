@@ -194,7 +194,7 @@ _nixos_install() {
     _nixos_set "$t" nixpkgs.config.allowUnfree true || { rm -f "$t"; return 1; }
   fi
   _nixos_add_pkgs "$t" "$@" || { rm -f "$t"; return 1; }
-  if cmp -s "$t" "$f" 2>/dev/null; then
+  if _cfg_same "$t" "$f"; then
     rm -f "$t"; _t '%s is already in configuration.nix.' "$*"; echo; return 0
   fi
   _cfg_write "$f" "$t" || { rm -f "$t"; return 1; }
@@ -222,7 +222,7 @@ _nixos_enable() {
   f=$(_nixos_file)
   t=$(_nixos_copy) || return 1
   _nixos_set "$t" "$1" "${2:-true}" || { rm -f "$t"; return 1; }
-  if cmp -s "$t" "$f" 2>/dev/null; then rm -f "$t"; return 0; fi
+  if _cfg_same "$t" "$f"; then rm -f "$t"; return 0; fi
   _cfg_write "$f" "$t" || { rm -f "$t"; return 1; }
   rm -f "$t"
   _nixos_apply

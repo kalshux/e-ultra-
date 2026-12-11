@@ -1595,12 +1595,12 @@ fi
 
 $DRY_RUN && { echo -e "\n  ${CD}$(_t 'Dry run: nothing was changed.')${C0}"; exit 0; }
 
-if [[ "$CMD" == ps\ * ]] && ! command -v ps &>/dev/null; then
+if [[ "$CMD" == ps\ * || "$CMD" == _e_top_apps* ]] && ! command -v ps &>/dev/null; then
   echo -e "  ${CR}e:${C0} $(_t 'listing programs needs ps. Get it with: e install procps')"
   exit 1
 fi
 
-if [[ "$CMD" == *awk* ]] && ! command -v awk &>/dev/null; then
+if [[ "$CMD" == *awk* || "$CMD" == _e_top_apps* ]] && ! command -v awk &>/dev/null; then
   echo -e "  ${CR}e:${C0} $(_t 'this needs awk. Get it with: e install gawk')"
   exit 1
 fi

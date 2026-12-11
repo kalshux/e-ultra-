@@ -16,7 +16,7 @@ sha256sums=('SKIP')
 
 check() {
   cd "e-ultra--$pkgver"
-  bash tests/run.sh >/dev/null
+  bash tests/run.sh > tests.log 2>&1 || { tail -40 tests.log; return 1; }
 }
 
 package() {

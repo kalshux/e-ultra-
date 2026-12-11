@@ -137,7 +137,7 @@ _src_nixos_boxes() {
   if ! { _nixos_set "$t" virtualisation.podman.enable true && _nixos_add_pkgs "$t" distrobox; }; then
     rm -f "$t"; return 1
   fi
-  if cmp -s "$t" "$f"; then rm -f "$t"; return 0; fi
+  if _cfg_same "$t" "$f"; then rm -f "$t"; return 0; fi
   _cfg_write "$f" "$t" || { rm -f "$t"; return 1; }
   rm -f "$t"
   _nixos_apply

@@ -379,14 +379,15 @@ expect_not "hello from plugin"    "say hello"
 # safe config edits: back up, change, check, and put it back if it's broken
 CFG_T="$SANDBOX/cfg"; mkdir -p "$CFG_T"
 cfg() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$ROOT/lib/configs.sh"; "$@" ) 2>&1; }
-printf '{"a":1}\n' > "$CFG_T/s.json"; printf '{"a":2}\n' > "$CFG_T/new.json"; printf '{"a":\n' > "$CFG_T/bad.json"
-check '[[ "$(cfg _cfg_write "$CFG_T/s.json" "$CFG_T/new.json"; echo "rc=$?")" == *"rc=0"* ]]' "config write keeps a good change"
-check 'grep -q "\"a\":2" "$CFG_T/s.json"' "the good change is in the file"
+# a shell file, since bash -n can always check it (JSON needs python3 or jq)
+printf 'a=1\n' > "$CFG_T/s.sh"; printf 'a=2\n' > "$CFG_T/new.sh"; printf 'if then\n' > "$CFG_T/bad.sh"
+check '[[ "$(cfg _cfg_write "$CFG_T/s.sh" "$CFG_T/new.sh"; echo "rc=$?")" == *"rc=0"* ]]' "config write keeps a good change"
+check 'grep -qx "a=2" "$CFG_T/s.sh"' "the good change is in the file"
 check '[[ $(wc -l < "$XDG_DATA_HOME/e-ultra/backups/index") -eq 1 ]]' "the backup is listed"
-check '[[ "$(cfg _cfg_write "$CFG_T/s.json" "$CFG_T/bad.json"; echo "rc=$?")" == *"put it back"*"rc=1"* ]]' "a breaking change is refused"
-check 'grep -q "\"a\":2" "$CFG_T/s.json"' "the broken change was put back"
+check '[[ "$(cfg _cfg_write "$CFG_T/s.sh" "$CFG_T/bad.sh"; echo "rc=$?")" == *"put it back"*"rc=1"* ]]' "a breaking change is refused"
+check 'grep -qx "a=2" "$CFG_T/s.sh"' "the broken change was put back"
 check '[[ $(wc -l < "$XDG_DATA_HOME/e-ultra/backups/index") -eq 1 ]]' "a refused change leaves no backup entry"
-check '[[ "$(cfg _cfg_restore_last "$CFG_T/s.json"; cat "$CFG_T/s.json")" == *"\"a\":1"* ]]' "undo puts back the earlier version"
+check 'cfg _cfg_restore_last "$CFG_T/s.sh" >/dev/null; grep -qx "a=1" "$CFG_T/s.sh"' "undo puts back the earlier version"
 check '[[ "$(cfg _cfg_restore_last; echo "rc=$?")" == *"rc=1"* ]]' "undo with no backups left says so"
 mkdir -p "$SANDBOX/minbin"; for t in cp mv cat mkdir date dirname tee rm chmod; do ln -sf "$(command -v $t)" "$SANDBOX/minbin/$t"; done
 printf '{ a = 1; }\n' > "$CFG_T/c.nix"; printf '{ a = 2; }\n' > "$CFG_T/c2.nix"
@@ -476,6 +477,11 @@ PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" REBUILD_OK=1 nx _nix
 check 'grep -qx "    vlc" "$NXT/live.nix"' "a good rebuild keeps the new app"
 check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" nx _nixos_install vlc)" == *"already in configuration.nix"* ]]' "installing twice says it's already there"
 check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" nx _nixos_remove gimp)" == *"nix-env -e gimp"* ]]' "removing an app that isn't in the file points at nix-env"
+# config files compare without cmp (minimal systems don't have diffutils)
+mkdir -p "$SANDBOX/nocmp"; ln -sf "$(command -v sha256sum)" "$SANDBOX/nocmp/sha256sum"
+printf 'a\n' > "$SANDBOX/same1"; printf 'a\n' > "$SANDBOX/same2"; printf 'b\n' > "$SANDBOX/diff1"
+check 'PATH="$SANDBOX/nocmp" nx _cfg_same "$SANDBOX/same1" "$SANDBOX/same2" && ! PATH="$SANDBOX/nocmp" nx _cfg_same "$SANDBOX/same1" "$SANDBOX/diff1"' "config files compare without cmp"
+check 'nx _cfg_same "$SANDBOX/same1" "$SANDBOX/same2" && ! nx _cfg_same "$SANDBOX/same1" "$SANDBOX/diff1" && ! nx _cfg_same "$SANDBOX/same1" "$SANDBOX/missing"' "config files compare with cmp"
 touch "$SANDBOX/NIXOS"
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_install vlc" "install vlc"
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_remove vlc"  "remove vlc"
