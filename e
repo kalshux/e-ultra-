@@ -4,7 +4,7 @@
 # Usage: e <anything you'd say out loud>
 set -euo pipefail
 
-VERSION="1.4"
+VERSION="1.5"
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 E_HOOK="${E_HOOK:-}"
 SELF="$0"
@@ -148,6 +148,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/sources.sh" ]] && source "${_E_LIB_DIR}/sources.sh" || true
 # shellcheck source=lib/selfupdate.sh
 [[ -f "${_E_LIB_DIR}/selfupdate.sh" ]] && source "${_E_LIB_DIR}/selfupdate.sh" || true
+# shellcheck source=lib/everyday.sh
+[[ -f "${_E_LIB_DIR}/everyday.sh" ]] && source "${_E_LIB_DIR}/everyday.sh" || true
 # shellcheck source=lib/plugins.sh
 [[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
 settings_load
@@ -170,6 +172,9 @@ e ${VERSION}: say what you want, e finds the command.
   e battery                        e open firefox
   e about this computer            e extract backup.tar.gz
   e move notes.txt to documents    e delete temp files in downloads
+  e turn the volume up             e take a screenshot
+  e what's my wifi password        e set a timer for 5 minutes
+  e find duplicate files           e what's the weather
 
   e            open the menu
   e ultra      settings: what to ask about, simplify level and more
@@ -454,6 +459,14 @@ _path() {
 
 _q() { printf '%q' "$1"; }
 
+_human_path() {
+  local p="$1"
+  [[ "$p" == "." ]] && { _t 'this folder'; return; }
+  [[ "$p" == "$HOME" ]] && { _t 'your home folder'; return; }
+  echo "${p/#$HOME/\~}"
+}
+
+
 _extract_cmd() {
   local f; f=$(_q "$1")
   case "$1" in
@@ -471,18 +484,18 @@ _extract_cmd() {
 
 _e_about() {
   local -a lab=("$(_t 'System:')" "$(_t 'Kernel:')" "$(_t 'CPU:')" "$(_t 'Memory:')" "$(_t 'Disk:')" "$(_t 'Up for:')")
-  local lw=8 x pn cpu u tot p
+  local lw=8 x pn cpu="" k v t=0 a=0 s u p
   for x in "${lab[@]}"; do (( $(_dw "$x") + 1 > lw )) && lw=$(( $(_dw "$x") + 1 )); done
   pn=$( . /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-}" )
-  cpu=$(grep -m1 "model name" /proc/cpuinfo 2>/dev/null | cut -d: -f2- | sed "s/^ *//")
+  while IFS= read -r x; do [[ "$x" == "model name"* ]] && { cpu="${x#*: }"; break; }; done < /proc/cpuinfo 2>/dev/null
   echo "$(_pad "${lab[0]}" $lw) ${pn:-$(uname -s)}"
   echo "$(_pad "${lab[1]}" $lw) $(uname -r)"
-  echo "$(_pad "${lab[2]}" $lw) ${cpu:-?} ($(_t '%s cores' "$(nproc 2>/dev/null || echo ?)"))"
-  read -r u tot < <(free -h 2>/dev/null | awk '/^Mem/ {print $3, $2}') || true
-  [[ -n "${u:-}" ]] && echo "$(_pad "${lab[3]}" $lw) $(_t '%s used of %s' "$u" "$tot")"
-  read -r u tot p < <(df -h / 2>/dev/null | awk 'NR==2 {print $3, $2, $5}') || true
-  [[ -n "${u:-}" ]] && echo "$(_pad "${lab[4]}" $lw) $(_t '%s used of %s (%s full)' "$u" "$tot" "$p")"
-  x=$(uptime -p 2>/dev/null | sed "s/^up //") && [[ -n "$x" ]] && echo "$(_pad "${lab[5]}" $lw) $x"
+  echo "$(_pad "${lab[2]}" $lw) ${cpu:-?} ($(_t '%s cores' "$(_e_cores)"))"
+  while read -r k v _; do case "$k" in MemTotal:) t=$v ;; MemAvailable:) a=$v ;; esac; done < /proc/meminfo 2>/dev/null
+  (( t > 0 )) && echo "$(_pad "${lab[3]}" $lw) $(_t '%s used of %s' "$(_e_hsize $(( t - a )))" "$(_e_hsize "$t")")"
+  { read -r _; read -r _ s u _ p _; } < <(df -h / 2>/dev/null) || true
+  [[ -n "${u:-}" ]] && echo "$(_pad "${lab[4]}" $lw) $(_t '%s used of %s (%s full)' "$u" "$s" "$p")"
+  x=$(_e_uptime 2>/dev/null) && x="${x#up }" && [[ -n "$x" ]] && echo "$(_pad "${lab[5]}" $lw) $x"
   return 0
 }
 _e_battery() {
@@ -512,7 +525,7 @@ _e_empty_trash() {
 }
 _e_simple_disk() {
   local s u p m
-  df -h -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null | awk 'NR>1 {print $1, $2, $3, $4, $5, $6}' |
+  { df -h -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null || df -h; } | tail -n +2 |
     while read -r _ s u _ p m; do _t '%s: %s used of %s (%s full)' "$m" "$u" "$s" "$p"; echo; done
 }
 # top apps by memory or cpu, with helper processes added to their app
@@ -599,6 +612,10 @@ if [[ -z "$CMD" ]]; then
     CMD=$(_extract_cmd "$ARCHIVE"); INTENT="extract"
   fi
 fi
+
+# ── EVERYDAY REQUESTS (lib/everyday.sh) ──────────────────────────────────────
+X_SHOW=""; X_DIR="."
+if [[ -z "$CMD" ]] && declare -f _everyday &>/dev/null; then _everyday || true; fi
 
 # ── FIND / SEARCH ─────────────────────────────────────────────────────────────
 _FILE_WORDS="midi mid image images photo photos picture pictures video videos movie movies audio music song songs document documents doc docs pdf pdfs text txt archive archives zip zips script scripts python code log logs temp tmp"
@@ -982,7 +999,7 @@ if [[ -z "$CMD" ]]; then
     CMD="sudo poweroff"; IS_DESTRUCTIVE=true; INTENT="power-off"
   elif [[ "$I" =~ ^(sleep|suspend)([[:space:]]+${_PC})?$ ]]; then
     CMD="systemctl suspend"; IS_DESTRUCTIVE=true; INTENT="power-sleep"
-  elif [[ "$I" =~ ^lock([[:space:]]+(the[[:space:]]+)?(screen|computer|pc))?$ ]]; then
+  elif [[ "$I" =~ ^lock([[:space:]]+(the[[:space:]]+|my[[:space:]]+)?(screen|computer|pc|laptop))?$ ]]; then
     CMD="loginctl lock-session"; INTENT="lock"
   fi
 fi
@@ -1120,7 +1137,9 @@ if [[ -z "$CMD" ]]; then
     PKG=$(_pkg_list "${BASH_REMATCH[1]}") && CMD="$(_pkg remove "$PKG") && $(_pkg install "$PKG")"
     IS_DESTRUCTIVE=true; INTENT="reinstall"
   elif [[ "$I" =~ ^(uninstall|remove|purge|get[[:space:]]rid[[:space:]]of)[[:space:]]+(.+)$ ]]; then
-    PKG=$(_pkg_list "${BASH_REMATCH[2]}") && CMD=$(_pkg remove "$PKG")
+    _what="${BASH_REMATCH[2]}"
+    if _fp=$(_e_flatpak_id "$_what"); then PKG="$_what"; CMD="flatpak uninstall -y $(_q "$_fp")"
+    else PKG=$(_pkg_list "$_what") && CMD=$(_pkg remove "$PKG"); fi
     IS_DESTRUCTIVE=true; INTENT="package-remove"
   elif [[ "$I" =~ ^(search|look[[:space:]]up|find)[[:space:]]+(for[[:space:]]+)?(a[[:space:]]+)?(package|pkg)s?[[:space:]]+(for[[:space:]]+|called[[:space:]]+|named[[:space:]]+)?([a-z0-9._+-]+)$ ]]; then
     PKG="${BASH_REMATCH[6]}"; CMD=$(_pkg search "$PKG"); INTENT="package-search"
@@ -1391,13 +1410,6 @@ fi
 # ─────────────────────────────────────────────────────────────────────────────
 # EXPLAIN, PREVIEW, CONFIRM, RUN
 # ─────────────────────────────────────────────────────────────────────────────
-_human_path() {
-  local p="$1"
-  [[ "$p" == "." ]] && { _t 'this folder'; return; }
-  [[ "$p" == "$HOME" ]] && { _t 'your home folder'; return; }
-  echo "${p/#$HOME/\~}"
-}
-
 SIMPLE_MEM="_e_top_apps mem"
 SIMPLE_CPU="_e_top_apps cpu"
 SIMPLE_DISK="_e_simple_disk"
@@ -1438,6 +1450,9 @@ _and() {
 _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
+    x|x-*)            if [[ -n "${X_A2:-}" ]]; then _t "$X_WHY" "$X_A1" "$X_A2"
+                      elif [[ -n "${X_A1:-}" ]]; then _t "$X_WHY" "$X_A1"
+                      else _t "$X_WHY"; fi ;;
     self-update)      _t 'Downloads the newest e ultra from GitHub and puts it in place of this one (%s).' "$VERSION" ;;
     self-check)       _t 'Checks GitHub for a newer e ultra. You have %s.' "$VERSION" ;;
     code-ai)          _t 'Asks Claude Code to do this in %s. It asks before it changes any file.' "$(_human_path "$PWD")" ;;
@@ -1586,7 +1601,7 @@ case "$INTENT" in
   online)  _show="ping 1.1.1.1, then a DNS lookup" ;;
   empty-trash) _show="gio trash --empty, ~/.local/share/Trash" ;;
   check-installed) _show="command -v ${PKG}" ;;
-  *)       _show="${_SIMPLE_LABEL:-$CMD}" ;;
+  *)       _show="${X_SHOW:-${_SIMPLE_LABEL:-$CMD}}" ;;
 esac
 if [[ "${E_SET[simplify]}" == 2 && "$INTENT" != launch-cmd ]]; then
   [[ -n "$_why" ]] && printf "   ${CG}→${C0} %s\n" "$_why"
@@ -1597,12 +1612,15 @@ fi
 
 $DRY_RUN && { echo -e "\n  ${CD}$(_t 'Dry run: nothing was changed.')${C0}"; exit 0; }
 
-if [[ "$CMD" == ps\ * || "$CMD" == _e_top_apps* ]] && ! command -v ps &>/dev/null; then
+# a tool is missing: answer from /proc and /sys instead
+declare -f _e_fallback &>/dev/null && _e_fallback
+
+if [[ "$CMD" == ps\ * ]] && ! command -v ps &>/dev/null; then
   echo -e "  ${CR}e:${C0} $(_t 'listing programs needs ps. Get it with: e install procps')"
   exit 1
 fi
 
-if [[ "$CMD" == *awk* || "$CMD" == _e_top_apps* ]] && ! command -v awk &>/dev/null; then
+if [[ "$CMD" == *awk* ]] && ! command -v awk &>/dev/null; then
   echo -e "  ${CR}e:${C0} $(_t 'this needs awk. Get it with: e install gawk')"
   exit 1
 fi
@@ -1613,14 +1631,14 @@ if [[ "$CMD" == find\ * ]] && ! command -v find &>/dev/null; then
 fi
 
 case "$INTENT" in
-  package-*|reinstall|clean-cache|android-app|self-update) _confirm_key=confirm_install ;;
-  delete|delete-bulk|empty-trash)      _confirm_key=confirm_delete ;;
+  package-*|reinstall|clean-cache|android-app|self-update|x-install) _confirm_key=confirm_install ;;
+  delete|delete-bulk|empty-trash|x-delete) _confirm_key=confirm_delete ;;
   kill|restart-app)                    _confirm_key=confirm_close ;;
   service|service-sound)               _confirm_key=confirm_services ;;
-  power-*)                             _confirm_key=confirm_power ;;
+  power-*|x-power)                     _confirm_key=confirm_power ;;
   move|copy|mkdir|extract|new-file|compress) _confirm_key=confirm_files ;;
   git)                                 _confirm_key=confirm_git ;;
-  config-set|config-undo)              _confirm_key=confirm_config ;;
+  config-set|config-undo|x-config)     _confirm_key=confirm_config ;;
   *)                                   _confirm_key="" ;;
 esac
 if [[ -n "$_confirm_key" ]]; then
@@ -1657,8 +1675,12 @@ if (( rc != 0 && rc != 130 )); then
                                echo -e "  ${CD}  git config --global user.name \"Your Name\"${C0}"
                                echo -e "  ${CD}  git config --global user.email \"you@example.com\"${C0}" ;;
   esac
-  (( rc == 127 )) && echo -e "  ${CD}$(_t "A program it needs isn't installed. Try: e install %s" "${CMD%% *}")${C0}"
+  if (( rc == 127 )); then
+    _miss=$(declare -f _e_missing_tool &>/dev/null && _e_missing_tool "$CMD")
+    [[ -n "$_miss" ]] && echo -e "  ${CD}$(_t "A program it needs isn't installed. Try: e install %s" "$(_e_pkg_for "$_miss")")${C0}"
+  fi
   exit "$rc"
 fi
 if [[ "$INTENT" == package-update* ]] && declare -f _e_update_notice &>/dev/null; then _e_update_notice || true; fi
 [[ "$INTENT" == kill ]] && echo -e "  ${CG}$(_t 'Closed %s.' "$KILL_NAME")${C0}"
+exit 0

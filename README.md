@@ -6,18 +6,18 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
-Packages for the latest release (1.4):
+Packages for the latest release (1.5):
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v1.4/e-ultra_1.4-1_all.deb
-sudo apt install ./e-ultra_1.4-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/download/v1.5/e-ultra_1.5-1_all.deb
+sudo apt install ./e-ultra_1.5-1_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.4/e-ultra-1.4-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.5/e-ultra-1.5-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.4/e-ultra-1.4-1-any.pkg.tar.zst
+sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.5/e-ultra-1.5-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
@@ -81,7 +81,20 @@ e move notes.txt to documents   e remove vlc
 e show big files                e empty trash
 e zip my documents folder       e last 20 lines of log.txt
 e push my code                  e what's in downloads
+e turn the volume up            e set brightness to 70
+e take a screenshot             e lock my screen
+e what's my wifi password       e connect to wifi HomeNet
+e set a timer for 5 minutes     e remind me in 10 minutes to stretch
+e what's the weather            e internet speed test
+e find duplicate files          e find empty folders in downloads
+e how big is downloads          e search for the word todo in documents
+e what gpu do i have            e how many cores do i have
+e show errors from today        e why did my computer crash
+e list installed packages       e remove unused packages
+e what's listening on ports     e what version of python do i have
 ```
+
+On a minimal system without `free`, `ps`, `lscpu`, `ip`, `ss` or `find`, `e` reads the same answers from `/proc` and `/sys`. When a command needs a program that isn't there, `e` names the package to install (`e install procps`, not `e install free`).
 
 Run `e` on its own for a menu, `e help` for more examples, or `e ultra` for settings. Add `-n` to see the command without running it (`e -n restart bluetooth`). `e --history` lists what you ran before.
 

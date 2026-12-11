@@ -40,6 +40,12 @@ node,nodejs,node js|nodejs|nodejs|nodejs|nodejs|-
 python,python3|python|python3|python3|python3|-
 java,jdk,openjdk|jdk-openjdk|default-jdk|java-latest-openjdk|jdk|-
 docker|docker|docker.io|moby-engine|docker|-
+procps,procps-ng|procps-ng|procps|procps-ng|procps|-
+iproute2,iproute|iproute2|iproute2|iproute|iproute2|-
+iputils,ping|iputils|iputils-ping|iputils|iputils|-
+networkmanager,network manager,nmcli|networkmanager|network-manager|NetworkManager|networkmanager|-
+lm_sensors,lm sensors,sensors|lm_sensors|lm-sensors|lm_sensors|lm_sensors|-
+wireplumber|wireplumber|wireplumber|wireplumber|wireplumber|-
 '
 
 # 0 = exists, 1 = doesn't exist, 2 = can't tell (no package list, offline, unknown manager)

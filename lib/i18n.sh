@@ -96,6 +96,8 @@ _ar_or_ur() {
   if (( u > a )) || { (( u == a )) && [[ "$(_lang_from_env 2>/dev/null)" == ur ]]; }; then echo ur; else echo ar; fi
 }
 
+# common English words no other Latin-script language e speaks uses
+_EN_COMMON=" the for in of to my is are what what's whats how which show find search list word with from and all this that it you your where when info stuff about system files folder file my computer some any have has "
 _detect_lang() {
   local LC_ALL=C.UTF-8
   local s="$1"
@@ -128,6 +130,12 @@ _detect_lang() {
     fi
     if (( sc > bs )) || { (( sc && sc == bs )) && [[ "$l" == "$sys" ]]; }; then bs=$sc; best=$l; fi
   done
+  # "search for the word todo": English words around one foreign-looking word keep it English
+  if [[ -n "$best" ]] && (( bs < 200 )); then
+    local en=0
+    for t in "${w[@]}"; do [[ "$_EN_COMMON" == *" ${t%%[?!,.]} "* ]] && (( en += 1 )); done
+    (( en >= 2 || ( en >= 1 && ${#w[@]} <= 3 ) )) && best=""
+  fi
   echo "$best"
 }
 
@@ -244,11 +252,11 @@ _to_en() {
       res+=("$val")
     fi
   done
-  local first=1 v
+  local first=1 v lead=0
   out=()
   for v in "${res[@]}"; do
     if [[ "$v" == !* ]]; then
-      if (( first )); then out+=("${v#!}"); else verbs+=("${v#!}"); fi
+      if (( first )); then out+=("${v#!}"); lead=1; else verbs+=("${v#!}"); fi
     else
       out+=("$v")
     fi
@@ -257,7 +265,8 @@ _to_en() {
   # a verb that came later (Hindi, Bengali, Urdu, Chinese order) moves to the front
   if (( ${#verbs[@]} )); then
     local w0="${out[0]:-}"
-    if [[ "$_E_VERBS" == *" ${w0%% *} "* ]]; then out+=("${verbs[@]}")
+    # "empty folders" starts with a verb-looking word but isn't one
+    if (( lead )) || [[ "$w0" != *" "* && "$_E_VERBS" == *" $w0 "* ]]; then out+=("${verbs[@]}")
     else out=("${verbs[0]}" "${out[@]}" "${verbs[@]:1}"); fi
   fi
   local r="${out[*]}"

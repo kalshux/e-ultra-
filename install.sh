@@ -7,7 +7,7 @@
 set -e
 umask 022
 
-E_VERSION="1.4"
+E_VERSION="1.5"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [ "${1:-}" = "--user" ]; then
@@ -25,7 +25,11 @@ DEST="${PREFIX}/share/e-ultra"
 BIN="${PREFIX}/bin/e"
 
 if ! command -v bash >/dev/null 2>&1; then
-  echo "ERROR: bash is required. Install it first." >&2; exit 1
+  echo "e ultra needs bash. Install it first:" >&2
+  if command -v apk >/dev/null 2>&1; then echo "  apk add bash" >&2
+  elif command -v pkg >/dev/null 2>&1; then echo "  pkg install bash" >&2
+  else echo "  (use your package manager to install bash)" >&2; fi
+  exit 1
 fi
 
 if command -v e >/dev/null 2>&1; then

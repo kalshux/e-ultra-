@@ -1,0 +1,674 @@
+#!/usr/bin/env bash
+# e-ultra/lib/everyday.sh: everyday requests (volume, brightness, screenshots,
+# timers, weather, logs, hardware...) and ways to answer system questions
+# when a tool like free, ps or lscpu isn't installed: Linux keeps the same
+# facts in /proc and /sys, and bash can read them.
+#
+# _everyday sets CMD, INTENT and the explanation (X_WHY, X_A1, X_A2) for e.
+# INTENT is "x" for questions, or x-install, x-delete, x-power, x-config for
+# changes, so e asks first the way the matching setting says.
+# shellcheck disable=SC2034  # CMD, INTENT, X_* and IS_DESTRUCTIVE are read by e
+
+# ── answers without the usual tools ──────────────────────────────────────────
+# KiB → 1.5G, 300M
+_e_hsize() {
+  local k="${1:-0}"
+  if (( k >= 1048576 )); then printf '%d.%dG' $(( k / 1048576 )) $(( k % 1048576 * 10 / 1048576 ))
+  elif (( k >= 1024 )); then printf '%dM' $(( k / 1024 ))
+  else printf '%dK' "$k"; fi
+}
+
+# memory used and total, from /proc/meminfo when free isn't there
+_e_mem() {
+  if command -v free &>/dev/null; then free -h; return; fi
+  local k v t=0 a=0
+  while read -r k v _; do
+    case "$k" in MemTotal:) t=$v ;; MemAvailable:) a=$v ;; esac
+  done < /proc/meminfo
+  _t '%s used of %s' "$(_e_hsize $(( t - a )))" "$(_e_hsize "$t")"; echo
+}
+
+_e_uptime() {
+  if command -v uptime &>/dev/null && uptime -p &>/dev/null; then uptime -p; return; fi
+  local s d h m out=""
+  read -r s _ < /proc/uptime; s="${s%.*}"
+  d=$(( s / 86400 )); h=$(( s % 86400 / 3600 )); m=$(( s % 3600 / 60 ))
+  (( d )) && out+="$d days, "
+  (( h )) && out+="$h hours, "
+  echo "up ${out}$m minutes"
+}
+
+_e_cores() {
+  nproc 2>/dev/null && return
+  local n=0 l
+  while read -r l; do [[ "$l" == processor* ]] && (( n += 1 )); done < /proc/cpuinfo
+  echo "$n"
+}
+
+_e_cpu() {
+  if command -v lscpu &>/dev/null; then lscpu | grep -E 'Model name|^CPU\(s\)|MHz'; return; fi
+  local l model=""
+  while IFS= read -r l; do
+    [[ "$l" == "model name"* ]] && { model="${l#*: }"; break; }
+  done < /proc/cpuinfo
+  echo "${model:-?} ($(_t '%s cores' "$(_e_cores)"))"
+}
+
+_e_who() {
+  if command -v who &>/dev/null; then who; return; fi
+  if command -v loginctl &>/dev/null; then loginctl list-sessions --no-legend; return; fi
+  id -un
+}
+
+# every temperature sensor, in °C
+_e_temp() {
+  local z t n found=0
+  for z in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp1_input; do
+    [[ -r "$z" ]] || continue
+    read -r t < "$z" 2>/dev/null || continue
+    [[ "$t" =~ ^[0-9]+$ ]] || continue
+    n=$(cat "${z%/*}/type" 2>/dev/null || cat "${z%/*}/name" 2>/dev/null)
+    printf '%-16s %d.%d°C\n' "${n:-sensor}" $(( t / 1000 )) $(( t % 1000 / 100 ))
+    found=1
+  done
+  (( found )) || { _t 'No temperature sensors found. In a virtual machine that is normal.'; echo; }
+}
+
+# this computer's addresses, with or without the ip command
+_e_ips() {
+  if command -v ip &>/dev/null; then
+    ip -brief -4 address 2>/dev/null | while read -r n _ a _; do [[ "$n" == lo ]] || echo "$n: ${a%/*}"; done
+    return
+  fi
+  local h; h=$(hostname -I 2>/dev/null) && [[ -n "${h// /}" ]] && { printf '%s\n' $h; return; }
+  local l prev="" seen=" "
+  while read -r l; do
+    if [[ "$l" == *"/32 host LOCAL"* && "$prev" != 127.* && "$seen" != *" $prev "* ]]; then echo "$prev"; seen+="$prev "; fi
+    l="${l##*-- }"; l="${l##*|-- }"; prev="${l%% *}"
+  done < /proc/net/fib_trie 2>/dev/null
+  [[ "$seen" == " " ]] && { _t 'No network address. This computer is not connected to a network.'; echo; }
+  return 0
+}
+
+# programs waiting for connections; without ss, the ports come from /proc/net/tcp
+_e_ports() {
+  if command -v ss &>/dev/null; then ss -tlnp; return; fi
+  local f sl local_addr rem st port seen=" "
+  for f in /proc/net/tcp /proc/net/tcp6; do
+    [[ -r "$f" ]] || continue
+    while read -r sl local_addr rem st _; do
+      [[ "$st" == 0A ]] || continue
+      port=$(( 16#${local_addr##*:} ))
+      [[ "$seen" == *" $port "* ]] || { seen+="$port "; echo "port $port"; }
+    done < <(tail -n +2 "$f")
+  done
+  [[ "$seen" == " " ]] && { _t 'Nothing is listening for connections.'; echo; }
+  return 0
+}
+
+# network cards, their state and address, from /sys when ip is missing
+_e_ifaces() {
+  if command -v ip &>/dev/null; then ip -brief address; return; fi
+  local d st
+  for d in /sys/class/net/*; do
+    st=$(cat "$d/operstate" 2>/dev/null)
+    printf '%-12s %s\n' "${d##*/}" "${st:-?}"
+  done
+}
+
+# file counts and empty folders when find is missing
+_e_count_files() {
+  local n=0 f
+  shopt -s globstar nullglob
+  for f in "${1:-.}"/**; do [[ -f "$f" ]] && (( n += 1 )); done
+  echo "$n"
+}
+_e_empty_dirs() {
+  local f
+  shopt -s globstar nullglob
+  for f in "${1:-.}"/**/; do
+    f="${f%/}"; [[ -d "$f" ]] || continue
+    local -a kids=("$f"/* "$f"/.[!.]*)
+    (( ${#kids[@]} == 0 )) && echo "$f"
+  done
+  return 0
+}
+
+# the programs using the most memory or CPU, read from /proc when ps or awk is missing
+_e_top_proc() {
+  local what="${1:-mem}" n="${2:-4}" p name v k
+  local -A tot=()
+  if [[ "$what" == mem ]]; then
+    for p in /proc/[0-9]*; do
+      name=""; v=0
+      while read -r k rest; do
+        case "$k" in Name:) name="${rest%% *}" ;; VmRSS:) v="${rest%% *}"; break ;; esac
+      done < "$p/status" 2>/dev/null
+      [[ -n "$name" && "$v" != 0 ]] && tot[$name]=$(( ${tot[$name]:-0} + v ))
+    done
+    for name in "${!tot[@]}"; do echo "${tot[$name]} $name"; done | sort -rn | head -"$n" |
+      while read -r v name; do printf '%-20s %6d MB\n' "$name" $(( v / 1024 )); done
+  else
+    # CPU use is ticks spent over one second
+    local -A a=()
+    local -a f
+    for p in /proc/[0-9]*; do
+      read -ra f < "$p/stat" 2>/dev/null || continue
+      a[${p#/proc/}]=$(( f[13] + f[14] ))
+    done
+    sleep 1
+    local hz; hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
+    for p in /proc/[0-9]*; do
+      read -ra f < "$p/stat" 2>/dev/null || continue
+      [[ -n "${a[${p#/proc/}]:-}" ]] || continue
+      name="${f[1]#(}"; name="${name%)}"
+      v=$(( f[13] + f[14] - a[${p#/proc/}] ))
+      (( v > 0 )) && tot[$name]=$(( ${tot[$name]:-0} + v ))
+    done
+    for name in "${!tot[@]}"; do echo "${tot[$name]} $name"; done | sort -rn | head -"$n" |
+      while read -r v name; do printf '%-20s %5d%%\n' "$name" $(( v * 100 / hz )); done
+  fi
+}
+
+# ── hardware ─────────────────────────────────────────────────────────────────
+_e_gpu() {
+  local d v name found=0 out=""
+  command -v lspci &>/dev/null && out=$(lspci 2>/dev/null | grep -iE 'vga|3d|display')
+  [[ -n "$out" ]] && { echo "$out"; return; }
+  for d in /sys/class/drm/card[0-9]; do
+    [[ -r "$d/device/vendor" ]] || continue
+    read -r v < "$d/device/vendor"
+    case "$v" in 0x10de) name=NVIDIA ;; 0x1002) name=AMD ;; 0x8086) name=Intel ;; *) name="$v" ;; esac
+    echo "${d##*/}: $name"; found=1
+  done
+  (( found )) || { _t 'No graphics card found.'; echo; }
+}
+
+_e_usb() {
+  if command -v lsusb &>/dev/null; then lsusb; return; fi
+  local d m p found=0
+  for d in /sys/bus/usb/devices/*; do
+    [[ -r "$d/product" ]] || continue
+    m=$(cat "$d/manufacturer" 2>/dev/null); p=$(cat "$d/product" 2>/dev/null)
+    echo "${m:+$m }$p"; found=1
+  done
+  (( found )) || { _t 'No USB devices found.'; echo; }
+}
+
+_e_resolution() {
+  local d m found=0
+  for d in /sys/class/drm/*-*; do
+    [[ "$(cat "$d/status" 2>/dev/null)" == connected ]] || continue
+    read -r m < "$d/modes" 2>/dev/null || continue
+    echo "${d##*/card[0-9]-}: $m"; found=1
+  done
+  (( found )) && return
+  if command -v xrandr &>/dev/null; then xrandr --current | grep -E ' connected|\*'; return; fi
+  _t 'No screen found.'; echo
+}
+
+_e_disk_health() {
+  if ! command -v smartctl &>/dev/null; then
+    _t 'Checking disk health needs smartctl. Get it with: e install smartmontools'; echo; return 1
+  fi
+  local d
+  for d in /sys/block/*; do
+    case "${d##*/}" in loop*|ram*|zram*|sr*|dm-*) continue ;; esac
+    echo "/dev/${d##*/}:"; sudo smartctl -H "/dev/${d##*/}" | grep -iE 'result|status' || true
+  done
+}
+
+# ── sound, screen, screenshots ───────────────────────────────────────────────
+# the command _e_volume, _e_brightness or _e_screenshot runs here, to show it
+_e_tool_show() {
+  local what="$1" a="${2:-}" n="${3:-}"
+  case "$what" in
+    volume)
+      if command -v wpctl &>/dev/null; then
+        case "$a" in up) echo "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%+" ;; down) echo "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-" ;;
+          mute) echo "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1" ;; unmute) echo "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0" ;; set) echo "wpctl set-volume @DEFAULT_AUDIO_SINK@ $n%" ;; esac
+      elif command -v pactl &>/dev/null; then
+        case "$a" in up) echo "pactl set-sink-volume @DEFAULT_SINK@ +10%" ;; down) echo "pactl set-sink-volume @DEFAULT_SINK@ -10%" ;;
+          mute) echo "pactl set-sink-mute @DEFAULT_SINK@ 1" ;; unmute) echo "pactl set-sink-mute @DEFAULT_SINK@ 0" ;; set) echo "pactl set-sink-volume @DEFAULT_SINK@ $n%" ;; esac
+      elif command -v amixer &>/dev/null; then
+        case "$a" in up) echo "amixer sset Master 10%+" ;; down) echo "amixer sset Master 10%-" ;; set) echo "amixer sset Master $n%" ;; *) echo "amixer sset Master $a" ;; esac
+      else echo "wpctl, pactl or amixer"; fi ;;
+    brightness)
+      if command -v brightnessctl &>/dev/null; then
+        case "$a" in up) echo "brightnessctl set 10%+" ;; down) echo "brightnessctl set 10%-" ;; set) echo "brightnessctl set $n%" ;; esac
+      else echo "/sys/class/backlight/*/brightness"; fi ;;
+    screenshot)
+      local t
+      for t in grim gnome-screenshot spectacle scrot import; do command -v "$t" &>/dev/null && { echo "$t ~/Pictures/Screenshot-….png"; return; }; done
+      echo "grim, gnome-screenshot, spectacle or scrot" ;;
+  esac
+}
+
+# _e_volume up|down|mute|unmute|set N
+_e_volume() {
+  local a="$1" n="${2:-}"
+  if command -v wpctl &>/dev/null; then
+    case "$a" in
+      up) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+ ;;
+      down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%- ;;
+      mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 ;;
+      unmute) wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 ;;
+      set) wpctl set-volume @DEFAULT_AUDIO_SINK@ "$n%" ;;
+    esac
+    wpctl get-volume @DEFAULT_AUDIO_SINK@
+  elif command -v pactl &>/dev/null; then
+    case "$a" in
+      up) pactl set-sink-volume @DEFAULT_SINK@ +10% ;;
+      down) pactl set-sink-volume @DEFAULT_SINK@ -10% ;;
+      mute) pactl set-sink-mute @DEFAULT_SINK@ 1 ;;
+      unmute) pactl set-sink-mute @DEFAULT_SINK@ 0 ;;
+      set) pactl set-sink-volume @DEFAULT_SINK@ "$n%" ;;
+    esac
+    pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | head -1
+  elif command -v amixer &>/dev/null; then
+    case "$a" in
+      up) amixer -q sset Master 10%+ ;;
+      down) amixer -q sset Master 10%- ;;
+      mute) amixer -q sset Master mute ;;
+      unmute) amixer -q sset Master unmute ;;
+      set) amixer -q sset Master "$n%" ;;
+    esac
+    amixer sget Master | grep -m1 -o '\[[0-9]*%\]'
+  else
+    _t 'Changing the volume needs PipeWire, PulseAudio or ALSA tools. Get them with: e install wireplumber'; echo; return 1
+  fi
+}
+
+# _e_brightness up|down|set N
+_e_brightness() {
+  local a="$1" n="${2:-}"
+  if command -v brightnessctl &>/dev/null; then
+    case "$a" in up) brightnessctl -q set 10%+ ;; down) brightnessctl -q set 10%- ;; set) brightnessctl -q set "$n%" ;; esac
+    echo "$(( $(brightnessctl get) * 100 / $(brightnessctl max) ))%"
+    return
+  fi
+  local b; b=$(ls -d /sys/class/backlight/* 2>/dev/null | head -1)
+  if [[ -z "$b" ]]; then _t "This screen's brightness can't be changed from here (no backlight found)."; echo; return 1; fi
+  local max cur new
+  read -r max < "$b/max_brightness"; read -r cur < "$b/brightness"
+  case "$a" in
+    up) new=$(( cur + max / 10 )) ;; down) new=$(( cur - max / 10 )) ;; set) new=$(( max * n / 100 )) ;;
+  esac
+  (( new > max )) && new=$max; (( new < 1 )) && new=1
+  echo "$new" | sudo tee "$b/brightness" >/dev/null && echo "$(( new * 100 / max ))%"
+}
+
+_e_screenshot() {
+  local dir="${XDG_PICTURES_DIR:-$HOME/Pictures}" f
+  mkdir -p "$dir"; f="$dir/Screenshot-$(date +%Y-%m-%d-%H%M%S).png"
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v grim &>/dev/null; then grim "$f"
+  elif command -v gnome-screenshot &>/dev/null; then gnome-screenshot -f "$f"
+  elif command -v spectacle &>/dev/null; then spectacle -b -n -f -o "$f"
+  elif [[ -n "${DISPLAY:-}" ]] && command -v scrot &>/dev/null; then scrot "$f"
+  elif [[ -n "${DISPLAY:-}" ]] && command -v import &>/dev/null; then import -window root "$f"
+  else _t 'Taking a screenshot needs a screenshot tool. Get one with: e install grim (Wayland) or e install scrot (X11)'; echo; return 1
+  fi && { _t 'Saved to %s' "$f"; echo; }
+}
+
+# ── network ──────────────────────────────────────────────────────────────────
+_e_dns() {
+  if command -v resolvectl &>/dev/null && resolvectl dns &>/dev/null; then resolvectl dns | grep -v ': *$'; return; fi
+  grep '^nameserver' /etc/resolv.conf 2>/dev/null
+}
+
+_e_speedtest() {
+  command -v curl &>/dev/null || { _t 'Downloading needs curl. Get it with: e install curl'; echo; return 1; }
+  local bps
+  bps=$(curl -s -o /dev/null -m 30 -w '%{speed_download}' 'https://speed.cloudflare.com/__down?bytes=25000000') || bps=0
+  bps="${bps%.*}"
+  if (( bps <= 0 )); then _t "Can't reach the speed test. Are you online?"; echo; return 1; fi
+  _t 'Download speed: %s Mbit/s' "$(( bps * 8 / 1000000 ))"; echo
+}
+
+# ── files ────────────────────────────────────────────────────────────────────
+# files with the same contents, grouped
+_e_dupes() {
+  local dir="${1:-.}" sum
+  sum=sha256sum; command -v "$sum" &>/dev/null || sum=md5sum
+  local out
+  out=$({
+    if command -v find &>/dev/null; then
+      find "$dir" -type f -size +0 -not -path '*/.*' -print0 2>/dev/null | xargs -0 -r "$sum" 2>/dev/null
+    else
+      local f; shopt -s globstar nullglob
+      for f in "$dir"/**; do if [[ -f "$f" && -s "$f" ]]; then "$sum" "$f"; fi; done
+    fi
+  } | sort | uniq -w32 --all-repeated=separate)
+  if [[ -z "$out" ]]; then _t 'No duplicate files found.'; echo; return 0; fi
+  while IFS= read -r l; do echo "${l:66}"; done <<< "$out"
+}
+
+# ── reminders ────────────────────────────────────────────────────────────────
+# _e_timer SECONDS MESSAGE: a pop-up (or a beep) later, without holding the terminal
+_e_timer() {
+  local s="$1" msg="${2:-}"
+  [[ -n "$msg" ]] || msg=$(_t "Time's up!")
+  ( sleep "$s"
+    if command -v notify-send &>/dev/null; then notify-send -u critical "e ultra" "$msg"
+    else printf '\a\n  %s\n' "$msg" > /dev/tty 2>/dev/null; fi ) >/dev/null 2>&1 &
+  disown 2>/dev/null || true
+  _t 'Timer set.'; echo
+}
+
+# ── packages ─────────────────────────────────────────────────────────────────
+# _pkg_more list|count|recent|autoremove: the command for this system
+_pkg_more() {
+  case "$1:${E_PKG_MGR:-}" in
+    list:pacman)  echo "pacman -Qe" ;;
+    list:apt)     echo "apt-mark showmanual" ;;
+    list:dnf|list:zypper) echo "rpm -qa --qf '%{NAME}\n' | sort" ;;
+    list:xbps)    echo "xbps-query -m" ;;
+    list:apk)     echo "apk info" ;;
+    list:nix-env) echo "nix-env -q" ;;
+    list:nix)     echo "nix profile list" ;;
+    list:brew)    echo "brew leaves" ;;
+    count:pacman) echo "pacman -Q | wc -l" ;;
+    count:apt)    echo "dpkg-query -f '.\n' -W | wc -l" ;;
+    count:dnf|count:zypper) echo "rpm -qa | wc -l" ;;
+    count:xbps)   echo "xbps-query -l | wc -l" ;;
+    count:apk)    echo "apk info | wc -l" ;;
+    count:nix-env) echo "nix-env -q | wc -l" ;;
+    count:brew)   echo "brew list | wc -l" ;;
+    recent:pacman) echo "grep -E '\\[ALPM\\] (installed|upgraded)' /var/log/pacman.log | tail -15" ;;
+    recent:apt)   echo "grep -h ' install ' /var/log/dpkg.log | tail -15" ;;
+    recent:dnf|recent:zypper) echo "rpm -qa --last | head -15" ;;
+    autoremove:pacman) echo "_pkg_orphans_remove" ;;
+    autoremove:apt) echo "sudo apt-get autoremove -y" ;;
+    autoremove:dnf) echo "sudo dnf autoremove -y" ;;
+    autoremove:zypper) echo "zypper packages --unneeded" ;;
+    autoremove:xbps) echo "sudo xbps-remove -Oo" ;;
+    autoremove:nix-env|autoremove:nix) echo "nix-collect-garbage -d" ;;
+    autoremove:brew) echo "brew autoremove" ;;
+    *) return 1 ;;
+  esac
+}
+
+_pkg_orphans_remove() {
+  local -a orph; mapfile -t orph < <(pacman -Qdtq 2>/dev/null)
+  if (( ${#orph[@]} == 0 )); then _t 'Nothing to remove.'; echo; return 0; fi
+  sudo pacman -Rns --noconfirm "${orph[@]}"
+}
+
+# _e_flatpak_id NAME: the Flathub ID of an app that is installed from Flathub
+_e_flatpak_id() {
+  command -v flatpak &>/dev/null || return 1
+  local line al id
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    al="${line%%|*}"; [[ ",$al," == *",$1,"* ]] || continue
+    id="${line##*|}"
+    [[ "$id" != - ]] && flatpak info "$id" &>/dev/null && { echo "$id"; return 0; }
+    return 1
+  done <<< "${E_PKG_TABLE:-}"
+  return 1
+}
+
+# thumbnails and downloaded installers: safe to delete, they come back when needed
+_e_cleanup() {
+  local t="${XDG_CACHE_HOME:-$HOME/.cache}/thumbnails"
+  [[ -d "$t" ]] && { du -sh "$t" 2>/dev/null; rm -rf "${t:?}"/*; }
+  local c; c=$(_pkg_clean 2>/dev/null) && [[ -n "$c" ]] && eval "$c"
+  _t 'Done.'; echo
+}
+
+# ── swap a command whose tool is missing for one that reads /proc ───────────
+_e_fallback() {
+  local have_ps=0 have_awk=0
+  # busybox ps (Alpine) has no --sort: count it as missing
+  ps -eo pid= --sort=-pid &>/dev/null && have_ps=1
+  command -v awk &>/dev/null && have_awk=1
+  case "$CMD" in
+    "free -h") command -v free &>/dev/null || CMD="_e_mem" ;;
+    uptime*) command -v uptime &>/dev/null || CMD="_e_uptime" ;;
+    lscpu*) command -v lscpu &>/dev/null || CMD="_e_cpu" ;;
+    who) command -v who &>/dev/null || CMD="_e_who" ;;
+    *thermal_zone*) CMD="_e_temp" ;;
+    *"/proc/net/fib_trie"*|"ip addr show | grep 'inet ' | awk"*) (( have_awk )) && command -v ip &>/dev/null || CMD="_e_ips" ;;
+    "ss -tlnp") CMD="_e_ports" ;;
+    "ip -brief address"*) CMD="_e_ifaces" ;;
+    "find "*" -type f 2>/dev/null | wc -l") command -v find &>/dev/null || CMD="_e_count_files $X_DIR" ;;
+    "find "*" -type d -empty"*) command -v find &>/dev/null || CMD="_e_empty_dirs $X_DIR" ;;
+    ps\ *) if (( ! have_ps )); then
+              if [[ "$CMD" == *sort=-%mem* ]]; then CMD="_e_top_proc mem 10"; else CMD="_e_top_proc cpu 10"; fi
+            fi ;;
+    _e_top_apps*) (( have_ps && have_awk )) || CMD="_e_top_proc ${CMD#_e_top_apps }" ;;
+  esac
+  return 0
+}
+
+# ── which tool a command needs, and the package that has it ──────────────────
+_e_pkg_for() {
+  case "$1" in
+    free|uptime|ps|top|pkill|pgrep|kill|watch|vmstat|w) echo procps ;;
+    who|whoami|nproc|df|du|ls|sort|head|tail|wc|cat|date) echo coreutils ;;
+    lscpu|lsblk|findmnt|cal|rfkill|dmesg|mount) echo util-linux ;;
+    awk) echo gawk ;;
+    find|xargs) echo findutils ;;
+    ip|ss) echo iproute2 ;;
+    ping|tracepath) echo iputils ;;
+    nmcli) echo networkmanager ;;
+    lspci) echo pciutils ;;
+    lsusb) echo usbutils ;;
+    smartctl) echo smartmontools ;;
+    sensors) echo lm_sensors ;;
+    bluetoothctl) echo bluez ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# the first program in a command line that isn't installed (empty if all are)
+_e_missing_tool() {
+  local seg w
+  local -a parts
+  IFS=$'\n' read -r -d '' -a parts < <(printf '%s' "$1" | tr '|;&' '\n\n\n'; printf '\0')
+  for seg in "${parts[@]}"; do
+    read -r w _ <<< "$seg"
+    [[ "$w" == sudo ]] && { seg="${seg#*sudo }"; read -r w _ <<< "$seg"; }
+    [[ -z "$w" || "$w" == *=* || "$w" == [\(\{\!.] || "$w" == "then" || "$w" == "else" || "$w" == "fi" ]] && continue
+    type -t "$w" &>/dev/null || { echo "$w"; return; }
+  done
+}
+
+# ── the requests ─────────────────────────────────────────────────────────────
+_X() { X_WHY="$1"; X_A1="${2:-}"; X_A2="${3:-}"; }
+
+# _ev_secs N UNIT → seconds
+_ev_secs() {
+  case "$2" in
+    s|sec|secs|second|seconds) echo "$1" ;;
+    h|hr|hrs|hour|hours) echo $(( $1 * 3600 )) ;;
+    *) echo $(( $1 * 60 )) ;;
+  esac
+}
+
+_everyday() {
+  local i="$I" m loc w
+  local S='[[:space:]]+' O='[[:space:]]*'
+  X_SHOW=""; X_DIR="."
+  # ports
+  if [[ "$i" =~ (listening|open)${S}(on${S})?ports?|ports?${S}(are${S})?(open|listening)|^(which|what)${S}ports ]]; then
+    CMD="ss -tlnp"; INTENT="network"
+  # Wi-Fi
+  elif [[ "$i" =~ wi-?fi${S}password|password${S}(for|of)${S}(the${S}|my${S})?wi-?fi ]]; then
+    CMD="nmcli device wifi show-password"; INTENT="x"; _X 'Shows the name and password of the Wi-Fi you are connected to.'
+  elif [[ "$INPUT" =~ ^connect${S}(to${S})?(the${S})?(wi-?fi|network|wireless)(${S}network)?(${S}(called|named))?${S}(.+)$ ]]; then
+    m="${BASH_REMATCH[7]}"
+    CMD="nmcli --ask device wifi connect $(_q "$m")"; INTENT="x"; _X 'Connects to the Wi-Fi network %s. It asks for the password if it needs one.' "$m"
+  elif [[ "$i" =~ ^connect${S}to${S}(the${S})?(wi-?fi|internet|a${S}network)$ ]]; then
+    CMD="nmcli device wifi list"; INTENT="x"; _X 'Lists Wi-Fi networks in range. Connect with: e connect to wifi NAME'
+  elif [[ "$i" =~ ^(turn|switch)${S}(on|off)${S}(the${S})?wi-?fi$|^(turn|switch)${S}(the${S})?wi-?fi${S}(on|off)$|^(enable|disable|close|open)${S}(the${S})?wi-?fi$ ]]; then
+    [[ "$i" == *" on"* || "$i" =~ ^(enable|open) ]] && m=on || m=off
+    CMD="nmcli radio wifi $m"; INTENT="x"
+    [[ $m == on ]] && _X 'Turns Wi-Fi on.' || _X 'Turns Wi-Fi off.'
+  elif [[ "$i" =~ ^(turn|switch)${S}(on|off)${S}(the${S})?bluetooth$|^(turn|switch)${S}(the${S})?bluetooth${S}(on|off)$|^(enable|disable|close|open)${S}(the${S})?bluetooth$ ]]; then
+    [[ "$i" == *" on"* || "$i" =~ ^(enable|open) ]] && m=on || m=off
+    if [[ $m == on ]]; then CMD="bluetoothctl power on 2>/dev/null || rfkill unblock bluetooth"; _X 'Turns Bluetooth on.'
+    else CMD="bluetoothctl power off 2>/dev/null || rfkill block bluetooth"; _X 'Turns Bluetooth off.'; fi
+    INTENT="x"
+  # who and where
+  elif [[ "$i" =~ ^(who${S}am${S}i|whoami|what.?s${S}my${S}(user${O}name|login))$ ]]; then
+    CMD="id -un"; INTENT="x"; _X 'Shows your username.'
+  elif [[ "$i" =~ ^(change|set|rename)${S}(my${S}|the${S})?(host${O}name|computer${S}name|computer.?s${S}name)(${S}to)?${S}([a-z0-9][a-z0-9-]*)$ ]]; then
+    m="${BASH_REMATCH[5]}"
+    CMD="sudo hostnamectl set-hostname $(_q "$m")"; INTENT="x-config"; IS_DESTRUCTIVE=true; _X 'Changes the name of this computer to %s.' "$m"
+  elif [[ "$i" =~ (host${O}name|computer${S}name|computer.?s${S}name|name${S}of${S}(this|my)${S}computer) ]]; then
+    CMD="cat /proc/sys/kernel/hostname"; INTENT="x"; _X 'Shows the name of this computer on the network.'
+  # hardware
+  elif [[ "$i" =~ how${S}many${S}(cpu${S}|processor${S})?(cores|threads|cpus|processors) ]]; then
+    CMD="_e_cores"; X_SHOW="nproc"; INTENT="x"; _X 'Counts the processor cores.'
+  elif [[ "$i" =~ ^(what|which)${S}(cpu|processor)|^(what.?s${S})?my${S}(cpu|processor)$ ]]; then
+    CMD="_e_cpu"; X_SHOW="lscpu"; INTENT="x"; _X 'Shows processor details.'
+  elif [[ "$i" =~ (gpu|graphics${S}card|video${S}card|graphics${S}chip) ]]; then
+    CMD="_e_gpu"; X_SHOW="lspci | grep -i vga"; INTENT="x"; _X 'Shows your graphics card.'
+  elif [[ "$i" =~ (disk|drive|ssd|hdd|hard${S}drive)s?${S}health|^check${S}(my${S}|the${S})?(disk|drive|ssd)s?$|(disk|drive|ssd)${S}(is${S})?(dying|failing|healthy|ok)$ ]]; then
+    CMD="_e_disk_health"; X_SHOW="smartctl -H"; INTENT="x"; _X 'Asks each disk whether it is healthy (SMART).'
+  elif [[ "$i" =~ (is${S}my${S}|my${S})(disk|drive|storage)${S}(is${S})?full|disk${S}full ]]; then
+    CMD="$DISK_CMD"; INTENT="disk"
+  elif [[ "$i" =~ (mounted|plugged${S}in)${S}(drives|disks|partitions)|^(show|list)${S}(my${S}|the${S})?(drives|mounts|mount${S}points)$ ]]; then
+    CMD="lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,FSTYPE,LABEL 2>/dev/null || df -h"; INTENT="disk"
+  elif [[ "$i" =~ usb${S}(devices|drives|things|stuff)|what.?s${S}plugged${S}in|^lsusb$ ]]; then
+    CMD="_e_usb"; X_SHOW="lsusb"; INTENT="x"; _X 'Lists the USB devices plugged in.'
+  elif [[ "$i" =~ pci${S}devices|^lspci$|what${S}hardware ]]; then
+    CMD="lspci"; INTENT="x"; _X 'Lists the hardware inside this computer (PCI devices).'
+  elif [[ "$i" =~ (what|which)${S}(desktop|de|desktop${S}environment|window${S}manager|wm)(${S}am${S}i|${S}is${S}this|${S}do${S}i)? ]]; then
+    CMD='echo "${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-?}} (${XDG_SESSION_TYPE:-?})"'; INTENT="x"
+    _X 'Shows which desktop you are using, and whether it runs on Wayland or X11.'
+  elif [[ "$i" =~ (what|which)${S}shell ]]; then
+    CMD='echo "${SHELL:-?}"'; INTENT="x"; _X 'Shows your login shell.'
+  elif [[ "$i" =~ (screen|display|monitor)${S}(resolution|size)|^(what.?s${S})?(my${S}|the${S})?resolution ]]; then
+    CMD="_e_resolution"; X_SHOW="/sys/class/drm/*/modes"; INTENT="x"; _X 'Shows the resolution of each screen.'
+  # screen, sound
+  elif [[ "$i" =~ ^(take${S}(a${S})?|grab${S}(a${S})?|make${S}a${S})?screen${O}shot$|^(capture|take${S}a${S}picture${S}of)${S}(my${S}|the${S})?screen$ ]]; then
+    CMD="_e_screenshot"; X_SHOW=$(_e_tool_show screenshot); INTENT="x"
+    _X 'Takes a screenshot and saves it in %s.' "$(_human_path "${XDG_PICTURES_DIR:-$HOME/Pictures}")"
+  elif [[ "$i" =~ ^(un)?mute(${S}(the${S}|my${S})?(sound|volume|audio|speakers?|computer))?$ ]]; then
+    if [[ -n "${BASH_REMATCH[1]}" ]]; then CMD="_e_volume unmute"; _X 'Unmutes the sound.'; else CMD="_e_volume mute"; _X 'Mutes the sound.'; fi
+    X_SHOW=$(_e_tool_show volume "${CMD#_e_volume }"); INTENT="x"
+  elif [[ "$i" =~ (volume|sound)(${S}to)?${S}([0-9]{1,3})${O}(%|percent)?$ ]]; then
+    m="${BASH_REMATCH[3]}"; (( m > 100 )) && m=100
+    CMD="_e_volume set $m"; X_SHOW=$(_e_tool_show volume set "$m"); INTENT="x"; _X 'Sets the volume to %s.' "$m%"
+  elif [[ "$i" =~ ^((turn|crank)${S}(the${S})?(volume|sound|it)${S}up|(raise|increase|louder)(${S}the)?(${S}(volume|sound))?|(volume|sound)${S}up|make${S}it${S}louder|louder)$ ]]; then
+    CMD="_e_volume up"; X_SHOW=$(_e_tool_show volume up); INTENT="x"; _X 'Turns the volume up.'
+  elif [[ "$i" =~ ^((turn)${S}(the${S})?(volume|sound|it)${S}down|(lower|decrease|reduce|quieter)(${S}the)?(${S}(volume|sound))?|(volume|sound)${S}down|make${S}it${S}quieter|quieter)$ ]]; then
+    CMD="_e_volume down"; X_SHOW=$(_e_tool_show volume down); INTENT="x"; _X 'Turns the volume down.'
+  elif [[ "$i" =~ brightness(${S}to)?${S}([0-9]{1,3})${O}(%|percent)?$ ]]; then
+    m="${BASH_REMATCH[2]}"; (( m > 100 )) && m=100
+    CMD="_e_brightness set $m"; X_SHOW=$(_e_tool_show brightness set "$m"); INTENT="x"; _X 'Sets the screen brightness to %s.' "$m%"
+  elif [[ "$i" =~ ^((increase|raise|turn${S}up)(${S}the)?${S}brightness|brightness${S}up|(make${S}(the${S})?screen${S})?brighter)$ ]]; then
+    CMD="_e_brightness up"; X_SHOW=$(_e_tool_show brightness up); INTENT="x"; _X 'Makes the screen brighter.'
+  elif [[ "$i" =~ ^((decrease|lower|reduce|turn${S}down|dim)(${S}the)?${S}(brightness|screen)|brightness${S}down|(make${S}(the${S})?screen${S})?(dimmer|darker))$ ]]; then
+    CMD="_e_brightness down"; X_SHOW=$(_e_tool_show brightness down); INTENT="x"; _X 'Makes the screen dimmer.'
+  # power
+  elif [[ "$i" =~ ^(log${O}out|sign${O}out|log${S}me${S}out|sign${S}me${S}out)$ ]]; then
+    CMD='loginctl terminate-session "${XDG_SESSION_ID:-}"'; INTENT="x-power"; IS_DESTRUCTIVE=true; _X 'Logs you out. Save your work first.'
+  elif [[ "$i" =~ ^hibernate(${S}(the${S}|my${S})?(computer|pc|laptop))?$ ]]; then
+    CMD="systemctl hibernate"; INTENT="x-power"; IS_DESTRUCTIVE=true
+    _X 'Saves everything to disk and turns the computer off. It comes back where you left off.'
+  elif [[ "$i" =~ ^(shut${O}down|power${S}off|turn${S}off|reboot|restart)(${S}(the|my|this)${S}(computer|pc|laptop|system))?${S}at${S}([0-9]{1,2})(:([0-9]{2}))?${O}(am|pm)?$ ]]; then
+    local hh="${BASH_REMATCH[5]}" mm="${BASH_REMATCH[7]:-00}" ap="${BASH_REMATCH[8]}"
+    hh=$(( 10#$hh ))
+    [[ "$ap" == pm && $hh -lt 12 ]] && hh=$(( hh + 12 )); [[ "$ap" == am && $hh -eq 12 ]] && hh=0
+    if (( hh > 23 || 10#$mm > 59 )); then return 1; fi
+    m=$(printf '%02d:%s' "$hh" "$mm")
+    if [[ "$i" =~ ^(reboot|restart) ]]; then CMD="sudo shutdown -r $m"; _X 'Restarts the computer at %s. Undo with: e cancel shutdown' "$m"
+    else CMD="sudo shutdown $m"; _X 'Turns the computer off at %s. Undo with: e cancel shutdown' "$m"; fi
+    INTENT="x-power"; IS_DESTRUCTIVE=true
+  # versions
+  elif [[ "$i" =~ ^(what${S}|which${S})?(version${S}of|which${S}version${S}of)${S}([a-z0-9._+-]+)(${S}(do${S}i${S}have|is${S}installed|is${S}this|am${S}i${S}(on|running)))?$ || "$i" =~ ^what${S}version${S}of${S}([a-z0-9._+-]+)${S}(do${S}i${S}have|is${S}installed)$ || "$i" =~ ^([a-z0-9._+-]+)${S}version$ ]]; then
+    w="${BASH_REMATCH[3]:-${BASH_REMATCH[1]}}"
+    [[ "$i" =~ ^([a-z0-9._+-]+)${S}version$ ]] && w="${BASH_REMATCH[1]}"
+    case "$w" in os|linux|kernel|system|distro|e|ultra|my|the|which|what) return 1 ;; esac
+    [[ "$w" == python ]] && { command -v python3 &>/dev/null || ! command -v python &>/dev/null; } && w=python3
+    CMD="$(_q "$w") --version 2>&1 | head -2"; INTENT="x"; _X 'Shows which version of %s you have.' "$w"
+  # packages
+  elif [[ "$i" =~ ^(list|show)(${S}(all|me))?(${S}(my|the))?${S}installed${S}(packages|apps|programs|software)$|what${S}(packages|apps|programs|software)${S}(are${S}installed|do${S}i${S}have(${S}installed)?)$|^installed${S}packages$ ]]; then
+    CMD=$(_pkg_more list) || return 1; INTENT="x"; _X 'Lists the packages you installed.'
+  elif [[ "$i" =~ how${S}many${S}(packages|apps|programs)(${S}(are|do${S}i${S}have))?(${S}installed)?$ ]]; then
+    CMD=$(_pkg_more count) || return 1; INTENT="x"; _X 'Counts the installed packages.'
+  elif [[ "$i" =~ what${S}did${S}i${S}(just${S})?install|recently${S}installed|installed${S}recently|last${S}installed ]]; then
+    CMD=$(_pkg_more recent) || return 1; INTENT="x"; _X 'Shows the packages installed most recently.'
+  elif [[ "$i" =~ (remove|clean${O}up|delete|get${S}rid${S}of|uninstall)${S}(the${S}|all${S})?(old|unused|unneeded|orphan(ed)?|leftover)${S}(packages|dependencies|deps|apps)|^autoremove$ ]]; then
+    CMD=$(_pkg_more autoremove) || return 1; INTENT="x-install"; IS_DESTRUCTIVE=true; _X 'Removes packages that nothing needs anymore.'
+  elif [[ "$i" =~ ^(free${S}up${S}(some${S})?(disk${S})?space|(clear|clean)${S}(out${S})?(all${S})?my${S}(cache|caches)|clear${S}(all${S})?(the${S})?caches|delete${S}(the${S})?thumbnails?(${S}cache)?)$ ]]; then
+    CMD="_e_cleanup"; X_SHOW="rm -rf ~/.cache/thumbnails/*; $(_pkg_clean 2>/dev/null)"; INTENT="x-delete"; IS_DESTRUCTIVE=true
+    _X 'Deletes the thumbnail cache and downloaded installer files. Your own files and apps are not touched.'
+  # files
+  elif [[ "$i" =~ (find|show|list)${S}(me${S})?(the${S})?(duplicate|duplicated|identical)${S}files(${S}in${S}(.+))?$ ]]; then
+    loc=$(_path "${BASH_REMATCH[6]:-.}")
+    CMD="_e_dupes $(_q "$loc")"; X_SHOW="find, sha256sum and sort"; INTENT="x"; _X 'Finds files with the same contents in %s.' "$(_human_path "$loc")"
+  elif [[ "$i" =~ (find|show|list)${S}(me${S})?(all${S})?(the${S})?empty${S}(folders|directories|dirs)(${S}in${S}(.+))?$ ]]; then
+    loc=$(_path "${BASH_REMATCH[7]:-.}"); X_DIR=$(_q "$loc")
+    CMD="find $(_q "$loc") -type d -empty -not -path '*/.*' 2>/dev/null | head -200"; INTENT="x"; _X 'Lists empty folders in %s.' "$(_human_path "$loc")"
+  elif [[ "$i" =~ ^(count${S}(the${S})?files|how${S}many${S}files(${S}are)?)(${S}(in|inside)${S}(.+))?$ || "$i" =~ ^how${S}many${S}files${S}(does|do)${S}(.+)${S}have$ ]]; then
+    loc=$(_path "${BASH_REMATCH[6]:-${BASH_REMATCH[2]:-.}}")
+    [[ "$i" =~ ^how${S}many${S}files${S}(does|do)${S}(.+)${S}have$ ]] && loc=$(_path "${BASH_REMATCH[2]}")
+    X_DIR=$(_q "$loc"); CMD="find $(_q "$loc") -type f 2>/dev/null | wc -l"; INTENT="x"; _X 'Counts the files in %s, including the ones in its folders.' "$(_human_path "$loc")"
+  elif [[ "$i" =~ ^how${S}(big|large)${S}is${S}(.+)$ || "$i" =~ ^(what.?s${S}the${S})?size${S}of${S}(.+)$ ]]; then
+    w="${BASH_REMATCH[2]}"
+    [[ "$w" =~ ^(my${S}|the${S})?(disk|drive|hard${S}drive|ssd|storage)$ ]] && { CMD="$DISK_CMD"; INTENT="disk"; return 0; }
+    [[ "$w" =~ ^(this|the${S}current|my${S}current)${S}(folder|directory)$|^here$ ]] && w="."
+    loc=$(_path "$w")
+    CMD="du -sh $(_q "$loc")"; INTENT="disk"
+  elif [[ "$i" =~ ^(search|look)${S}(for${S})?(the${S})?(word|text|phrase|string)${S}(.+)${S}in${S}(.+)$ ]]; then
+    w="${BASH_REMATCH[5]}"; w="${w#[\"\']}"; w="${w%[\"\']}"; loc=$(_path "${BASH_REMATCH[6]}")
+    CMD="grep -rIl --exclude-dir=.git -i -- $(_q "$w") $(_q "$loc") 2>/dev/null | head -50"; INTENT="x"
+    _X 'Lists the files in %s that contain "%s".' "$(_human_path "$loc")" "$w"
+  elif [[ "$i" =~ ^(find|which|show|list)${S}(me${S})?files${S}(that${S})?(contain|containing|with${S}the${S}(word|text))${S}(.+)$ ]]; then
+    w="${BASH_REMATCH[6]}"; loc="."
+    if [[ "$w" =~ ^(.+)${S}in${S}(.+)$ ]]; then w="${BASH_REMATCH[1]}"; loc=$(_path "${BASH_REMATCH[2]}"); fi
+    w="${w#[\"\']}"; w="${w%[\"\']}"
+    CMD="grep -rIl --exclude-dir=.git -i -- $(_q "$w") $(_q "$loc") 2>/dev/null | head -50"; INTENT="x"
+    _X 'Lists the files in %s that contain "%s".' "$(_human_path "$loc")" "$w"
+  # internet
+  elif [[ "$INPUT" =~ ^([Dd]ownload|[Gg]et|[Ss]ave)${S}(https?://[^[:space:]]+)$ ]]; then
+    m="${BASH_REMATCH[2]}"
+    CMD="mkdir -p ~/Downloads && cd ~/Downloads && curl -fLO --progress-bar $(_q "$m")"; INTENT="x"
+    _X 'Downloads %s into %s.' "$m" "$(_human_path "$HOME/Downloads")"
+  elif [[ "$i" =~ ^ping${S}([a-z0-9.-]+\.[a-z]{2,}|[0-9.]+)$ || "$i" =~ ^(can${S}i${S}reach|is)${S}([a-z0-9-]+\.[a-z0-9.-]+)(${S}(up|down|online|working|reachable))?$ ]]; then
+    m="${BASH_REMATCH[1]}"; [[ "$i" == ping* ]] || m="${BASH_REMATCH[2]}"
+    CMD="ping -c 4 $(_q "$m")"; INTENT="x"; _X 'Checks whether %s answers, 4 times.' "$m"
+  elif [[ "$i" =~ (internet|network|download|wi-?fi|connection)${S}speed|speed${O}test|how${S}fast${S}is${S}(my${S}|the${S})?(internet|connection|wi-?fi|network) ]]; then
+    CMD="_e_speedtest"; X_SHOW="curl speed.cloudflare.com"; INTENT="x"
+    _X 'Downloads a 25 MB test file from Cloudflare and shows how fast it came in.'
+  elif [[ "$i" =~ dns${S}(server|servers|settings)|what.?s${S}my${S}dns|which${S}dns ]]; then
+    CMD="_e_dns"; X_SHOW="resolvectl dns"; INTENT="x"; _X 'Shows which DNS servers this computer asks for names.'
+  elif [[ "$i" =~ (network${S})?(interfaces|adapters|network${S}cards)$ ]]; then
+    CMD="ip -brief address 2>/dev/null || ip addr"; INTENT="network"
+  elif [[ "$i" =~ ^(what.?s|how.?s|what${S}is|show${S}(me${S})?)?${O}(the${S})?weather(${S}like)?(${S}(today|now|tomorrow))?(${S}in${S}([a-z][a-z .-]*))?$ ]]; then
+    m="${BASH_REMATCH[8]:-}"; m="${m// /+}"
+    CMD="curl -s -m 10 'https://wttr.in/${m}?format=3'"; INTENT="x"; _X 'Asks wttr.in for the weather.'
+  # services and logs
+  elif [[ "$i" =~ ^(show${S}|list${S})?(the${S}|all${S})?(running|active)${S}services$|^what${S}services${S}are${S}running$ ]]; then
+    CMD="systemctl list-units --type=service --state=running 2>/dev/null || service --status-all 2>/dev/null"; INTENT="service-list"
+  elif [[ "$i" =~ ^(show${S})?(me${S})?(the${S})?(errors|error${S}messages|problems)(${S}from|${S}since)?${S}today$|^today.?s${S}errors$ ]]; then
+    CMD="journalctl -p err --since today --no-pager"; INTENT="x"; _X 'Shows the errors logged since midnight.'
+  elif [[ "$i" =~ boot${S}(logs?|messages)|what${S}happened${S}(at|during)${S}boot ]]; then
+    CMD="journalctl -b -n 100 --no-pager"; INTENT="x"; _X 'Shows the log messages from this boot.'
+  elif [[ "$i" =~ why${S}did${S}(my${S}|the${S})?(computer|pc|laptop|system)${S}(crash|freeze|reboot|restart|shut${O}down|turn${S}off)|last${S}crash|what${S}crashed ]]; then
+    CMD="journalctl -b -1 -p err -n 50 --no-pager"; INTENT="x"; _X 'Shows the errors from just before the last shutdown or crash.'
+  elif [[ "$i" =~ ^(show${S})?(the${S})?logs?${S}(for|of|from)${S}([a-z0-9@._-]+)$ || "$i" =~ ^(show${S})?([a-z0-9@._-]+)${S}logs$ ]]; then
+    w="${BASH_REMATCH[4]:-${BASH_REMATCH[2]}}"
+    [[ "$i" =~ ^(show${S})?([a-z0-9@._-]+)${S}logs$ ]] && w="${BASH_REMATCH[2]}"
+    case "$w" in system|the|my|recent|boot|error|all) return 1 ;; esac
+    CMD="journalctl -u $(_q "$w") -n 50 --no-pager"; INTENT="x"; _X 'Shows the latest log messages from %s.' "$w"
+  # time
+  elif [[ "$i" =~ ^(show${S}(me${S})?)?(a${S}|the${S})?calendar$|^cal$ ]]; then
+    CMD="cal 2>/dev/null || ncal 2>/dev/null || date"; INTENT="x"; _X "Shows this month's calendar."
+  elif [[ "$i" =~ ^(set${S})?(a${S})?timer${S}(for${S})?([0-9]+)${O}(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)$ || "$i" =~ ^remind${S}me${S}in${S}([0-9]+)${O}(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)(${S}to${S}(.+))?$ || "$i" =~ ^remind${S}me${S}to${S}(.+)${S}in${S}([0-9]+)${O}(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)$ ]]; then
+    local n u msg=""
+    if [[ "$i" == *timer* ]]; then n="${BASH_REMATCH[4]}"; u="${BASH_REMATCH[5]}"
+    elif [[ "$i" =~ ^remind${S}me${S}in${S}([0-9]+)${O}([a-z]+)(${S}to${S}(.+))?$ ]]; then n="${BASH_REMATCH[1]}"; u="${BASH_REMATCH[2]}"; msg="${BASH_REMATCH[4]}"
+    elif [[ "$i" =~ ^remind${S}me${S}to${S}(.+)${S}in${S}([0-9]+)${O}([a-z]+)$ ]]; then msg="${BASH_REMATCH[1]}"; n="${BASH_REMATCH[2]}"; u="${BASH_REMATCH[3]}"; fi
+    m="$n $u"
+    CMD="_e_timer $(_ev_secs "$n" "$u") $(_q "$msg")"; X_SHOW="sleep $(_ev_secs "$n" "$u"), then notify-send"; INTENT="x"
+    _X 'Pops up a reminder in %s. You can keep using the terminal.' "$m"
+  else
+    return 1
+  fi
+  return 0
+}
