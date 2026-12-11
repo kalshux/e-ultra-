@@ -4,12 +4,13 @@
 # into the English phrases e already understands, using the same files.
 
 # shellcheck disable=SC2034  # used by lib/settings.sh
-E_LANGS=(en zh hi es fr ar bn pt ru ur)
-E_LANG_NAMES=("English" "中文" "हिन्दी" "Español" "Français" "العربية" "বাংলা" "Português" "Русский" "اردو")
+E_LANGS=(en zh hi es fr ar bn pt ru ur ko)
+E_LANG_NAMES=("English" "中文" "हिन्दी" "Español" "Français" "العربية" "বাংলা" "Português" "Русский" "اردو" "한국어")
 declare -A TR=()
 declare -A E_DICT=()
 E_DICT_MAX=1
 E_YES=""
+E_PARTICLES=""
 E_UI_LANG=en
 # shellcheck disable=SC2034  # read by e
 E_IN_LANG=""
@@ -31,7 +32,7 @@ _lang_from_env() {
 # _lang_load CODE: replies and dictionary for that language
 _lang_load() {
   local l="$1"
-  TR=(); E_DICT=(); E_DICT_MAX=1; E_YES=""
+  TR=(); E_DICT=(); E_DICT_MAX=1; E_YES=""; E_PARTICLES=""
   E_UI_LANG=en
   [[ "$l" == en ]] && return 0
   local f="${_E_LIB_DIR}/lang/${l}.sh"
@@ -102,6 +103,7 @@ _detect_lang() {
     *[а-яА-ЯёЁ]*) echo ru; return ;;
     *[ऀ-ॿ]*)     echo hi; return ;;
     *[ঀ-৿]*)     echo bn; return ;;
+    *[가-힣ㄱ-ㅎㅏ-ㅣ]*) echo ko; return ;;
     *[一-鿿]*)    echo zh; return ;;
     *[ٹڈڑںےہھکگیپچ]*) echo ur; return ;;
     *[؀-ۿ]*)     _ar_or_ur "$s"; return ;;
@@ -127,6 +129,31 @@ _detect_lang() {
     if (( sc > bs )) || { (( sc && sc == bs )) && [[ "$l" == "$sys" ]]; }; then bs=$sc; best=$l; fi
   done
   echo "$best"
+}
+
+# _lang_split WORD: Korean endings stick to the word before them (vlc를,
+# 다운로드에서, 20줄). Prints the word's parts, one per line. E_PARTICLES lists
+# the endings; one marked "-" means nothing (를) and is dropped, the others
+# (에서 "from", 보다 "than") stay for the dictionary.
+_lang_split() {
+  local word="$1" p e st num
+  if [[ -n "${E_DICT[${word,,}]+x}" ]]; then echo "$word"; return; fi
+  num="${word%%[!0-9]*}"
+  if [[ -n "$num" && "$word" != "$num" && "${word#"$num"}" != *[!가-힣]* && -n "${E_DICT[${word#"$num"}]+x}" ]]; then
+    # a number and its unit stay one piece: 7일 is "7 days"
+    printf '\x1f%s %s\n' "$num" "${E_DICT[${word#"$num"}]}"; return
+  fi
+  for p in $E_PARTICLES; do
+    e="${p#-}"
+    [[ "$word" == ?*"$e" ]] || continue
+    st="${word%"$e"}"; num="${st%%[!0-9]*}"
+    if [[ -n "${E_DICT[${st,,}]+x}" || "$st" != *[가-힣]* || ( -n "$num" && "${st#"$num"}" != *[!가-힣]* ) ]]; then
+      _lang_split "$st"
+      [[ "$p" == -* ]] || echo "$e"
+      return
+    fi
+  done
+  echo "$word"
 }
 
 _E_VERBS=" find search show list delete remove uninstall move copy rename install update open close kill restart reboot shut lock sleep suspend empty clean clear zip compress extract unzip make create push pull commit start stop help cancel "
@@ -174,9 +201,17 @@ _to_en() {
     out=("${seg[@]}")
   else
     read -ra tok <<< "$s"
+    if [[ -n "$E_PARTICLES" ]]; then
+      local -a sp=(); local part raw
+      for raw in "${tok[@]}"; do
+        while IFS= read -r part; do sp+=("$part"); done < <(_lang_split "$raw")
+      done
+      tok=("${sp[@]}")
+    fi
     i=0; n=${#tok[@]}
     while (( i < n )); do
       local raw="${tok[i]}" hit="" hl=0
+      if [[ "$raw" == $'\x1f'* ]]; then out+=("=${raw:1}"); i=$(( i + 1 )); continue; fi
       if [[ "$raw" != */* && "$raw" != *.?* && ! -e "$raw" ]]; then
         for (( j=E_DICT_MAX; j>=1; j-- )); do
           (( i + j <= n )) || continue

@@ -6,18 +6,18 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
-Packages for the latest release (1.3):
+Packages for the latest release (1.4):
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v1.3/e-ultra_1.3-1_all.deb
-sudo apt install ./e-ultra_1.3-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/download/v1.4/e-ultra_1.4-1_all.deb
+sudo apt install ./e-ultra_1.4-1_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.3/e-ultra-1.3-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.4/e-ultra-1.4-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.3/e-ultra-1.3-1-any.pkg.tar.zst
+sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.4/e-ultra-1.4-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
@@ -164,7 +164,7 @@ The coding commands are the one place AI comes in, and only if you've installed 
 
 ## Languages
 
-You can type requests in English, 中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский or اردو. `e` answers in the language you typed in.
+You can type requests in English, 中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو or 한국어. `e` answers in the language you typed in.
 
 ```
 $ e busca pdf de más de 5mb
@@ -177,6 +177,10 @@ $ e 什么占用了我的内存
 
 $ e डाउनलोड्स में क्या है
    → ls -lh ~/Downloads
+
+$ e 5mb보다 큰 pdf 찾아줘
+   → find . -type f \( -name "*.pdf" \) -size +5M
+     이 폴더에서 맞는 파일을 찾습니다 (숨김 파일 제외).
 ```
 
 It works the same way as English: each language has a word list in `lib/lang/` that turns your request into the English phrase `e` already knows. There's no translation service, so nothing leaves your computer. That also means it only understands the common ways of asking. If a request doesn't work, the English version will.
@@ -184,7 +188,7 @@ It works the same way as English: each language has a word list in `lib/lang/` t
 To always get answers in one language, whatever you type:
 
 ```sh
-e ultra set lang fr      # or zh hi es fr ar bn pt ru ur en
+e ultra set lang fr      # or zh hi es fr ar bn pt ru ur ko en
 e ultra set lang auto    # back to following what you type
 ```
 

@@ -368,7 +368,7 @@ TR=(
   e --update   atualiza o e ultra para a versão mais nova
 
 Tudo o que instala, apaga, fecha programas ou reinicia pergunta antes.
-O e também entende inglês e mais 8 idiomas.'
+O e também entende inglês e mais 9 idiomas.'
   [__settings_help__]='e ultra             abre o menu de configurações
 e ultra show        mostra as configurações atuais
 e ultra set K V     muda uma (exemplo: e ultra set simplify 1)

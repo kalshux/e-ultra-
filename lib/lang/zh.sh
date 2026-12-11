@@ -368,7 +368,7 @@ TR=(
   e --update   把 e ultra 更新到最新版本
 
 凡是安装、删除、关闭程序或重启的操作，都会先问你。
-e 也能听懂英语和另外 8 种语言。'
+e 也能听懂英语和另外 9 种语言。'
   [__settings_help__]='e ultra             打开设置菜单
 e ultra show        显示当前设置
 e ultra set K V     修改一项（例如：e ultra set simplify 1）

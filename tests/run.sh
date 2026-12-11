@@ -295,6 +295,7 @@ lang bengali    "মানুষ কি আমাকে ভালোবাসে
 lang indonesian "Apakah orang-orang mencintaiku?" "ya tidak mungkin"
 lang german     "Lieben mich die Leute?"          "ja nein vielleicht"
 lang japanese   "みんな私のこと好き？"              "はい いいえ たぶん"
+lang korean     "사람들이 나를 사랑할까?"          "네 아니요 아마도"
 
 # ── other languages: the request is understood and the reply comes back in it ─
 said_has() {
@@ -336,6 +337,17 @@ expect "--sort=-%mem"   "আমার র‍্যাম কে ব্যবহ�
 expect "shutdown +10"   "১০ মিনিট পরে কম্পিউটার বন্ধ করো"
 expect "Downloads"      "ডাউনলোডসে কী আছে"
 said_has "দেখায়"         "কটা বাজে"
+expect "--sort=-%mem"   "내 램 누가 쓰고 있어"
+expect "-size +5M"      "5mb보다 큰 pdf 찾아줘"
+expect "install -y vlc" "vlc 설치해줘"
+expect "remove -y vlc"  "vlc 제거해줘"
+expect "mv -iv"         "Documents/notes.txt를 다운로드로 옮겨줘"
+expect "command -v git" "git 설치되어 있어"
+expect "shutdown +10"   "10분 후에 컴퓨터 꺼줘"
+expect "tail -n 20"     "Documents/notes.txt 마지막 20줄 보여줘"
+expect "Downloads"      "다운로드에 뭐가 있어"
+expect "mkdir -pv photos2" "photos2라는 폴더 만들어줘"
+said_has "보여 줍니다"   "몇 시야"
 # English stays English, even with words other languages share
 expect "mv -iv"         "move Documents/notes.txt to downloads"
 said_has "Shows how full" "show disk space"

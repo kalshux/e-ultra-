@@ -368,7 +368,7 @@ TR=(
   e --update   met e ultra à jour vers la dernière version
 
 Tout ce qui installe, supprime, ferme des programmes ou redémarre demande d'\''abord.
-e comprend aussi l'\''anglais et 8 autres langues.'
+e comprend aussi l'\''anglais et 9 autres langues.'
   [__settings_help__]='e ultra             ouvre le menu des réglages
 e ultra show        affiche les réglages actuels
 e ultra set K V     en change un (exemple : e ultra set simplify 1)

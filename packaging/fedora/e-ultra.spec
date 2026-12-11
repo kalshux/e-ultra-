@@ -1,5 +1,5 @@
 Name:           e-ultra
-Version:        1.3
+Version:        1.4
 Release:        1%{?dist}
 Summary:        Say what you want in plain words and get the right Linux command
 License:        MIT
@@ -41,6 +41,10 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %{_datadir}/e-ultra/
 
 %changelog
+* Fri Dec 11 2026 kalshux <kalshux@users.noreply.github.com> - 1.4-1
+- Speaks Korean
+- Works on minimal systems without cmp or ps
+
 * Fri Dec 11 2026 kalshux <kalshux@users.noreply.github.com> - 1.3-1
 - Installs apps from the AUR, Flathub, Waydroid or a distrobox
 - Edits config files with a backup and a check, and updates itself

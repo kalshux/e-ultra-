@@ -4,7 +4,7 @@
 # Usage: e <anything you'd say out loud>
 set -euo pipefail
 
-VERSION="1.3"
+VERSION="1.4"
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 E_HOOK="${E_HOOK:-}"
 SELF="$0"
@@ -252,6 +252,7 @@ else
     *"mencintaiku"*|*"mencintai saya"*|*"sayang aku"*|*"sayang saya"*|*"menyukaiku"*) _egg="id" ;;
     *"lieben mich"*|*"liebt mich"*|*"mögen mich"*|*"mag mich jemand"*) _egg="de" ;;
     *"私のこと好き"*|*"私を愛して"*|*"愛されてる"*|*"愛されている"*) _egg="ja" ;;
+    *"나를 사랑"*|*"날 사랑"*|*"나를 좋아"*|*"날 좋아"*|*"사랑받고 있"*) _egg="ko" ;;
   esac
 fi
 if [[ -n "$_egg" ]]; then
@@ -268,6 +269,7 @@ if [[ -n "$_egg" ]]; then
     id) _love=("ya." "tidak." "mungkin.") ;;
     de) _love=("ja." "nein." "vielleicht.") ;;
     ja) _love=("はい。" "いいえ。" "たぶん。") ;;
+    ko) _love=("네." "아니요." "아마도.") ;;
     *)
     _love=(
       "yes."
