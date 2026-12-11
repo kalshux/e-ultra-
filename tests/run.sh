@@ -527,6 +527,61 @@ check '[[ "$(PATH="$SANDBOX/aptmiss:$PATH" E_PKG_MGR=apt ad _android_install_cmd
 check '[[ "$(E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env ad _android_install_cmd)" == "_nixos_enable virtualisation.waydroid.enable true" ]]' "Waydroid on NixOS is an option in configuration.nix"
 check '[[ "$(E_PKG_MGR=xyz ad _e_android_app)" == *"docs.waydro.id"* ]]' "unknown systems get the Waydroid docs"
 
+
+# install from other sources: the AUR, Flathub, or another distro in a box
+expect "_src_install flathub org.videolan.VLC"        "install vlc from flathub"
+expect "_src_install flathub com.visualstudio.code"   "install vs code from flatpak"
+expect_not "apt-get install"                          "install vs code from flatpak"
+expect "_src_install flathub htop"                    "install htop from flathub"
+expect "_src_install ubuntu htop"                     "install htop from ubuntu"
+expect "_src_install debian vlc && _src_install debian gimp" "install vlc and gimp from debian"
+expect "_src_remove fedora htop"                      "remove htop from fedora"
+expect "_src_remove flathub org.videolan.VLC"         "uninstall vlc from flathub"
+expect "_src_install aur yay"                         "install yay from aur"
+expect "_src_install aur yay"                         "get yay from the aur"
+expect_says "Flathub"                                 "install vlc from flathub"
+expect_says "in a box running Ubuntu"                 "install htop from ubuntu"
+expect_says "Installs vs code from Flathub"           "install vs code from flatpak"
+expect_says "AUR"                                     "install yay from aur"
+says "Run it?"                                        install htop from fedora
+expect_says "e can install from: aur, flathub"        "install htop from plan9"
+expect "apt-get remove -y vlc"                         "uninstall vlc from my computer"
+expect_not "computer"                                 "uninstall vlc from my computer"
+expect_not "laptop"                                   "install steam on my laptop"
+mkdir -p "$SANDBOX/srcbin"
+for t in flatpak podman; do printf '#!/bin/sh\necho "%s $*" >> "$SRC_LOG"\n' "$t" > "$SANDBOX/srcbin/$t"; done
+cat > "$SANDBOX/srcbin/distrobox" <<'STUB'
+#!/bin/sh
+[ "$1" = list ] && { echo "ID | NAME | STATUS | IMAGE"; [ -n "$BOXES" ] && echo "abc | $BOXES | Up | img"; exit 0; }
+echo "distrobox $*" >> "$SRC_LOG"
+STUB
+printf '#!/bin/sh\nexec "$@"\n' > "$SANDBOX/srcbin/sudo"
+chmod +x "$SANDBOX"/srcbin/*
+export SRC_LOG="$SANDBOX/src.log"
+# shellcheck disable=SC1090  # the lib modules, sourced by name
+sr() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; for m in distro pkgnames configs nixos sources; do source "$ROOT/lib/$m.sh"; done; "$@" ) 2>&1; }
+srb() { PATH="$SANDBOX/srcbin:$PATH" sr "$@"; }
+rm -f "$SRC_LOG"; srb _src_install flathub org.videolan.VLC >/dev/null
+check 'grep -qx "flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo" "$SRC_LOG" && grep -qx "flatpak install --user -y flathub org.videolan.VLC" "$SRC_LOG"' "Flathub installs are just for you, no sudo"
+rm -f "$SRC_LOG"; srb _src_remove flathub org.videolan.VLC >/dev/null
+check 'grep -qx "flatpak uninstall --user -y org.videolan.VLC" "$SRC_LOG"' "Flathub remove"
+check '[[ "$(E_PKG_MGR=apt sr _src_install aur yay)" == *"only for Arch"* ]]' "the AUR is only offered on Arch"
+check '[[ "$(E_PKG_MGR=pacman sr _src_install aur yay)" == *"made by users, not checked by Arch"* ]]' "AUR installs say who made the package"
+printf '#!/bin/sh\n' > "$SANDBOX/srcbin/yay"; printf '#!/bin/sh\n' > "$SANDBOX/srcbin/paru"; chmod +x "$SANDBOX/srcbin/yay" "$SANDBOX/srcbin/paru"
+check '[[ "$(srb _src_aur_helper)" == paru ]]' "paru is used when it's there"
+rm -f "$SANDBOX/srcbin/paru" "$SANDBOX/srcbin/yay"
+rm -f "$SRC_LOG"; srb _src_install ubuntu htop >/dev/null
+check 'grep -qx "distrobox create --yes -n e-ubuntu -i docker.io/library/ubuntu:24.04" "$SRC_LOG" && grep -q "distrobox enter e-ubuntu -- sh -c sudo apt-get update && sudo apt-get install -y htop" "$SRC_LOG" && grep -q "distrobox enter e-ubuntu -- distrobox-export --app htop" "$SRC_LOG"' "a new ubuntu box: create it, install inside, add it to the menu"
+rm -f "$SRC_LOG"; BOXES=e-fedora srb _src_install fedora htop >/dev/null
+check '! grep -q "distrobox create" "$SRC_LOG" && grep -q "distrobox enter e-fedora -- sh -c sudo dnf install -y htop" "$SRC_LOG"' "an existing box is reused"
+check '[[ "$(srb _src_remove alpine htop)" == *"no alpine box"* ]]' "removing from a box that isn't there says so"
+check '[[ "$(srb _src_install plan9 htop)" == *"knows"* ]]' "an unknown distro lists the ones e knows"
+if ! command -v flatpak >/dev/null; then
+  cp "$ROOT/tests/nixos/active.nix" "$NXT/fp.nix"
+  PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_MARK="$SANDBOX/NIXOS" E_NIXOS_CONFIG="$NXT/fp.nix" REBUILD_OK=1 sr _src_install flathub org.videolan.VLC >/dev/null
+  check 'grep -qx "  services.flatpak.enable = true;" "$NXT/fp.nix"' "NixOS gets Flatpak through configuration.nix"
+fi
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

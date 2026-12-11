@@ -144,6 +144,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/nixos.sh" ]] && source "${_E_LIB_DIR}/nixos.sh" || true
 # shellcheck source=lib/android.sh
 [[ -f "${_E_LIB_DIR}/android.sh" ]] && source "${_E_LIB_DIR}/android.sh" || true
+# shellcheck source=lib/sources.sh
+[[ -f "${_E_LIB_DIR}/sources.sh" ]] && source "${_E_LIB_DIR}/sources.sh" || true
 # shellcheck source=lib/plugins.sh
 [[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
 settings_load
@@ -1073,7 +1075,25 @@ _pkg_list() {
 
 if [[ -z "$CMD" ]]; then
   PKG=""
-  if [[ "$I" =~ ^((set[[:space:]]*up|install|get|enable)[[:space:]]+(waydroid|android)|(install|run|get|use)[[:space:]]+android[[:space:]]+apps?)$ ]]; then
+  # "install steam on my laptop", "remove vlc from this pc": the place isn't part of the name
+  [[ "$I" =~ ^((re|un)?install|remove|get|purge)[[:space:]].+[[:space:]]+((from|on|off|onto|to)[[:space:]]+(my|this|the)[[:space:]]+(computer|pc|laptop|system|machine|device))$ ]] && I="${I%[[:space:]]"${BASH_REMATCH[3]}"}"
+  if [[ "$I" =~ ^(install|get|uninstall|remove)[[:space:]]+(.+)[[:space:]]+from[[:space:]]+(the[[:space:]]+)?(aur|flathub|flatpak|ubuntu|debian|fedora|opensuse|alpine|void|arch)$ ]]; then
+    _verb="${BASH_REMATCH[1]}"; _what="${BASH_REMATCH[2]}"; SRC="${BASH_REMATCH[4],,}"
+    case "$_verb" in uninstall|remove) _act=remove ;; *) _act=install ;; esac
+    [[ "$SRC" == flatpak ]] && SRC=flathub
+    if [[ "$SRC" == flathub ]] && _id=$(_src_flatpak_id "$_what"); then
+      PKG="$_what"; SRC_WHAT="$_what"; CMD="_src_$_act flathub $(_q "$_id")"
+    elif PKG=$(_pkg_list "$_what"); then
+      for _p in $PKG; do
+        _id="$_p"; [[ "$SRC" == flathub ]] && { _src_flatpak_id "$_p" >/dev/null && _id=$(_src_flatpak_id "$_p"); }
+        CMD+="${CMD:+ && }_src_$_act $SRC $(_q "$_id")"
+      done
+    fi
+    INTENT="package-$_act-src"; IS_DESTRUCTIVE=true
+  elif [[ "$I" =~ ^(install|uninstall)[[:space:]]+.+[[:space:]]+from[[:space:]]+(the[[:space:]]+)?[a-z0-9.-]+$ ]]; then
+    echo -e "  ${CR}e:${C0} $(_t 'e can install from: %s' "aur, flathub, ubuntu, debian, fedora, opensuse, alpine, void, arch")"
+    exit 1
+  elif [[ "$I" =~ ^((set[[:space:]]*up|install|get|enable)[[:space:]]+(waydroid|android)|(install|run|get|use)[[:space:]]+android[[:space:]]+apps?)$ ]]; then
     CMD="_e_android_app"; INTENT="android-app"; IS_DESTRUCTIVE=true
   elif [[ "$I" =~ ^reinstall[[:space:]]+(.+)$ ]]; then
     PKG=$(_pkg_list "${BASH_REMATCH[1]}") && CMD="$(_pkg remove "$PKG") && $(_pkg install "$PKG")"
@@ -1432,6 +1452,18 @@ _explain() {
     package-remove)   _t 'Uninstalls %s. Your own files are not touched.' "$(_and "$PKG")" ;;
     package-search)   _t 'Searches the software list for %s.' "$PKG" ;;
     package-install)  _t 'Downloads and installs %s.' "$(_and "$PKG")" ;;
+    package-install-src)
+                      case "$SRC" in
+                        aur)     _t 'Installs %s from the AUR, where Arch users share packages.' "${SRC_WHAT:-$(_and "$PKG")}" ;;
+                        flathub) _t 'Installs %s from Flathub, just for you (no admin password needed).' "${SRC_WHAT:-$(_and "$PKG")}" ;;
+                        *)       _t 'Installs %s in a box running %s (distrobox) and adds it to your app menu.' "${SRC_WHAT:-$(_and "$PKG")}" "$(_src_pretty "$SRC")" ;;
+                      esac ;;
+    package-remove-src)
+                      case "$SRC" in
+                        aur)     _t 'Uninstalls %s. Your own files are not touched.' "${SRC_WHAT:-$(_and "$PKG")}" ;;
+                        flathub) _t 'Uninstalls the Flathub copy of %s.' "${SRC_WHAT:-$(_and "$PKG")}" ;;
+                        *)       _t 'Uninstalls %s from the box running %s.' "${SRC_WHAT:-$(_and "$PKG")}" "$(_src_pretty "$SRC")" ;;
+                      esac ;;
     package-update)   _t 'Downloads and installs all available updates.' ;;
     package-update-reboot) _t 'Installs all updates, then restarts the computer.' ;;
     clean-cache)      _t 'Deletes downloaded installer files. Installed apps are not affected.' ;;
