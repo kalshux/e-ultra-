@@ -136,6 +136,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/codegen.sh" ]] && source "${_E_LIB_DIR}/codegen.sh" || true
 # shellcheck source=lib/settings.sh
 [[ -f "${_E_LIB_DIR}/settings.sh" ]] && source "${_E_LIB_DIR}/settings.sh" || true
+# shellcheck source=lib/plugins.sh
+[[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
 settings_load
 _ui="${E_LANG:-${E_SET[lang]:-auto}}"
 [[ "$_ui" == auto ]] && _ui=$(_lang_from_env 2>/dev/null || echo en)
@@ -303,6 +305,7 @@ if [[ -n "$INPUT" ]]; then
   fi
 fi
 
+declare -f _plugins_load &>/dev/null && _plugins_load
 shopt -s nocasematch
 set -f
 
@@ -535,6 +538,7 @@ ONLINE_CMD="_e_online"
 CMD=""
 INTENT=""
 IS_DESTRUCTIVE=false
+declare -f _plugins_run &>/dev/null && _plugins_run
 
 # ── ALIASES / SHORT FORMS ─────────────────────────────────────────────────────
 if [[ -z "$CMD" ]]; then
@@ -1314,6 +1318,7 @@ _and() {
 
 _explain() {
   case "$INTENT" in
+    plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
     big-files)        _t 'Lists the biggest files in %s (hidden files skipped).' "$(_human_path "$LOC")" ;;
     where)            _t "Shows which folder you're in." ;;
     list)             _t "Lists what's in %s." "$(_human_path "$LOC")" ;;

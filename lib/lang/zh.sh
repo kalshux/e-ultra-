@@ -252,6 +252,7 @@ TR=(
   ['full']='已充满'
   ['not charging']='未充电'
   ['unknown']='未知'
+  ['Plugin %s has an error.']='插件 %s 有错误。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

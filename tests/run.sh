@@ -354,6 +354,20 @@ check '[[ "$(source "$ROOT/lib/distro.sh"; E_PKG_MGR=nix-env; _pkg install claud
 check '[[ "$(source "$ROOT/lib/distro.sh"; E_PKG_MGR=nix; _pkg install "vlc htop")" == "nix profile install nixpkgs#vlc nixpkgs#htop" ]]' "nix profile installs each package"
 check '[[ "$(printf "9/1\n2\n" | bash -c "source <(sed -n \"/^_tty_read()/,/^}/p;/^helper_box()/,/^}/p\" \"$E\"); _t(){ printf \"\$@\"; }; _pad(){ printf %s \"\$1\"; }; exec 3>/dev/null; helper_box t p a b c" 2>/dev/null)" == 2 ]]' "menu asks again after bad input"
 
+# plugins: a script in ~/.config/e-ultra/plugins can claim a request
+mkdir -p "$HOME/.config/e-ultra/plugins"
+cat > "$HOME/.config/e-ultra/plugins/hello.sh" <<'PLUG'
+e_plugin_hello() {
+  [[ "$I" == "say hello" ]] || return 0
+  CMD="echo hello from plugin"; INTENT=plugin-hello; E_PLUGIN_WHY="Says hello."
+}
+PLUG
+expect "echo hello from plugin"   "say hello"
+expect_says "Says hello."         "say hello"
+expect "df -h"                    "show disk space"
+rm -f "$HOME/.config/e-ultra/plugins/hello.sh"
+expect_not "hello from plugin"    "say hello"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

@@ -252,6 +252,7 @@ TR=(
   ['full']='pleine'
   ['not charging']='pas en charge'
   ['unknown']='inconnu'
+  ['Plugin %s has an error.']='Le plugin %s contient une erreur.'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc
