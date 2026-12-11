@@ -19,6 +19,7 @@ declare -A E_SET=(
   [simplify]=0
   [explain]=yes
   [trash]=yes
+  [nix_installs]=config
 )
 
 declare -A E_SET_LABEL=(
@@ -34,7 +35,20 @@ declare -A E_SET_LABEL=(
   [simplify]="Simplify level"
   [explain]="Explain each command"
   [trash]="Delete to trash if possible"
+  [nix_installs]="NixOS: install apps with"
 )
+
+# settings that pick one of a few words instead of on/off (the first is the default)
+declare -A E_SET_CHOICES=(
+  [nix_installs]="config profile"
+)
+declare -A E_SET_CHOICE_NAME=(
+  [nix_installs:config]="configuration.nix"
+  [nix_installs:profile]="nix-env"
+)
+
+# only show the NixOS setting on NixOS
+[[ -e "${E_NIXOS_MARK:-/etc/NIXOS}" ]] && E_SETTING_KEYS+=(nix_installs)
 
 SIMPLIFY_NAMES=("0 full" "1 simple" "2 simplest")
 
@@ -49,6 +63,8 @@ settings_load() {
       [[ "$val" =~ ^[0-2]$ ]] && E_SET[$key]="$val"
     elif [[ "$key" == "lang" ]]; then
       [[ "$val" == auto || " ${E_LANGS[*]:-en} " == *" $val "* ]] && E_SET[$key]="$val"
+    elif [[ -n "${E_SET_CHOICES[$key]+x}" ]]; then
+      [[ " ${E_SET_CHOICES[$key]} " == *" $val "* ]] && E_SET[$key]="$val"
     else
       [[ "$val" =~ ^(yes|no)$ ]] && E_SET[$key]="$val"
     fi
@@ -76,6 +92,7 @@ settings_value() {
   if [[ "$k" == "simplify" ]]; then _t "${SIMPLIFY_NAMES[${E_SET[$k]}]}"
   elif [[ "$k" == "lang" ]]; then
     if [[ "${E_SET[$k]}" == auto ]]; then _t 'auto'; else _lang_name "${E_SET[$k]}"; fi
+  elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then printf '%s' "${E_SET_CHOICE_NAME[$k:${E_SET[$k]}]:-${E_SET[$k]}}"
   elif [[ "${E_SET[$k]}" == yes ]]; then _t on
   else _t off
   fi
@@ -99,7 +116,7 @@ settings_show() {
 settings_set() {
   local k="${1:-}" v="${2:-}"
   [[ "$k" == language ]] && k=lang
-  [[ "$k" != lang ]] && case "${v,,}" in on|true|1) [[ "$k" != simplify ]] && v=yes ;; off|false) v=no ;; esac
+  [[ "$k" != lang && -z "${E_SET_CHOICES[$k]+x}" ]] && case "${v,,}" in on|true|1) [[ "$k" != simplify ]] && v=yes ;; off|false) v=no ;; esac
   if [[ -z "${E_SET[$k]+x}" ]]; then
     echo -e "  ${CR}e:${C0} $(_t 'unknown setting "%s". Settings: %s' "$k" "${E_SETTING_KEYS[*]}")"
     return 1
@@ -108,6 +125,12 @@ settings_set() {
     v="${v,,}"
     if [[ "$v" != auto && " ${E_LANGS[*]:-en} " != *" $v "* ]]; then
       echo -e "  ${CR}e:${C0} $(_t 'language takes auto or one of: %s' "${E_LANGS[*]:-en}")"
+      return 1
+    fi
+  elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then
+    v="${v,,}"
+    if [[ " ${E_SET_CHOICES[$k]} " != *" $v "* ]]; then
+      echo -e "  ${CR}e:${C0} $(_t '%s takes one of: %s' "$k" "${E_SET_CHOICES[$k]// /, }")"
       return 1
     fi
   elif [[ "$k" == simplify && ! "$v" =~ ^[0-2]$ ]] || [[ "$k" != simplify && ! "$v" =~ ^(yes|no)$ ]]; then
@@ -143,6 +166,11 @@ settings_menu() {
         _lang_load "$u" || true
       elif [[ "$k" == simplify ]]; then
         E_SET[$k]=$(( (E_SET[$k] + 1) % 3 ))
+      elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then
+        local -a ch; read -ra ch <<< "${E_SET_CHOICES[$k]}"
+        local c nc=0
+        for c in "${!ch[@]}"; do [[ "${ch[$c]}" == "${E_SET[$k]}" ]] && nc=$(( (c + 1) % ${#ch[@]} )); done
+        E_SET[$k]="${ch[$nc]}"
       elif [[ "${E_SET[$k]}" == yes ]]; then
         E_SET[$k]=no
       else

@@ -275,6 +275,16 @@ TR=(
   ['Can'\''t find %s.']='Não encontrei %s.'
   ['Did you mean: %s']='Você quis dizer: %s'
   ['Or look on Flathub: e install %s from flathub']='Ou procure no Flathub: e install %s from flathub'
+  ['NixOS: install apps with']='NixOS: instalar apps com'
+  ['%s takes one of: %s']='%s aceita um destes: %s'
+  ['Couldn'\''t find the end of environment.systemPackages in %s, so e left it alone.']='Não foi possível achar o fim de environment.systemPackages em %s, então o e não mexeu nele.'
+  ['Couldn'\''t understand %s, so e left it alone.']='Não foi possível entender %s, então o e não mexeu nele.'
+  ['%s doesn'\''t take pkgs, so e left it alone.']='%s não recebe pkgs, então o e não mexeu nele.'
+  ['Rebuilding NixOS. This can take a few minutes...']='Reconstruindo o NixOS. Isso pode levar alguns minutos...'
+  ['The rebuild failed, so e put configuration.nix back. Your system is unchanged.']='A reconstrução falhou, então o e restaurou o configuration.nix. Seu sistema não mudou.'
+  ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s não é software livre. Permitir apps não livres no configuration.nix?'
+  ['%s is already in configuration.nix.']='%s já está no configuration.nix.'
+  ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s não está no configuration.nix. Se você instalou com nix-env, remova com: nix-env -e %s'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

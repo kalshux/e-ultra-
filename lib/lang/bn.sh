@@ -275,6 +275,16 @@ TR=(
   ['Can'\''t find %s.']='%s পাওয়া যায়নি।'
   ['Did you mean: %s']='আপনি কি এটা বোঝাতে চেয়েছেন: %s'
   ['Or look on Flathub: e install %s from flathub']='অথবা Flathub এ দেখুন: e install %s from flathub'
+  ['NixOS: install apps with']='NixOS: অ্যাপ ইনস্টল করুন এর মাধ্যমে'
+  ['%s takes one of: %s']='%s এগুলোর একটি নেয়: %s'
+  ['Couldn'\''t find the end of environment.systemPackages in %s, so e left it alone.']='%s-এ environment.systemPackages-এর শেষ খুঁজে পাওয়া যায়নি, তাই e এটি বদলায়নি।'
+  ['Couldn'\''t understand %s, so e left it alone.']='%s বোঝা যায়নি, তাই e এটি বদলায়নি।'
+  ['%s doesn'\''t take pkgs, so e left it alone.']='%s pkgs নেয় না, তাই e এটি বদলায়নি।'
+  ['Rebuilding NixOS. This can take a few minutes...']='NixOS আবার তৈরি হচ্ছে। এতে কয়েক মিনিট লাগতে পারে...'
+  ['The rebuild failed, so e put configuration.nix back. Your system is unchanged.']='রিবিল্ড ব্যর্থ হয়েছে, তাই e configuration.nix ফিরিয়ে দিয়েছে। আপনার সিস্টেম বদলায়নি।'
+  ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s মুক্ত সফটওয়্যার নয়। configuration.nix-এ অ-মুক্ত অ্যাপ অনুমতি দেবেন?'
+  ['%s is already in configuration.nix.']='%s আগে থেকেই configuration.nix-এ আছে।'
+  ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s configuration.nix-এ নেই। nix-env দিয়ে ইনস্টল করে থাকলে এভাবে সরান: nix-env -e %s'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো

@@ -37,10 +37,19 @@ _nix_name() {
 }
 
 _pkg() {
-  local action="${1:-}" pkg="${2:-}" w nixp=""
+  local action="${1:-}" pkg="${2:-}" w nixp="" nixmode=config
   if [[ "${E_PKG_MGR}" == nix || "${E_PKG_MGR}" == nix-env ]]; then
     pkg=$(_nix_name "$pkg")
     for w in $pkg; do nixp+="nixpkgs#$w "; done; nixp="${nixp% }"
+    # on NixOS, apps go in configuration.nix (unless the nix_installs setting says profile)
+    declare -p E_SET &>/dev/null && nixmode="${E_SET[nix_installs]:-config}"
+    if [[ "$nixmode" == config ]] && declare -f _nixos_is &>/dev/null && _nixos_is; then
+      case "$action" in
+        install) echo "_nixos_install ${pkg}"; return ;;
+        remove)  echo "_nixos_remove ${pkg}"; return ;;
+        update)  echo "sudo nixos-rebuild switch --upgrade"; return ;;
+      esac
+    fi
   fi
   case "${E_PKG_MGR}" in
     pacman)

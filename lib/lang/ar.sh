@@ -275,6 +275,16 @@ TR=(
   ['Can'\''t find %s.']='لم يُعثر على %s.'
   ['Did you mean: %s']='هل تقصد: %s'
   ['Or look on Flathub: e install %s from flathub']='أو ابحث في Flathub: e install %s from flathub'
+  ['NixOS: install apps with']='NixOS: تثبيت التطبيقات عبر'
+  ['%s takes one of: %s']='%s يقبل واحدًا من: %s'
+  ['Couldn'\''t find the end of environment.systemPackages in %s, so e left it alone.']='تعذر العثور على نهاية environment.systemPackages في %s، لذا تركه e كما هو.'
+  ['Couldn'\''t understand %s, so e left it alone.']='تعذر فهم %s، لذا تركه e كما هو.'
+  ['%s doesn'\''t take pkgs, so e left it alone.']='%s لا يستقبل pkgs، لذا تركه e كما هو.'
+  ['Rebuilding NixOS. This can take a few minutes...']='جارٍ إعادة بناء NixOS. قد يستغرق ذلك بضع دقائق...'
+  ['The rebuild failed, so e put configuration.nix back. Your system is unchanged.']='فشلت إعادة البناء، لذا أعاد e ملف configuration.nix. نظامك لم يتغير.'
+  ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s ليس برنامجًا حرًا. السماح بالتطبيقات غير الحرة في configuration.nix؟'
+  ['%s is already in configuration.nix.']='%s موجود بالفعل في configuration.nix.'
+  ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s ليس في configuration.nix. إذا ثبّتّه عبر nix-env فأزله بهذا: nix-env -e %s'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

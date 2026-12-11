@@ -275,6 +275,16 @@ TR=(
   ['Can'\''t find %s.']='%s نہیں ملا۔'
   ['Did you mean: %s']='کیا آپ کا مطلب تھا: %s'
   ['Or look on Flathub: e install %s from flathub']='یا Flathub پر دیکھیں: e install %s from flathub'
+  ['NixOS: install apps with']='NixOS: ایپس اس سے انسٹال کریں'
+  ['%s takes one of: %s']='%s ان میں سے ایک لیتا ہے: %s'
+  ['Couldn'\''t find the end of environment.systemPackages in %s, so e left it alone.']='%s میں environment.systemPackages کا آخر نہیں ملا، اس لیے e نے اسے نہیں چھیڑا۔'
+  ['Couldn'\''t understand %s, so e left it alone.']='%s سمجھ نہیں آیا، اس لیے e نے اسے نہیں چھیڑا۔'
+  ['%s doesn'\''t take pkgs, so e left it alone.']='%s pkgs نہیں لیتا، اس لیے e نے اسے نہیں چھیڑا۔'
+  ['Rebuilding NixOS. This can take a few minutes...']='NixOS دوبارہ بن رہا ہے۔ اس میں چند منٹ لگ سکتے ہیں...'
+  ['The rebuild failed, so e put configuration.nix back. Your system is unchanged.']='ری بلڈ ناکام ہوا، اس لیے e نے configuration.nix واپس رکھ دیا۔ آپ کا سسٹم نہیں بدلا۔'
+  ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s مفت سافٹ ویئر نہیں ہے۔ configuration.nix میں غیر مفت ایپس کی اجازت دیں؟'
+  ['%s is already in configuration.nix.']='%s پہلے سے configuration.nix میں ہے۔'
+  ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s configuration.nix میں نہیں ہے۔ اگر آپ نے اسے nix-env سے انسٹال کیا تھا تو اس سے ہٹائیں: nix-env -e %s'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

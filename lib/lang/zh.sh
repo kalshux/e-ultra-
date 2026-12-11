@@ -275,6 +275,16 @@ TR=(
   ['Can'\''t find %s.']='找不到 %s。'
   ['Did you mean: %s']='你是不是想要：%s'
   ['Or look on Flathub: e install %s from flathub']='或者在 Flathub 上找：e install %s from flathub'
+  ['NixOS: install apps with']='NixOS：安装应用的方式'
+  ['%s takes one of: %s']='%s 可选值：%s'
+  ['Couldn'\''t find the end of environment.systemPackages in %s, so e left it alone.']='在 %s 中找不到 environment.systemPackages 的结尾，所以 e 没有改动它。'
+  ['Couldn'\''t understand %s, so e left it alone.']='无法理解 %s，所以 e 没有改动它。'
+  ['%s doesn'\''t take pkgs, so e left it alone.']='%s 没有接收 pkgs，所以 e 没有改动它。'
+  ['Rebuilding NixOS. This can take a few minutes...']='正在重建 NixOS，可能需要几分钟...'
+  ['The rebuild failed, so e put configuration.nix back. Your system is unchanged.']='重建失败，e 已恢复 configuration.nix。你的系统没有变化。'
+  ['%s isn'\''t free software. Allow non-free apps in configuration.nix?']='%s 不是自由软件。要在 configuration.nix 中允许非自由应用吗？'
+  ['%s is already in configuration.nix.']='%s 已经在 configuration.nix 里了。'
+  ['%s isn'\''t in configuration.nix. If you installed it with nix-env, remove it with: nix-env -e %s']='%s 不在 configuration.nix 里。如果是用 nix-env 安装的，请用这个命令删除：nix-env -e %s'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

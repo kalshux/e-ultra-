@@ -140,6 +140,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/pkgnames.sh" ]] && source "${_E_LIB_DIR}/pkgnames.sh" || true
 # shellcheck source=lib/configs.sh
 [[ -f "${_E_LIB_DIR}/configs.sh" ]] && source "${_E_LIB_DIR}/configs.sh" || true
+# shellcheck source=lib/nixos.sh
+[[ -f "${_E_LIB_DIR}/nixos.sh" ]] && source "${_E_LIB_DIR}/nixos.sh" || true
 # shellcheck source=lib/plugins.sh
 [[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
 settings_load

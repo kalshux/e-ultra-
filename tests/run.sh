@@ -438,6 +438,53 @@ pk expect "_src_install aur google-chrome"            "install chrome"
 E_PKG_MGR=apt expect "_src_install flathub com.spotify.Client" "install spotify"
 E_PKG_MGR=brew expect "brew install zzqx"             "install zzqx"
 
+# NixOS: install by editing configuration.nix, and leave files e can't understand alone
+nx() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$ROOT/lib/configs.sh"; source "$ROOT/lib/nixos.sh"; "$@" ) 2>&1; }
+NXT="$SANDBOX/nixos"; mkdir -p "$NXT"; cp "$ROOT"/tests/nixos/*.nix "$NXT/"
+nx _nixos_add_pkgs "$NXT/stock.nix" vlc >/dev/null
+check 'grep -qx "  environment.systemPackages = with pkgs; \[" "$NXT/stock.nix" && grep -qx "    vlc" "$NXT/stock.nix" && grep -q "^  # environment.systemPackages" "$NXT/stock.nix"' "stock config gets a real package list"
+nx _nixos_add_pkgs "$NXT/active.nix" vlc >/dev/null; nx _nixos_add_pkgs "$NXT/active.nix" vlc >/dev/null
+check '[[ $(grep -cx "    vlc" "$NXT/active.nix") -eq 1 ]] && (( $(grep -n "^    vlc$" "$NXT/active.nix" | cut -d: -f1) < $(grep -n "^  \];" "$NXT/active.nix" | cut -d: -f1) ))' "a package is added once, inside the list"
+nx _nixos_add_pkgs "$NXT/oneline.nix" vlc >/dev/null
+check 'grep -q "\[ vim git vlc \];" "$NXT/oneline.nix"' "one-line package list"
+nx _nixos_add_pkgs "$NXT/nowith.nix" vlc >/dev/null
+check 'grep -qx "    pkgs.vlc" "$NXT/nowith.nix"' "a list without with pkgs gets pkgs.vlc"
+nx _nixos_add_pkgs "$NXT/nolist.nix" vlc >/dev/null
+check 'grep -q "environment.systemPackages = with pkgs; \[" "$NXT/nolist.nix" && grep -qx "    vlc" "$NXT/nolist.nix"' "a config with no list gets one"
+check '! cmp -s "$NXT/active.nix" "$ROOT/tests/nixos/active.nix" && nx _nixos_remove_pkgs "$NXT/active.nix" vlc >/dev/null && cmp -s "$NXT/active.nix" "$ROOT/tests/nixos/active.nix"' "removing puts the file back the way it was"
+nx _nixos_set "$NXT/nolist.nix" services.flatpak.enable true >/dev/null
+check 'grep -qx "  services.flatpak.enable = true;" "$NXT/nolist.nix"' "set adds an option"
+nx _nixos_set "$NXT/nolist.nix" services.flatpak.enable false >/dev/null
+check '[[ $(grep -c "services.flatpak.enable" "$NXT/nolist.nix") -eq 1 ]] && grep -q "services.flatpak.enable = false;" "$NXT/nolist.nix"' "set replaces an existing option"
+printf '{ pkgs, ... }:\n  networking.hostName = "x";\n' > "$NXT/broken.nix"; cp "$NXT/broken.nix" "$NXT/broken.orig"
+check '[[ "$(nx _nixos_add_pkgs "$NXT/broken.nix" vlc; echo "rc=$?")" == *"left it alone"*"rc=1" ]] && cmp -s "$NXT/broken.nix" "$NXT/broken.orig"' "a file e can't understand is left alone"
+if command -v nix-instantiate >/dev/null; then
+  for f in stock active oneline nowith nolist; do check "nix-instantiate --parse $NXT/$f.nix >/dev/null 2>&1" "valid nix after edits: $f"; done
+fi
+# a failed rebuild puts configuration.nix back; a good one keeps the change
+mkdir -p "$SANDBOX/nixbin"
+printf '#!/bin/sh\nexec "$@"\n' > "$SANDBOX/nixbin/sudo"
+printf '#!/bin/sh\n[ "$REBUILD_OK" = 1 ]\n' > "$SANDBOX/nixbin/nixos-rebuild"
+chmod +x "$SANDBOX/nixbin/sudo" "$SANDBOX/nixbin/nixos-rebuild"
+cp "$ROOT/tests/nixos/active.nix" "$NXT/live.nix"
+check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" REBUILD_OK=0 nx _nixos_install vlc)" == *"rebuild failed"* ]] && cmp -s "$NXT/live.nix" "$ROOT/tests/nixos/active.nix"' "a failed rebuild puts configuration.nix back"
+PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" REBUILD_OK=1 nx _nixos_install vlc >/dev/null
+check 'grep -qx "    vlc" "$NXT/live.nix"' "a good rebuild keeps the new app"
+check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" nx _nixos_install vlc)" == *"already in configuration.nix"* ]]' "installing twice says it's already there"
+check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" nx _nixos_remove gimp)" == *"nix-env -e gimp"* ]]' "removing an app that isn't in the file points at nix-env"
+touch "$SANDBOX/NIXOS"
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_install vlc" "install vlc"
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_remove vlc"  "remove vlc"
+E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc"                    "install vlc"
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "nixos-rebuild switch --upgrade" "update my system"
+check '[[ "$(run ultra show)" != *"NixOS"* ]]' "the NixOS setting is hidden off NixOS"
+check '[[ "$(E_NIXOS_MARK=$SANDBOX/NIXOS run ultra show)" == *"NixOS: install apps with"*"configuration.nix"* ]]' "the NixOS setting shows on NixOS"
+E_NIXOS_MARK="$SANDBOX/NIXOS" says "nix-env"                         ultra set nix_installs profile
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc" "install vlc"
+E_NIXOS_MARK="$SANDBOX/NIXOS" says "takes one of: config, profile"   ultra set nix_installs maybe
+E_NIXOS_MARK="$SANDBOX/NIXOS" run ultra set nix_installs config >/dev/null
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_install vlc" "install vlc"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))
