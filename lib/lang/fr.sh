@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='Rien n'\''attend de connexion.'
   ['No duplicate files found.']='Aucun fichier en double.'
   ['no %s here']='pas de %s ici'
+  ['Taking "%s" to mean %s.']='Je comprends « %s » comme %s.'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='Pour écrire une ISO sur une clé USB, pas besoin : e burn fichier.iso to usb'
+  ['Done. You can unplug the USB drive now.']='C'\''est fini. Vous pouvez retirer la clé USB.'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s n'\''est pas une clé USB. e n'\''écrit que sur des clés USB, il n'\''efface donc jamais un disque que vous utilisez.'
+  ['No USB drive found. Plug one in and try again.']='Aucune clé USB trouvée. Branchez-en une et réessayez.'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='%s est le disque sur lequel ce système tourne. e ne l'\''effacera pas.'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='Plusieurs clés USB sont branchées : %s. Dites laquelle, par exemple : e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='Écrit %s sur %s. Tout ce qui est sur cette clé est effacé.'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='e ultra %s est sorti. Cette copie vient de Nix : mettez-la à jour comme vous l'\''avez installée (nix profile upgrade ou nixos-rebuild switch).'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc
@@ -431,6 +440,7 @@ TR=(
   e monte le son                     e fais une capture d'\''écran
   e mot de passe du wifi             e mets un minuteur de 5 minutes
   e trouve les fichiers en double    e quel temps fait-il
+  e grave linux.iso sur une clé usb
 
   e            ouvre le menu
   e ultra      réglages : langue, niveau de simplification, etc.
@@ -901,4 +911,16 @@ E_DICT=(
   ['quelle taille fait']='how big is'
   ['combien pèse']='how big is'
   ['taille de']='how big is'
+  ['grave']='!burn'
+  ['graver']='!burn'
+  ['flashe']='!burn'
+  ['flasher']='!burn'
+  ['sur une clé usb']='to usb'
+  ['sur la clé usb']='to usb'
+  ['sur clé usb']='to usb'
+  ['sur usb']='to usb'
+  ['sur le usb']='to usb'
+  ['clé usb']='usb'
+  ['la clé usb']='usb'
+  ['une clé usb']='usb'
 )

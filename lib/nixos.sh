@@ -7,7 +7,7 @@
 # the old configuration.nix back. The system itself stays on its last working
 # generation, because nixos-rebuild only switches after a successful build.
 
-_nixos_is() { [[ -e "${E_NIXOS_MARK:-/etc/NIXOS}" ]]; }
+_nixos_is() { if declare -f _e_is_nixos &>/dev/null; then _e_is_nixos; else [[ -e "${E_NIXOS_MARK:-/etc/NIXOS}" ]]; fi; }
 _nixos_file() { printf '%s\n' "${E_NIXOS_CONFIG:-/etc/nixos/configuration.nix}"; }
 
 # where the active systemPackages list is: "start end with oneline"

@@ -786,6 +786,73 @@ printf '#!/bin/sh\n[ "$1" = info ] && [ "$2" = com.discordapp.Discord ] && exit 
 check '[[ "$(PATH="$FPB:$PATH" picked uninstall discord)" == "flatpak uninstall -y com.discordapp.Discord" ]]' "uninstall uses flatpak for a Flathub app"
 check '[[ "$(PATH="$FPB:$PATH" picked uninstall spotify)" != flatpak* ]]' "uninstall uses the package manager otherwise"
 
+# ── NixOS: found without /etc/NIXOS, and nix-env uses the channel NixOS has ──
+NXB="$SANDBOX/nxbin"; mkdir -p "$NXB"
+printf 'NAME=NixOS\nID=nixos\n' > "$SANDBOX/os-nixos"; printf 'ID=debian\n' > "$SANDBOX/os-debian"
+check '( source "$ROOT/lib/distro.sh"; E_NIXOS_MARK=/nonexistent E_OS_RELEASE="$SANDBOX/os-nixos" _e_is_nixos )' "NixOS is found from os-release"
+check '! ( source "$ROOT/lib/distro.sh"; E_NIXOS_MARK=/nonexistent E_OS_RELEASE="$SANDBOX/os-debian" _e_is_nixos )' "Debian is not NixOS"
+printf '#!/bin/sh\nexit 1\n' > "$NXB/nix-instantiate"
+printf '#!/bin/sh\necho "nixos https://nixos.org/channels/nixos-25.05"\n' > "$NXB/nix-channel"
+chmod +x "$NXB"/*
+check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=$SANDBOX/os-nixos; declare -A E_SET=([nix_installs]=profile); _pkg install vlc")" == "nix-env -iA nixos.vlc" ]]' "nix-env on NixOS installs from the nixos channel"
+printf '#!/bin/sh\nexit 0\n' > "$NXB/nix-channel"; printf '#!/bin/sh\nexit 0\n' > "$NXB/nix"
+check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=/nonexistent; E_OS_RELEASE=/nonexistent; _pkg install vlc")" == "nix profile install nixpkgs#vlc" ]]' "no channels at all (flakes): nix profile"
+printf '#!/bin/sh\n[ "$1" = --find-file ] && echo /nix/var/nix/profiles/per-user/root/channels/nixpkgs\n' > "$NXB/nix-instantiate"
+check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=/nonexistent; E_OS_RELEASE=/nonexistent; _pkg install vlc")" == "nix-env -f '"'<nixpkgs>'"' -iA vlc" ]]' "a nixpkgs channel: nix-env -f <nixpkgs>"
+check '[[ -f "$ROOT/flake.nix" && -f "$ROOT/default.nix" && -f "$ROOT/package.nix" ]]' "e ultra can be installed with Nix"
+check '[[ "$(bash -c "_E_LIB_DIR=/nix/store/abc-e-ultra-1.5/share/e-ultra/lib; source $ROOT/lib/selfupdate.sh; _e_install_kind")" == nix ]]' "a Nix install is recognized"
+
+# ── burn an ISO to a USB drive ───────────────────────────────────────────────
+SB="$SANDBOX/sysblock"; mkdir -p "$SB/sda/device" "$SB/sdb/device" "$SB/nvme0n1/device"
+echo 0 > "$SB/sda/removable"; echo 500118192 > "$SB/sda/size"; echo "Samsung SSD" > "$SB/sda/device/model"
+echo 1 > "$SB/sdb/removable"; echo 62521344 > "$SB/sdb/size"; echo "SanDisk Ultra" > "$SB/sdb/device/model"
+echo 0 > "$SB/nvme0n1/removable"; echo 1000215216 > "$SB/nvme0n1/size"
+printf '/dev/nvme0n1p2 / ext4 rw 0 0\n' > "$SANDBOX/mounts"
+head -c 4096 /dev/zero > "$HOME/Downloads/nixos.iso"
+burn() { E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" picked "$@"; }
+burn_says() { E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" said "$@"; }
+check '[[ "$(burn burn downloads/nixos.iso to usb)" == "dd if=$HOME/Downloads/nixos.iso of=/dev/sdb bs=4M status=progress conv=fsync oflag=direct" ]]' "burn picks the only USB drive"
+check '[[ "$(burn_says flash downloads/nixos.iso to a usb drive)" == *"SanDisk Ultra"*"32"* ]]' "burn names the drive it will erase"
+check '[[ "$(burn make a bootable usb from downloads/nixos.iso)" == *"of=/dev/sdb"* ]]' "make a bootable usb"
+check '[[ "$(burn write downloads/nixos.iso to /dev/sdb)" == *"of=/dev/sdb"* ]]' "write to a named drive"
+check '[[ "$(burn_says burn downloads/nixos.iso to /dev/sda)" == *"not a USB drive"* ]]' "refuses a drive that isn't removable"
+check '[[ "$(burn_says burn downloads/missing.iso to usb)" == *"find"*"missing.iso"* ]]' "says when the ISO isn't there"
+echo 1 > "$SB/sda/removable"
+check '[[ "$(burn_says burn downloads/nixos.iso to usb)" == *"/dev/sda"*"/dev/sdb"* ]]' "two USB drives: asks which one"
+echo 0 > "$SB/sda/removable"; printf '/dev/sdb1 / ext4 rw 0 0\n' > "$SANDBOX/mounts"
+check '[[ "$(burn_says burn downloads/nixos.iso to usb)" == *"running from"* ]]' "refuses the drive the system runs from"
+printf '/dev/nvme0n1p2 / ext4 rw 0 0\n' > "$SANDBOX/mounts"; echo 0 > "$SB/sdb/removable"
+check '[[ "$(burn_says burn downloads/nixos.iso to usb)" == *"No USB drive"* ]]' "no USB drive plugged in"
+echo 1 > "$SB/sdb/removable"
+check '[[ "$(E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" run burn downloads/nixos.iso to usb)" == *"Run it?"* ]]' "burning always asks first"
+run ultra set confirm_delete no >/dev/null
+check '[[ "$(E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" run burn downloads/nixos.iso to usb)" == *"Run it?"* ]]' "even with confirm_delete off"
+run ultra set confirm_delete yes >/dev/null
+while IFS='|' read -r bl bq; do
+  check '[[ "$(E_LANG=$bl burn "$bq")" == *"of=/dev/sdb"* ]]' "burn in $bl: $bq"
+done <<'BURNS'
+es|graba downloads/nixos.iso en un usb
+pt|grava downloads/nixos.iso no pendrive
+fr|grave downloads/nixos.iso sur une clé usb
+ru|запиши downloads/nixos.iso на флешку
+zh|把 downloads/nixos.iso 烧录到u盘
+hi|downloads/nixos.iso को usb में बर्न करो
+ur|downloads/nixos.iso کو usb میں لکھو
+ar|اكتب downloads/nixos.iso على الفلاشة
+bn|downloads/nixos.iso usb-তে লেখো
+ko|downloads/nixos.iso usb에 구워줘
+BURNS
+
+# ── app names with a typo ────────────────────────────────────────────────────
+# an apt that knows every package except the misspelled ones
+TYB="$SANDBOX/typobin"; mkdir -p "$TYB"
+printf '#!/bin/sh\ncase "$2" in beleana|firefx) exit 1 ;; esac\nexit 0\n' > "$TYB/apt-cache"; chmod +x "$TYB/apt-cache"
+check '[[ "$(PATH="$TYB:$PATH" said install beleana etcher)" == *"Taking \"beleana etcher\" to mean balena etcher"* && "$(PATH="$TYB:$PATH" said install beleana etcher)" != *"beleana etcher."* ]]' "a misspelled two-word app is one app"
+check '[[ "$(said install balena etcher)" == *"e burn"* ]]' "no Etcher here: points to e burn"
+check '[[ "$(PATH="$TYB:$PATH" picked install firefx)" == *firefox* ]]' "a one-word typo finds the app"
+check '[[ "$(PATH="$TYB:$PATH" picked install vlc gimp)" == *"vlc gimp"* ]]' "real packages are not changed"
+check '[[ "$(PATH="$TYB:$PATH" said install vim git)" != *"Taking"* ]]' "packages that exist are never \"corrected\""
+
 # ── 1.5: works when the usual tools are missing ──────────────────────────────
 # a PATH with only bash and the coreutils basics: no free, uptime, ps, lscpu, awk, sed
 BARE="$SANDBOX/bare"; mkdir -p "$BARE"

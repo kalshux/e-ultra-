@@ -6,21 +6,36 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
-Packages for the latest release (1.5):
+Packages for the latest release (1.6):
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v1.5/e-ultra_1.5-1_all.deb
-sudo apt install ./e-ultra_1.5-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/download/v1.6/e-ultra_1.6-1_all.deb
+sudo apt install ./e-ultra_1.6-1_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.5/e-ultra-1.5-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.6/e-ultra-1.6-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.5/e-ultra-1.5-1-any.pkg.tar.zst
+sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.6/e-ultra-1.6-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
+
+On NixOS, or anywhere Nix is installed:
+
+```sh
+nix profile install github:kalshux/e-ultra-         # with flakes
+nix-env -if https://github.com/kalshux/e-ultra-/archive/main.tar.gz   # without
+```
+
+Or add it to `configuration.nix` and run `sudo nixos-rebuild switch`:
+
+```nix
+environment.systemPackages = [
+  (pkgs.callPackage "${builtins.fetchTarball "https://github.com/kalshux/e-ultra-/archive/main.tar.gz"}/package.nix" { })
+];
+```
 
 Or install from source, on any distro:
 
@@ -123,6 +138,23 @@ e remove htop from fedora
 ```
 
 The boxes use [distrobox](https://distrobox.it). You can pick `ubuntu`, `debian`, `fedora`, `opensuse`, `alpine`, `void` or `arch`. The first time, `e` installs distrobox and podman, and downloads that distro.
+
+On NixOS, `e install` uses `nix-env` with whichever channel you have (`nixos` or `nixpkgs`), or `nix profile` if you only use flakes. Run `e ultra` to have it tell you what to add to `configuration.nix` instead.
+
+If you misspell a two-word app, `e` corrects it instead of installing two wrong packages: `e install beleana etcher` takes it to mean Balena Etcher.
+
+## Writing an ISO to a USB drive
+
+You don't need Etcher or Rufus to make a bootable USB drive:
+
+```
+$ e burn nixos.iso to usb
+   → sudo dd if=/home/sam/Downloads/nixos.iso of=/dev/sdb bs=4M status=progress conv=fsync oflag=direct
+     Writes nixos.iso to SanDisk Ultra, 32 GB (/dev/sdb). Everything on that drive is erased.
+   Run it? [y/N]
+```
+
+`e` only writes to USB drives. It refuses a disk that isn't removable and the drive your system runs from, and when more than one USB drive is plugged in it lists them and asks you to name one (`e burn nixos.iso to /dev/sdc`). It always asks before writing, even if you turned off the other questions. "flash", "write" and "make a bootable usb from nixos.iso" work too.
 
 ## Android apps
 

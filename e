@@ -4,7 +4,7 @@
 # Usage: e <anything you'd say out loud>
 set -euo pipefail
 
-VERSION="1.5"
+VERSION="1.6"
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 E_HOOK="${E_HOOK:-}"
 SELF="$0"
@@ -175,6 +175,7 @@ e ${VERSION}: say what you want, e finds the command.
   e turn the volume up             e take a screenshot
   e what's my wifi password        e set a timer for 5 minutes
   e find duplicate files           e what's the weather
+  e burn linux.iso to usb          e install obs studio
 
   e            open the menu
   e ultra      settings: what to ask about, simplify level and more

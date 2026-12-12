@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='Никто не ждёт подключений.'
   ['No duplicate files found.']='Дубликатов нет.'
   ['no %s here']='%s здесь нет'
+  ['Taking "%s" to mean %s.']='Понимаю «%s» как %s.'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='Чтобы записать ISO на флешку, это не нужно: e burn файл.iso to usb'
+  ['Done. You can unplug the USB drive now.']='Готово. Флешку можно вынимать.'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s — не флешка. e пишет только на флешки, поэтому никогда не сотрёт ваш рабочий диск.'
+  ['No USB drive found. Plug one in and try again.']='Флешка не найдена. Вставьте её и попробуйте снова.'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='С диска %s работает эта система. e не будет его стирать.'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='Вставлено несколько флешек: %s. Скажите, какую, например: e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='Записывает %s на %s. Всё на этой флешке будет стёрто.'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='Вышел e ultra %s. Эта копия установлена через Nix, обновите её так же (nix profile upgrade или nixos-rebuild switch).'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc
@@ -431,6 +440,7 @@ TR=(
   e сделай громче                   e сделай скриншот
   e покажи пароль от wifi           e поставь таймер на 5 минут
   e найди дубликаты                 e какая погода
+  e запиши linux.iso на флешку
 
   e            открывает меню
   e ultra      настройки: язык, уровень упрощения и т. д.
@@ -924,4 +934,10 @@ E_DICT=(
   ['в гибернацию']='hibernate'
   ['сколько весит']='how big is'
   ['какой размер у']='how big is'
+  ['запиши']='!burn'
+  ['записать']='!burn'
+  ['прошей']='!burn'
+  ['флешку']='to usb'
+  ['флешка']='to usb'
+  ['на флешку']='to usb'
 )

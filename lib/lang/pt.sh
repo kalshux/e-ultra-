@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='Nada está esperando conexões.'
   ['No duplicate files found.']='Nenhum arquivo duplicado.'
   ['no %s here']='aqui não tem %s'
+  ['Taking "%s" to mean %s.']='Entendendo "%s" como %s.'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='Para gravar uma ISO num pendrive você não precisa dele: e burn arquivo.iso to usb'
+  ['Done. You can unplug the USB drive now.']='Pronto. Já pode tirar o pendrive.'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s não é um pendrive. O e só grava em pendrives, então nunca apaga um disco que você usa.'
+  ['No USB drive found. Plug one in and try again.']='Nenhum pendrive encontrado. Conecte um e tente de novo.'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='%s é o disco de onde este sistema roda. O e não vai apagá-lo.'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='Há mais de um pendrive conectado: %s. Diga qual, por exemplo: e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='Grava %s em %s. Tudo nesse pendrive é apagado.'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='Saiu o e ultra %s. Esta cópia veio do Nix, então atualize do jeito que instalou (nix profile upgrade ou nixos-rebuild switch).'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc
@@ -431,6 +440,7 @@ TR=(
   e aumenta o volume                e tira um print
   e qual a senha do wifi            e coloca um timer de 10 minutos
   e encontra arquivos duplicados    e como está o tempo
+  e grava linux.iso no pendrive
 
   e            abre o menu
   e ultra      configurações: idioma, nível de simplificação, etc.
@@ -941,4 +951,13 @@ E_DICT=(
   ['quanto ocupa']='how big is'
   ['qual o tamanho de']='how big is'
   ['tamanho da pasta']='how big is'
+  ['grava']='!burn'
+  ['gravar']='!burn'
+  ['grave']='!burn'
+  ['queima']='!burn'
+  ['queimar']='!burn'
+  ['pendrive']='usb'
+  ['pen drive']='usb'
+  ['o pendrive']='usb'
+  ['um pendrive']='usb'
 )

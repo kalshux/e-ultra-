@@ -40,6 +40,7 @@ node,nodejs,node js|nodejs|nodejs|nodejs|nodejs|-
 python,python3|python|python3|python3|python3|-
 java,jdk,openjdk|jdk-openjdk|default-jdk|java-latest-openjdk|jdk|-
 docker|docker|docker.io|moby-engine|docker|-
+balena etcher,etcher,balenaetcher,balena-etcher|aur:balena-etcher|-|-|-|-
 procps,procps-ng|procps-ng|procps|procps-ng|procps|-
 iproute2,iproute|iproute2|iproute2|iproute|iproute2|-
 iputils,ping|iputils|iputils-ping|iputils|iputils|-
@@ -100,7 +101,7 @@ _pkg_table() {
       @android) canon="${canon// /}"; echo "@android:${canon//-/}" ;;
       @claude|@ollama) echo "$v" ;;
       aur:*)    echo "@aur:${v#aur:}" ;;
-      -)        if [[ "${f[5]}" != "-" ]]; then echo "@flatpak:${f[5]}"; else echo "@missing:$want"; fi ;;
+      -)        if [[ "${f[5]}" != "-" ]]; then echo "@flatpak:${f[5]}"; else echo "@missing:${canon// /_}"; fi ;;
       *)        echo "$v" ;;
     esac
     return 0
@@ -126,7 +127,9 @@ _pkg_install_cmd() {
   for t in $res; do
     case "$t" in
       @android:*) CMD="_e_android_app ${t#@android:}"; INTENT="android-app"; return 0 ;;
-      @missing:*) missing+=("${t#@missing:}") ;;
+      @missing:*) t="${t#@missing:}"; missing+=("${t//_/ }") ;;
+      @typo:*)    t="${t#@typo:}"; t="${t//_/ }"
+                  echo -e "  ${CD}$(_t 'Taking "%s" to mean %s.' "${t%%=*}" "${t#*=}")${C0}" >&2 ;;
       @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")"); PKG_SHOW+="${PKG_SHOW:+|}${t#@aur:}" ;;
       @flatpak:*) extra+=("_src_install flathub $(_q "${t#@flatpak:}")"); PKG_SHOW+="${PKG_SHOW:+|}$(_pkg_flatpak_name "${t#@flatpak:}")" ;;
       @claude)    extra+=("curl -fsSL https://claude.ai/install.sh | bash"); PKG_SHOW+="${PKG_SHOW:+|}claude code" ;;
@@ -140,7 +143,11 @@ _pkg_install_cmd() {
       s=$(_pkg_suggest "$t")
       [[ -n "$s" ]] && echo -e "  ${CD}$(_t 'Did you mean: %s' "$s")${C0}"
     done
-    echo -e "  ${CD}$(_t 'Or look on Flathub: e install %s from flathub' "${missing[0]}")${C0}"
+    if [[ " ${missing[*]} " =~ (etcher|rufus|unetbootin|balena) ]]; then
+      echo -e "  ${CD}$(_t "To write an ISO to a USB drive you don't need it: e burn file.iso to usb")${C0}"
+    else
+      echo -e "  ${CD}$(_t 'Or look on Flathub: e install %s from flathub' "${missing[0]}")${C0}"
+    fi
     exit 1
   fi
   CMD=""
@@ -151,16 +158,63 @@ _pkg_install_cmd() {
 
 # turn typed words into package names and markers:
 #   @android:NAME  @aur:NAME  @flatpak:ID  @claude  @ollama  @missing:WORD
+# edit distance between two short words
+_e_lev() {
+  local a="$1" b="$2" i j c del ins sub
+  local -a prev cur
+  for (( j = 0; j <= ${#b}; j++ )); do prev[j]=$j; done
+  for (( i = 1; i <= ${#a}; i++ )); do
+    cur=("$i")
+    for (( j = 1; j <= ${#b}; j++ )); do
+      [[ "${a:i-1:1}" == "${b:j-1:1}" ]] && c=0 || c=1
+      del=$(( prev[j] + 1 )); ins=$(( cur[j-1] + 1 )); sub=$(( prev[j-1] + c ))
+      (( ins < del )) && del=$ins; (( sub < del )) && del=$sub
+      cur[j]=$del
+    done
+    prev=("${cur[@]}")
+  done
+  echo "${prev[${#b}]}"
+}
+
+# the app in the table that PHRASE is a typo of ("beleana etcher" -> balena
+# etcher): same number of words, same first letters, and only a letter or two off
+_pkg_fuzzy() {
+  local want="$1" line al a best="" bd=99 d max n1 n2 i ok
+  local -a ww aw as
+  read -ra ww <<< "$want"
+  max=$(( ${#want} >= 8 ? 2 : (${#want} >= 5 ? 1 : 0) ))
+  (( max )) || return 1
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    al="${line%%|*}"
+    IFS=',' read -ra as <<< "$al"
+    for a in "${as[@]}"; do
+      read -ra aw <<< "$a"
+      n1=${#ww[@]}; n2=${#aw[@]}
+      (( n1 == n2 )) || continue
+      ok=1
+      for (( i = 0; i < n1; i++ )); do [[ "${ww[i]:0:1}" == "${aw[i]:0:1}" ]] || { ok=0; break; }; done
+      (( ok )) || continue
+      (( ${#a} - ${#want} <= max && ${#want} - ${#a} <= max )) || continue
+      d=$(_e_lev "$want" "$a")
+      (( d < bd )) && { bd=$d; best="$a"; }
+    done
+  done <<< "$E_PKG_TABLE"
+  (( bd >= 1 && bd <= max )) || return 1
+  echo "$best"
+}
+
 _pkg_resolve() {
-  local -a w out=() ok=()
+  local -a w out=() ok=() sure=()
   read -ra w <<< "$1"
-  local n=${#w[@]} i=0 len k phrase joined hy r rc gap
+  local n=${#w[@]} i=0 len k phrase joined hy r rc gap fx
   # a word is "ok" if it's in the table or a real package (or e can't tell)
   for (( k = 0; k < n; k++ )); do
-    ok[k]=1
+    ok[k]=1; sure[k]=1
     if ! _pkg_table "${w[k]}" >/dev/null; then
       _pkg_exists "${w[k]}"; rc=$?
       (( rc == 1 )) && ok[k]=0
+      (( rc == 0 )) || sure[k]=0
     fi
   done
   while (( i < n )); do
@@ -168,6 +222,13 @@ _pkg_resolve() {
     for (( len = (n - i < 4 ? n - i : 4); len >= 1; len-- )); do
       phrase="${w[*]:i:len}"
       if r=$(_pkg_table "$phrase"); then break; fi
+      r=""
+      # a typo of an app e knows, when some word of it isn't a known package
+      gap=0
+      for (( k = i; k < i + len; k++ )); do (( sure[k] )) || gap=1; done
+      if (( gap )) && fx=$(_pkg_fuzzy "$phrase") && r=$(_pkg_table "$fx"); then
+        out+=("@typo:${phrase// /_}=${fx// /_}"); break
+      fi
       r=""
       (( len >= 2 )) || continue
       # only glue words together ("f droid" -> fdroid) when one of them isn't a package by itself

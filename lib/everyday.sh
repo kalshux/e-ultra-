@@ -349,6 +349,85 @@ _e_dupes() {
   while IFS= read -r l; do echo "${l:66}"; done <<< "$out"
 }
 
+# ── writing an ISO to a USB drive ────────────────────────────────────────────
+# Only drives the kernel calls removable (or that sit on USB) are offered, and
+# never the one the system runs from, so a typo can't erase your own disk.
+_e_usb_drives() {
+  local d n
+  local -; set +f   # e matches with globbing off
+  for d in "${E_SYS_BLOCK:-/sys/block}"/*; do
+    n="${d##*/}"
+    case "$n" in loop*|ram*|zram*|sr*|dm-*|md*|nbd*|fd*) continue ;; esac
+    if [[ "$(cat "$d/removable" 2>/dev/null)" == 1 ]] || [[ "$(readlink -f "$d" 2>/dev/null)" == */usb* ]]; then echo "$n"; fi
+  done
+}
+# "SanDisk Ultra, 32 GB"
+_e_drive_info() {
+  local d="${E_SYS_BLOCK:-/sys/block}/$1" model="" vendor="" sz=0
+  read -r model < "$d/device/model" 2>/dev/null || true
+  read -r vendor < "$d/device/vendor" 2>/dev/null || true
+  read -r sz < "$d/size" 2>/dev/null || true
+  model="${model%"${model##*[![:space:]]}"}"; vendor="${vendor%"${vendor##*[![:space:]]}"}"
+  [[ -n "$model" ]] || model="${vendor:-USB drive}"
+  echo "$model, $(( sz * 512 / 1000000000 )) GB"
+}
+# is the system running from this drive (/, /boot or /nix on one of its partitions)?
+_e_drive_busy() {
+  local dev mp _r
+  while read -r dev mp _r; do
+    [[ "$dev" == "/dev/$1"* ]] || continue
+    case "$mp" in /|/boot|/boot/*|/nix|/nix/*|/usr|/home) return 0 ;; esac
+  done < "${E_PROC_MOUNTS:-/proc/mounts}"
+  return 1
+}
+_e_burn() {
+  local iso="$1" dev="$2" d mp _r
+  [[ -f "$iso" ]] || { _t "Can't find %s." "$iso"; echo; return 1; }
+  # a drive that's in use can't be written: unmount its partitions first
+  while read -r d mp _r; do
+    [[ "$d" == "$dev"* ]] && { _e_sudo umount "$d" || return 1; }
+  done < "${E_PROC_MOUNTS:-/proc/mounts}"
+  _e_sudo dd if="$iso" of="$dev" bs=4M status=progress conv=fsync oflag=direct || return 1
+  sync
+  _t 'Done. You can unplug the USB drive now.'; echo
+}
+_e_sudo() {
+  if (( EUID == 0 )); then "$@"
+  elif command -v sudo &>/dev/null; then sudo "$@"
+  elif command -v doas &>/dev/null; then doas "$@"
+  else "$@"; fi
+}
+
+# _ev_burn ISO TARGET: checks, then sets CMD; TARGET is "usb" or /dev/NAME
+_ev_burn() {
+  local iso target="$2" name="" n d list=""
+  local -a drives
+  iso=$(_path "$1")
+  if [[ ! -f "$iso" ]]; then echo -e "  ${CR}e:${C0} $(_t "Can't find %s." "$1")"; exit 1; fi
+  mapfile -t drives < <(_e_usb_drives)
+  if [[ "$target" == /dev/* ]]; then
+    name="${target#/dev/}"
+    if [[ " ${drives[*]} " != *" $name "* ]]; then
+      echo -e "  ${CR}e:${C0} $(_t '%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.' "$target")"; exit 1
+    fi
+  else
+    local -a free=()
+    for n in "${drives[@]}"; do _e_drive_busy "$n" || free+=("$n"); done
+    if (( ${#drives[@]} == 0 )); then echo -e "  ${CR}e:${C0} $(_t 'No USB drive found. Plug one in and try again.')"; exit 1; fi
+    if (( ${#free[@]} == 0 )); then echo -e "  ${CR}e:${C0} $(_t "%s is the drive this system is running from. e won't erase it." "/dev/${drives[0]}")"; exit 1; fi
+    if (( ${#free[@]} > 1 )); then
+      for d in "${free[@]}"; do list+="${list:+, }/dev/$d ($(_e_drive_info "$d"))"; done
+      echo -e "  ${CY}$(_t 'More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s' "$list" "$1" "/dev/${free[0]}")${C0}"; exit 1
+    fi
+    name="${free[0]}"
+  fi
+  if _e_drive_busy "$name"; then echo -e "  ${CR}e:${C0} $(_t "%s is the drive this system is running from. e won't erase it." "/dev/$name")"; exit 1; fi
+  CMD="_e_burn $(_q "$iso") /dev/$name"
+  X_SHOW="sudo dd if=$(_q "$iso") of=/dev/$name bs=4M status=progress conv=fsync oflag=direct"
+  INTENT="x-burn"; IS_DESTRUCTIVE=true
+  _X 'Writes %s to %s. Everything on that drive is erased.' "${iso##*/}" "$(_e_drive_info "$name") (/dev/$name)"
+}
+
 # ── reminders ────────────────────────────────────────────────────────────────
 # _e_timer SECONDS MESSAGE: a pop-up (or a beep) later, without holding the terminal
 _e_timer() {
@@ -507,8 +586,17 @@ _everyday() {
   local i="$I" m loc w
   local S='[[:space:]]+' O='[[:space:]]*'
   X_SHOW=""; X_DIR="."
+  local U='(usb|usb[[:space:]]+(drive|stick|key)|flash[[:space:]]+drive|thumb[[:space:]]+drive|pen[[:space:]]*drive|stick|[uU][[:space:]]*盘|优盘|/dev/[a-z0-9]+)'
+  # burn an ISO to a USB drive
+  if [[ "$INPUT" =~ ^(burn|flash|write|put|copy|image)${S}(the${S})?(iso${S}|image${S})?(.+\.(iso|img))(${S}(to|on|onto|in|into))?${S}(a${S}|the${S}|my${S})?${U}$ ]]; then
+    m="${BASH_REMATCH[9]}"; [[ "$m" == /dev/* ]] || m=usb
+    _ev_burn "${BASH_REMATCH[4]}" "$m"
+  elif [[ "$INPUT" =~ ^(burn|flash)${S}(the${S})?(iso${S}|image${S})?([^[:space:]]+\.(iso|img))$ ]]; then
+    _ev_burn "${BASH_REMATCH[4]}" usb
+  elif [[ "$INPUT" =~ ^(make|create)${S}(a${S})?(bootable${S})?(usb|usb${S}drive|usb${S}stick|flash${S}drive)${S}(from|with|out${S}of|for)${S}(.+\.(iso|img))$ ]]; then
+    _ev_burn "${BASH_REMATCH[6]}" usb
   # ports
-  if [[ "$i" =~ (listening|open)${S}(on${S})?ports?|ports?${S}(are${S})?(open|listening)|^(which|what)${S}ports ]]; then
+  elif [[ "$i" =~ (listening|open)${S}(on${S})?ports?|ports?${S}(are${S})?(open|listening)|^(which|what)${S}ports ]]; then
     CMD="ss -tlnp"; INTENT="network"
   # Wi-Fi
   elif [[ "$i" =~ wi-?fi${S}password|password${S}(for|of)${S}(the${S}|my${S})?wi-?fi ]]; then

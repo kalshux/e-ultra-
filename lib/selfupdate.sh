@@ -58,7 +58,8 @@ _e_newer() {
 _e_install_kind() {
   local d f
   d=$(_e_dir); f="$d/e"
-  if [[ -d "$d/.git" ]]; then echo git
+  if [[ "$d" == /nix/store/* ]]; then echo nix
+  elif [[ -d "$d/.git" ]]; then echo git
   elif command -v pacman &>/dev/null && pacman -Qoq "$f" &>/dev/null; then echo pacman
   elif command -v dpkg &>/dev/null && dpkg -S "$f" &>/dev/null; then echo dpkg
   elif command -v rpm &>/dev/null && rpm -qf "$f" &>/dev/null; then echo rpm
@@ -127,6 +128,10 @@ _e_self_update() {
     return 0
   fi
   kind=$(_e_install_kind); d=$(_e_dir)
+  if [[ "$kind" == nix ]]; then
+    _t 'e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).' "$latest"; echo
+    return 0
+  fi
   _t 'Updating e ultra %s to %s...' "$VERSION" "$latest"; echo
   case "$kind" in
     git)    git -C "$d" pull --ff-only || return 1 ;;

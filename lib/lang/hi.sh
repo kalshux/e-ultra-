@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='कोई भी कनेक्शन का इंतज़ार नहीं कर रहा।'
   ['No duplicate files found.']='कोई डुप्लिकेट फ़ाइल नहीं मिली।'
   ['no %s here']='यहाँ %s नहीं है'
+  ['Taking "%s" to mean %s.']='"%s" को %s मान रहा हूँ।'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='ISO को USB ड्राइव पर लिखने के लिए इसकी ज़रूरत नहीं: e burn file.iso to usb'
+  ['Done. You can unplug the USB drive now.']='हो गया। अब आप USB ड्राइव निकाल सकते हैं।'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s USB ड्राइव नहीं है। e सिर्फ़ USB ड्राइव पर लिखता है, ताकि आपकी इस्तेमाल वाली डिस्क कभी न मिटे।'
+  ['No USB drive found. Plug one in and try again.']='कोई USB ड्राइव नहीं मिली। एक लगाकर फिर कोशिश करें।'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='यह सिस्टम %s से चल रहा है। e इसे नहीं मिटाएगा।'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='एक से ज़्यादा USB ड्राइव लगी हैं: %s। बताइए कौन-सी, जैसे: e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='%s को %s पर लिखता है। उस ड्राइव का सब कुछ मिट जाएगा।'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='e ultra %s आ गया है। यह कॉपी Nix से आई है, इसलिए इसे वैसे ही अपडेट करें जैसे इंस्टॉल किया था (nix profile upgrade या nixos-rebuild switch)।'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो
@@ -431,6 +440,7 @@ TR=(
   e आवाज़ बढ़ाओ                           e स्क्रीनशॉट लो
   e वाईफाई का पासवर्ड दिखाओ              e इंटरनेट की स्पीड
   e मौसम कैसा है                        e स्क्रीन लॉक करो
+  e linux.iso को usb में बर्न करो
 
   e            मेन्यू खोलता है
   e ultra      सेटिंग्स: भाषा, सरलता का स्तर, वगैरह
@@ -819,4 +829,10 @@ E_DICT=(
   ['लॉगआउट']='log out'
   ['हाइबरनेट करो']='hibernate'
   ['हाइबरनेट']='hibernate'
+  ['बर्न करो']='!burn'
+  ['लिखो']='!burn'
+  ['फ़्लैश करो']='!burn'
+  ['यूएसबी में']='to usb'
+  ['usb में']='to usb'
+  ['पेनड्राइव में']='to usb'
 )

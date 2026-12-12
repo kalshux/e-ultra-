@@ -1,6 +1,6 @@
 # Maintainer: kalshux <kalshux@users.noreply.github.com>
 pkgname=e-ultra
-pkgver=1.5
+pkgver=1.6
 pkgrel=1
 pkgdesc="Say what you want in plain words (10 languages) and get the right Linux command"
 arch=('any')

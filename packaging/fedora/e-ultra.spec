@@ -1,5 +1,5 @@
 Name:           e-ultra
-Version:        1.5
+Version:        1.6
 Release:        1%{?dist}
 Summary:        Say what you want in plain words and get the right Linux command
 License:        MIT
@@ -41,6 +41,11 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %{_datadir}/e-ultra/
 
 %changelog
+* Sat Dec 12 2026 kalshux <kalshux@users.noreply.github.com> - 1.6-1
+- New: e burn file.iso to usb writes an ISO to a USB drive
+- Installs on NixOS use the right channel, and there's a Nix package and flake
+- Two-word app names with a typo are corrected instead of split
+
 * Fri Dec 11 2026 kalshux <kalshux@users.noreply.github.com> - 1.5-1
 - Understands volume, brightness, screenshots, Wi-Fi, timers, weather, logs and more
 - Answers from /proc and /sys when free, ps, lscpu, ip, ss or find are missing

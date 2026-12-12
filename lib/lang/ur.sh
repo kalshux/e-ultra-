@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='کوئی بھی کنکشن کا انتظار نہیں کر رہا۔'
   ['No duplicate files found.']='کوئی ڈپلیکیٹ فائل نہیں ملی۔'
   ['no %s here']='یہاں %s نہیں ہے'
+  ['Taking "%s" to mean %s.']='"%s" کو %s سمجھ رہا ہوں۔'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='ISO کو USB ڈرائیو پر لکھنے کے لیے اس کی ضرورت نہیں: e burn file.iso to usb'
+  ['Done. You can unplug the USB drive now.']='ہو گیا۔ اب آپ USB ڈرائیو نکال سکتے ہیں۔'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s USB ڈرائیو نہیں ہے۔ e صرف USB ڈرائیو پر لکھتا ہے، تاکہ آپ کی استعمال والی ڈسک کبھی نہ مٹے۔'
+  ['No USB drive found. Plug one in and try again.']='کوئی USB ڈرائیو نہیں ملی۔ ایک لگا کر دوبارہ کوشش کریں۔'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='یہ سسٹم %s سے چل رہا ہے۔ e اسے نہیں مٹائے گا۔'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='ایک سے زیادہ USB ڈرائیو لگی ہیں: %s۔ بتائیں کون سی، جیسے: e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='%s کو %s پر لکھتا ہے۔ اس ڈرائیو کا سب کچھ مٹ جائے گا۔'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='e ultra %s آ گیا ہے۔ یہ کاپی Nix سے آئی ہے، اس لیے اسے ویسے ہی اپڈیٹ کریں جیسے انسٹال کیا تھا (nix profile upgrade یا nixos-rebuild switch)۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے
@@ -436,6 +445,7 @@ TR=(
   e آواز بڑھاؤ  e اسکرین شاٹ لو
   e وائی فائی کا پاس ورڈ دکھاؤ  e موسم کیسا ہے
   e فالتو پیکج ہٹاؤ  e اسکرین لاک کرو
+  e linux.iso کو usb میں لکھو
 
   e            مینو کھولتا ہے
   e ultra      سیٹنگز: زبان، آسانی کا درجہ وغیرہ
@@ -748,4 +758,9 @@ E_DICT=(
   ['انٹرنیٹ اسپیڈ']='internet speed'
   ['کیلنڈر']='calendar'
   ['لاگ آؤٹ کرو']='log out'
+  ['برن کرو']='!burn'
+  ['لکھو']='!burn'
+  ['فلیش کرو']='!burn'
+  ['یو ایس بی میں']='to usb'
+  ['usb میں']='to usb'
 )

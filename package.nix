@@ -1,0 +1,28 @@
+{ lib, stdenvNoCC, bash }:
+
+stdenvNoCC.mkDerivation {
+  pname = "e-ultra";
+  version = "1.6";
+  src = lib.cleanSource ./.;
+
+  buildInputs = [ bash ];
+  dontBuild = true;
+
+  installPhase = ''
+    runHook preInstall
+    install -d $out/bin $out/share/e-ultra/lib/lang
+    install -m755 e $out/share/e-ultra/e
+    install -m644 lib/*.sh $out/share/e-ultra/lib/
+    install -m644 lib/lang/*.sh $out/share/e-ultra/lib/lang/
+    ln -s $out/share/e-ultra/e $out/bin/e
+    runHook postInstall
+  '';
+
+  meta = {
+    description = "Type English, get Linux: say what you want and e finds the command";
+    homepage = "https://github.com/kalshux/e-ultra-";
+    license = lib.licenses.mit;
+    mainProgram = "e";
+    platforms = lib.platforms.linux;
+  };
+}

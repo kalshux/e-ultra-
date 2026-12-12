@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='لا شيء ينتظر اتصالات.'
   ['No duplicate files found.']='لا توجد ملفات مكررة.'
   ['no %s here']='لا يوجد %s هنا'
+  ['Taking "%s" to mean %s.']='أفهم "%s" على أنها %s.'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='لكتابة ISO على فلاشة USB لا تحتاجه: e burn file.iso to usb'
+  ['Done. You can unplug the USB drive now.']='تم. يمكنك نزع فلاشة USB الآن.'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s ليس فلاشة USB. e يكتب على فلاشات USB فقط، فلا يمسح أبدًا قرصًا تستخدمه.'
+  ['No USB drive found. Plug one in and try again.']='لم يُعثر على فلاشة USB. صِل واحدة وحاول مجددًا.'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='هذا النظام يعمل من %s. لن يمسحه e.'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='أكثر من فلاشة USB موصولة: %s. حدد واحدة، مثل: e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='يكتب %s على %s. يُمسح كل ما على تلك الفلاشة.'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='صدر e ultra %s. هذه النسخة من Nix، فحدّثها بالطريقة التي ثبتّها بها (nix profile upgrade أو nixos-rebuild switch).'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة
@@ -436,6 +445,7 @@ TR=(
   e ارفع الصوت  e خذ لقطة شاشة
   e اعرض كلمة مرور الواي فاي  e كيف الطقس
   e سرعة الإنترنت  e اقفل الشاشة
+  e اكتب linux.iso على الفلاشة
 
   e            يفتح القائمة
   e ultra      الإعدادات: اللغة، مستوى التبسيط، وغيرها
@@ -518,7 +528,7 @@ E_DICT=(
   ['إلغاء']='!cancel'
   ['انقل']='!move'
   ['أنقل']='!move'
-  ['انسخ']='!copy'
+  ['انسخ']='!burn'
   ['أنسخ']='!copy'
   ['أعد تسمية']='!rename'
   ['اعد تسمية']='!rename'
@@ -784,4 +794,9 @@ E_DICT=(
   ['التقويم']='calendar'
   ['سجّل خروجي']='log out'
   ['تسجيل الخروج']='log out'
+  ['اكتب']='!burn'
+  ['احرق']='!burn'
+  ['على الفلاشة']='to usb'
+  ['على فلاشة']='to usb'
+  ['على usb']='to usb'
 )

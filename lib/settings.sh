@@ -54,7 +54,7 @@ declare -A E_SET_TEXT=([ai_model]=1)
 _set_text_ok() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]*$ ]]; }
 
 # only show the NixOS setting on NixOS
-[[ -e "${E_NIXOS_MARK:-/etc/NIXOS}" ]] && E_SETTING_KEYS+=(nix_installs)
+declare -f _e_is_nixos &>/dev/null && _e_is_nixos && E_SETTING_KEYS+=(nix_installs)
 
 SIMPLIFY_NAMES=("0 full" "1 simple" "2 simplest")
 

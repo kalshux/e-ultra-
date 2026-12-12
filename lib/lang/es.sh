@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='Nada está esperando conexiones.'
   ['No duplicate files found.']='No hay archivos duplicados.'
   ['no %s here']='aquí no hay %s'
+  ['Taking "%s" to mean %s.']='Entiendo "%s" como %s.'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='Para grabar una ISO en un USB no hace falta: e burn archivo.iso to usb'
+  ['Done. You can unplug the USB drive now.']='Listo. Ya puedes desconectar el USB.'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s no es una memoria USB. e solo escribe en memorias USB, así nunca borra un disco que usas.'
+  ['No USB drive found. Plug one in and try again.']='No hay ninguna memoria USB. Conecta una y vuelve a intentarlo.'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='%s es el disco desde el que funciona este sistema. e no lo va a borrar.'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='Hay más de una memoria USB conectada: %s. Di cuál, por ejemplo: e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='Graba %s en %s. Se borra todo lo que hay en esa memoria.'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='Ya salió e ultra %s. Esta copia viene de Nix, así que actualízala como la instalaste (nix profile upgrade o nixos-rebuild switch).'
   [__help__]='e {v}: di lo que quieres y e encuentra el comando.
 
   e qué está usando mi ram        e instala vlc
@@ -430,6 +439,7 @@ TR=(
   e sube el volumen               e haz una captura de pantalla
   e contraseña del wifi           e pon un temporizador de 5 minutos
   e busca archivos duplicados     e qué tiempo hace
+  e graba linux.iso en un usb
 
   e            abre el menú
   e ultra      ajustes: idioma, nivel de simplificación y más
@@ -945,4 +955,14 @@ E_DICT=(
   ['cuánto ocupa']='how big is'
   ['cuánto pesa']='how big is'
   ['qué tamaño tiene']='how big is'
+  ['graba']='!burn'
+  ['grabar']='!burn'
+  ['quema']='!burn'
+  ['quemar']='!burn'
+  ['flashea']='!burn'
+  ['flashear']='!burn'
+  ['memoria usb']='usb'
+  ['pendrive']='usb'
+  ['el usb']='usb'
+  ['un usb']='usb'
 )

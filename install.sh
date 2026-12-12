@@ -7,7 +7,7 @@
 set -e
 umask 022
 
-E_VERSION="1.5"
+E_VERSION="1.6"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [ "${1:-}" = "--user" ]; then

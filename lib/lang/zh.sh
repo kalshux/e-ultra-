@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='没有程序在等待连接。'
   ['No duplicate files found.']='没有重复的文件。'
   ['no %s here']='这里没有 %s'
+  ['Taking "%s" to mean %s.']='把“%s”理解为 %s。'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='把 ISO 写入 U 盘不需要它：e burn 文件.iso to usb'
+  ['Done. You can unplug the USB drive now.']='完成。现在可以拔出 U 盘了。'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s 不是 U 盘。e 只写入 U 盘，所以不会擦掉你在用的硬盘。'
+  ['No USB drive found. Plug one in and try again.']='没找到 U 盘。插上一个再试。'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='这个系统正在 %s 上运行。e 不会擦除它。'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='插着不止一个 U 盘：%s。请说明用哪个，比如：e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='把 %s 写入 %s。这个 U 盘上的所有内容都会被擦除。'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='e ultra %s 已发布。这份是用 Nix 装的，请用安装时的方式更新（nix profile upgrade 或 nixos-rebuild switch）。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc
@@ -431,6 +440,7 @@ TR=(
   e 调高音量                        e 截屏
   e wifi密码                        e 测网速
   e 找重复文件                      e 天气怎么样
+  e 把 linux.iso 烧录到u盘
 
   e            打开菜单
   e ultra      设置：语言、简化程度等
@@ -796,4 +806,9 @@ E_DICT=(
   ['退出登录']='log out'
   ['多大']='how big is'
   ['占多少空间']='how big is'
+  ['烧录']='!burn'
+  ['刻录']='!burn'
+  ['写入']='!burn'
+  ['u盘']='to usb'
+  ['到u盘']='to usb'
 )

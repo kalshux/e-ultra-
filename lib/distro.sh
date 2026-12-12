@@ -20,6 +20,31 @@ _pkg_detect() {
 }
 [[ -z "${E_PKG_MGR:-}" ]] && _pkg_detect
 
+# NixOS has /etc/NIXOS, and says ID=nixos in os-release (some setups only have one)
+_e_is_nixos() {
+  [[ -e "${E_NIXOS_MARK:-/etc/NIXOS}" ]] && return 0
+  grep -qsx 'ID=nixos\|ID="nixos"' "${E_OS_RELEASE:-/etc/os-release}"
+}
+
+# how nix-env should install a package here: from <nixpkgs> when that path
+# exists, from the "nixos" channel NixOS sets up, or with nix profile on
+# systems that only use flakes
+_nix_env_install() {
+  local w out=""
+  if nix-instantiate --find-file nixpkgs &>/dev/null; then
+    echo "nix-env -f '<nixpkgs>' -iA $1"
+  elif { nix-channel --list 2>/dev/null; sudo -n nix-channel --list 2>/dev/null; } | grep -q '^nixos ' \
+       || [[ -e /nix/var/nix/profiles/per-user/root/channels/nixos ]]; then
+    for w in $1; do out+="${out:+ }nixos.$w"; done
+    echo "nix-env -iA $out"
+  elif command -v nix &>/dev/null; then
+    for w in $1; do out+="${out:+ }nixpkgs#$w"; done
+    echo "nix profile install $out"
+  else
+    echo "nix-env -f '<nixpkgs>' -iA $1"
+  fi
+}
+
 # nixpkgs names that differ from what people type
 _nix_name() {
   local w out=()
@@ -96,7 +121,7 @@ _pkg() {
       esac ;;
     nix-env)
       case "$action" in
-        install) echo "nix-env -f '<nixpkgs>' -iA ${pkg}" ;;
+        install) _nix_env_install "${pkg}" ;;
         remove)  echo "nix-env -e ${pkg}" ;;
         update)  echo "nix-channel --update && nix-env -u" ;;
         search)  echo "nix-env -f '<nixpkgs>' -qaP '.*${pkg// /.*}.*'" ;;

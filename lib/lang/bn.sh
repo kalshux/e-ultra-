@@ -416,6 +416,15 @@ TR=(
   ['Nothing is listening for connections.']='কিছুই সংযোগের অপেক্ষায় নেই।'
   ['No duplicate files found.']='কোনো ডুপ্লিকেট ফাইল নেই।'
   ['no %s here']='এখানে %s নেই'
+  ['Taking "%s" to mean %s.']='"%s" কে %s ধরে নিচ্ছি।'
+  ['To write an ISO to a USB drive you don'\''t need it: e burn file.iso to usb']='ISO USB ড্রাইভে লিখতে এটা লাগবে না: e burn file.iso to usb'
+  ['Done. You can unplug the USB drive now.']='হয়ে গেছে। এখন USB ড্রাইভ খুলে নিতে পারেন।'
+  ['%s is not a USB drive. e only writes to USB drives, so it never erases a disk you use.']='%s USB ড্রাইভ নয়। e শুধু USB ড্রাইভে লেখে, তাই আপনার ব্যবহারের ডিস্ক কখনো মোছে না।'
+  ['No USB drive found. Plug one in and try again.']='কোনো USB ড্রাইভ পাওয়া যায়নি। একটা লাগিয়ে আবার চেষ্টা করুন।'
+  ['%s is the drive this system is running from. e won'\''t erase it.']='এই সিস্টেম %s থেকে চলছে। e এটা মুছবে না।'
+  ['More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s']='একাধিক USB ড্রাইভ লাগানো: %s। কোনটা বলুন, যেমন: e burn %s to %s'
+  ['Writes %s to %s. Everything on that drive is erased.']='%s কে %s-এ লেখে। ওই ড্রাইভের সব মুছে যাবে।'
+  ['e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).']='e ultra %s এসেছে। এই কপি Nix থেকে, তাই যেভাবে ইনস্টল করেছেন সেভাবে আপডেট করুন (nix profile upgrade বা nixos-rebuild switch)।'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো
@@ -431,6 +440,7 @@ TR=(
   e ভলিউম বাড়াও                      e স্ক্রিনশট নাও
   e ওয়াইফাই পাসওয়ার্ড দেখাও           e আবহাওয়া কেমন
   e অদরকারি প্যাকেজ সরাও              e স্ক্রিন লক করো
+  e linux.iso usb-তে লেখো
 
   e            মেনু খোলে
   e ultra      সেটিংস: ভাষা, সহজ করার মাত্রা ইত্যাদি
@@ -736,4 +746,10 @@ E_DICT=(
   ['নেটের স্পিড']='internet speed'
   ['ক্যালেন্ডার']='calendar'
   ['লগ আউট করো']='log out'
+  ['বার্ন করো']='!burn'
+  ['লেখো']='!burn'
+  ['ফ্ল্যাশ করো']='!burn'
+  ['ইউএসবিতে']='to usb'
+  ['usb-তে']='to usb'
+  ['পেনড্রাইভে']='to usb'
 )
