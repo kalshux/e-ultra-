@@ -968,7 +968,7 @@ expect_win "winget install some\\ tool --accept-package-agreements --accept-sour
 expect_win "winget uninstall --id Discord.Discord -e"          uninstall discord
 expect_win "winget upgrade --all --accept-package-agreements --accept-source-agreements"  update everything
 expect_win "winget search zoom"                                 search for an app called zoom
-expect_win "winget list --id Mozilla.Firefox -e"                is firefox installed
+expect_win "winget list --id VideoLAN.VLC -e"                    is vlc installed
 expect_win "taskkill /IM chrome.exe"                            close chrome
 expect_win "taskkill /F /IM spotify.exe"                        force kill spotify
 expect_win "rundll32.exe user32.dll,LockWorkStation"           lock the screen
@@ -998,6 +998,8 @@ expect_win "winget upgrade"                                     check for update
 expect_win "powershell Get-CimInstance Win32_Battery"           show battery
 check '[[ "$(E_OPEN_CMD= wn picked open google.com)" == "start https://google.com >/dev/null 2>&1 &" ]]' "windows: links open with start"
 check '[[ "$(picked open google.com)" == "xdg-open https://google.com >/dev/null 2>&1 &" ]]' "open a site without https://"
+# "${S}?" ("+?") works with glibc but is an error in Git Bash's regex library
+check '! grep -qF "{S}?" "$ROOT"/e "$ROOT"/lib/*.sh && ! grep -qF "{S}*" "$ROOT"/e "$ROOT"/lib/*.sh' "no lazy repeats in patterns (Windows can't read them)"
 check '[[ "$(wn said show temperature)" == *"doesn'"'"'t do this on Windows yet"* ]]' "windows: a Linux-only request says so"
 check '[[ "$(wn said turn on dark mode)" == *"Switches to dark mode."* ]]' "windows: dark mode"
 check '[[ "$(wn said close chrome)" == *"the same as clicking its X"* && "$(wn said force kill chrome)" == *"Unsaved work is lost"* ]]' "windows: close and force-close are explained"

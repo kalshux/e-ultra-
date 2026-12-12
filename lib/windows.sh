@@ -248,17 +248,17 @@ _windows_match() {
     CMD="_w rundll32.exe user32.dll,LockWorkStation"; X_SHOW="rundll32.exe user32.dll,LockWorkStation"; INTENT="lock"; return 0
   elif [[ "$i" =~ ^(cancel|stop|abort)${S}(the${S})?(shutdown|restart|reboot) ]]; then
     CMD="_w shutdown /a"; X_SHOW="shutdown /a"; INTENT="power-cancel"; return 0
-  elif [[ "$i" =~ ^(shut${S}?down|power${S}off|turn${S}off|restart|reboot)(${S}(the|my|this)${S}(computer|pc|laptop))?${S}in${S}([0-9]+)${S}(min|mins|minutes|hour|hours|hr|hrs)$ ]]; then
+  elif [[ "$i" =~ ^(shut[[:space:]]*down|power${S}off|turn${S}off|restart|reboot)(${S}(the|my|this)${S}(computer|pc|laptop))?${S}in${S}([0-9]+)${S}(min|mins|minutes|hour|hours|hr|hrs)$ ]]; then
     MINS="${BASH_REMATCH[5]}"; [[ "${BASH_REMATCH[6]}" == h* ]] && MINS=$(( MINS * 60 ))
     if [[ "$i" =~ ^(restart|reboot) ]]; then w=/r; else w=/s; fi
     CMD="_w shutdown $w /t $(( MINS * 60 ))"; X_SHOW="shutdown $w /t $(( MINS * 60 ))"; INTENT="power-later"; IS_DESTRUCTIVE=true; return 0
   elif [[ "$i" =~ ^(restart|reboot)(${S}now)?(${S}(the|my|this)${S}(computer|pc|laptop))?(${S}now)?$ ]]; then
     CMD="_w shutdown /r /t 0"; X_SHOW="shutdown /r /t 0"; INTENT="power-reboot"; IS_DESTRUCTIVE=true; return 0
-  elif [[ "$i" =~ ^(shut${S}?down|power${S}off|turn${S}off)(${S}now)?(${S}(the|my|this)${S}(computer|pc|laptop))?(${S}now)?$ ]]; then
+  elif [[ "$i" =~ ^(shut[[:space:]]*down|power${S}off|turn${S}off)(${S}now)?(${S}(the|my|this)${S}(computer|pc|laptop))?(${S}now)?$ ]]; then
     CMD="_w shutdown /s /t 0"; X_SHOW="shutdown /s /t 0"; INTENT="power-off"; IS_DESTRUCTIVE=true; return 0
   elif [[ "$i" =~ ^(sleep|suspend)(${S}(the|my|this)${S}(computer|pc|laptop))?$ ]]; then
     CMD="_w rundll32.exe powrprof.dll,SetSuspendState 0,1,0"; X_SHOW="rundll32.exe powrprof.dll,SetSuspendState 0,1,0"; INTENT="power-sleep"; IS_DESTRUCTIVE=true; return 0
-  elif [[ "$i" =~ ^(log${S}?out|sign${S}?out|log${S}me${S}out|sign${S}me${S}out)$ ]]; then
+  elif [[ "$i" =~ ^(log[[:space:]]*out|sign[[:space:]]*out|log${S}me${S}out|sign${S}me${S}out)$ ]]; then
     CMD="_w shutdown /l"; X_SHOW="shutdown /l"; INTENT="x-power"; IS_DESTRUCTIVE=true; _X 'Logs you out. Save your work first.'; return 0
   # closing and opening
   elif [[ "$i" =~ ^(restart|reset)${S}(the${S})?(explorer|taskbar|file${S}explorer|start${S}menu)$ ]]; then
@@ -286,14 +286,14 @@ _windows_match() {
   elif [[ "$i" =~ ^(un)?mute(${S}(the${S}|my${S})?(sound|volume|audio|speakers?|computer))?$ ]]; then
     CMD="_win_volume mute"; X_SHOW="powershell SendKeys [char]173  (the mute key)"; INTENT="x"
     if [[ -n "${BASH_REMATCH[1]}" ]]; then _X 'Unmutes the sound.'; else _X 'Mutes the sound.'; fi; return 0
-  elif [[ "$i" =~ (volume|sound)(${S}to)?${S}([0-9]{1,3})(${S}?%|${S}percent)?$ ]]; then
+  elif [[ "$i" =~ (volume|sound)(${S}to)?${S}([0-9]{1,3})([[:space:]]*%|${S}percent)?$ ]]; then
     m="${BASH_REMATCH[3]}"; (( m > 100 )) && m=100
     CMD="_win_volume set $m"; X_SHOW="powershell SendKeys: volume down 50 times, then up $(( m / 2 ))"; INTENT="x"; _X 'Sets the volume to %s.' "$m%"; return 0
   elif [[ "$i" =~ ^((turn|crank)${S}(the${S})?(volume|sound|it)${S}up|(raise|increase|louder)(${S}the)?(${S}(volume|sound))?|(volume|sound)${S}up|make${S}it${S}louder|louder)$ ]]; then
     CMD="_win_volume up"; X_SHOW="powershell SendKeys [char]175 ×5  (volume up key)"; INTENT="x"; _X 'Turns the volume up.'; return 0
   elif [[ "$i" =~ ^((turn)${S}(the${S})?(volume|sound|it)${S}down|(lower|decrease|reduce|quieter)(${S}the)?(${S}(volume|sound))?|(volume|sound)${S}down|make${S}it${S}quieter|quieter)$ ]]; then
     CMD="_win_volume down"; X_SHOW="powershell SendKeys [char]174 ×5  (volume down key)"; INTENT="x"; _X 'Turns the volume down.'; return 0
-  elif [[ "$i" =~ brightness(${S}to)?${S}([0-9]{1,3})(${S}?%|${S}percent)?$ ]]; then
+  elif [[ "$i" =~ brightness(${S}to)?${S}([0-9]{1,3})([[:space:]]*%|${S}percent)?$ ]]; then
     m="${BASH_REMATCH[2]}"; (( m > 100 )) && m=100
     CMD="_win_brightness set $m"; X_SHOW="powershell WmiMonitorBrightnessMethods.WmiSetBrightness($m)"; INTENT="x"; _X 'Sets the screen brightness to %s.' "$m%"; return 0
   elif [[ "$i" =~ ^((increase|raise|turn${S}up)(${S}the)?${S}brightness|brightness${S}up|(make${S}(the${S})?screen${S})?brighter)$ ]]; then
