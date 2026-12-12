@@ -1003,6 +1003,9 @@ check '! grep -qF "{S}?" "$ROOT"/e "$ROOT"/lib/*.sh && ! grep -qF "{S}*" "$ROOT"
 for q in "install obs studio" "uninstall discord" "update everything" "close chrome" "restart explorer" "empty the trash" "burn linux.iso to usb"; do
   check '[[ "$(echo n | wn bash "$E" $q 2>&1)" == *"Cancelled. Nothing was changed."* ]]' "windows: asks before: $q"
 done
+expect_win "shutdown /s /t 1800"                               shut down computer in 30 minutes
+check '[[ "$(E_LANG=ru wn picked "выключи компьютер через 30 минут")" == "shutdown /s /t 1800" ]]' "windows: shutdown later in Russian"
+check '[[ "$(wn said change my hostname to box)" == *"doesn'"'"'t do this on Windows yet"* ]]' "windows: a command that needs sudo says so"
 check '[[ "$(wn said show temperature)" == *"doesn'"'"'t do this on Windows yet"* ]]' "windows: a Linux-only request says so"
 check '[[ "$(wn said turn on dark mode)" == *"Switches to dark mode."* ]]' "windows: dark mode"
 check '[[ "$(wn said close chrome)" == *"the same as clicking its X"* && "$(wn said force kill chrome)" == *"Unsaved work is lost"* ]]' "windows: close and force-close are explained"

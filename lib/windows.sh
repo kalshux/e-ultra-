@@ -248,15 +248,15 @@ _windows_match() {
     CMD="_w rundll32.exe user32.dll,LockWorkStation"; X_SHOW="rundll32.exe user32.dll,LockWorkStation"; INTENT="lock"; return 0
   elif [[ "$i" =~ ^(cancel|stop|abort)${S}(the${S})?(shutdown|restart|reboot) ]]; then
     CMD="_w shutdown /a"; X_SHOW="shutdown /a"; INTENT="power-cancel"; return 0
-  elif [[ "$i" =~ ^(shut[[:space:]]*down|power${S}off|turn${S}off|restart|reboot)(${S}(the|my|this)${S}(computer|pc|laptop))?${S}in${S}([0-9]+)${S}(min|mins|minutes|hour|hours|hr|hrs)$ ]]; then
-    MINS="${BASH_REMATCH[5]}"; [[ "${BASH_REMATCH[6]}" == h* ]] && MINS=$(( MINS * 60 ))
+  elif [[ "$i" =~ ^(shut[[:space:]]*down|power${S}off|turn${S}off|restart|reboot)(${S}((the|my|this)${S})?(computer|pc|laptop))?${S}in${S}([0-9]+)${S}(min|mins|minutes|hour|hours|hr|hrs)$ ]]; then
+    MINS="${BASH_REMATCH[6]}"; [[ "${BASH_REMATCH[7]}" == h* ]] && MINS=$(( MINS * 60 ))
     if [[ "$i" =~ ^(restart|reboot) ]]; then w=/r; else w=/s; fi
     CMD="_w shutdown $w /t $(( MINS * 60 ))"; X_SHOW="shutdown $w /t $(( MINS * 60 ))"; INTENT="power-later"; IS_DESTRUCTIVE=true; return 0
-  elif [[ "$i" =~ ^(restart|reboot)(${S}now)?(${S}(the|my|this)${S}(computer|pc|laptop))?(${S}now)?$ ]]; then
+  elif [[ "$i" =~ ^(restart|reboot)(${S}now)?(${S}((the|my|this)${S})?(computer|pc|laptop))?(${S}now)?$ ]]; then
     CMD="_w shutdown /r /t 0"; X_SHOW="shutdown /r /t 0"; INTENT="power-reboot"; IS_DESTRUCTIVE=true; return 0
-  elif [[ "$i" =~ ^(shut[[:space:]]*down|power${S}off|turn${S}off)(${S}now)?(${S}(the|my|this)${S}(computer|pc|laptop))?(${S}now)?$ ]]; then
+  elif [[ "$i" =~ ^(shut[[:space:]]*down|power${S}off|turn${S}off)(${S}now)?(${S}((the|my|this)${S})?(computer|pc|laptop))?(${S}now)?$ ]]; then
     CMD="_w shutdown /s /t 0"; X_SHOW="shutdown /s /t 0"; INTENT="power-off"; IS_DESTRUCTIVE=true; return 0
-  elif [[ "$i" =~ ^(sleep|suspend)(${S}(the|my|this)${S}(computer|pc|laptop))?$ ]]; then
+  elif [[ "$i" =~ ^(sleep|suspend)(${S}((the|my|this)${S})?(computer|pc|laptop))?$ ]]; then
     CMD="_w rundll32.exe powrprof.dll,SetSuspendState 0,1,0"; X_SHOW="rundll32.exe powrprof.dll,SetSuspendState 0,1,0"; INTENT="power-sleep"; IS_DESTRUCTIVE=true; return 0
   elif [[ "$i" =~ ^(log[[:space:]]*out|sign[[:space:]]*out|log${S}me${S}out|sign${S}me${S}out)$ ]]; then
     CMD="_w shutdown /l"; X_SHOW="shutdown /l"; INTENT="x-power"; IS_DESTRUCTIVE=true; _X 'Logs you out. Save your work first.'; return 0
@@ -331,10 +331,12 @@ _windows_match() {
 # a Linux-only command picked for a Windows request: say so instead of failing
 _windows_guard() {
   local first
+  # Git Bash has no sudo, so a command that needs it is a Linux one
+  [[ " $CMD" == *" sudo "* || " $CMD" == *" doas "* ]] && X_SHOW="systemctl"
   [[ "$CMD $X_SHOW" == *" /sys/"* || "$CMD $X_SHOW" == *" /proc/"* || "$X_SHOW" == /sys/* || "$X_SHOW" == /proc/* ]] && X_SHOW="systemctl"
   for first in "${CMD%% *}" "${X_SHOW%% *}"; do
   case "$first" in
-    ps|top|htop|bluetoothctl|rfkill|hyprctl|swaymsg|wmctrl|grim|hyprpicker|hyprlock|swaylock|gsettings|plasma-apply-colorscheme|_e_workspace|_e_binds|_e_monitors|systemctl|journalctl|loginctl|nmcli|free|lscpu|ip|ss|lsblk|lsusb|lspci|sensors|xdg-open|wpctl|pactl|amixer|brightnessctl|notify-send|pacman|apt-get|dnf|zypper|nix-env|flatpak|distrobox|_e_mem|_e_cpu|_e_temp|_e_ports|_e_ifaces|_e_usb|_e_disk_health|_e_brightness|_e_volume|_e_screenshot|_e_online|_e_burn|_e_timer_never)
+    ps|top|htop|bluetoothctl|rfkill|hostnamectl|timedatectl|localectl|mount|umount|modprobe|dmesg|update-grub|grub-mkconfig|useradd|usermod|chsh|fwupdmgr|hyprctl|swaymsg|wmctrl|grim|hyprpicker|hyprlock|swaylock|gsettings|plasma-apply-colorscheme|_e_workspace|_e_binds|_e_monitors|systemctl|journalctl|loginctl|nmcli|free|lscpu|ip|ss|lsblk|lsusb|lspci|sensors|xdg-open|wpctl|pactl|amixer|brightnessctl|notify-send|pacman|apt-get|dnf|zypper|nix-env|flatpak|distrobox|_e_mem|_e_cpu|_e_temp|_e_ports|_e_ifaces|_e_usb|_e_disk_health|_e_brightness|_e_volume|_e_screenshot|_e_online|_e_burn|_e_timer_never)
       echo -e "  ${CR}e:${C0} $(_t "e doesn't do this on Windows yet.")"
       echo -e "  ${CD}$(_t 'Run %s for examples.' "${C0}e help${CD}")${C0}"
       exit 1 ;;
