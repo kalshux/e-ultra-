@@ -197,6 +197,7 @@ _e_usb() {
 
 _e_resolution() {
   local d m found=0
+  if _e_hypr; then _e_monitors; return; fi
   for d in /sys/class/drm/*-*; do
     [[ "$(cat "$d/status" 2>/dev/null)" == connected ]] || continue
     read -r m < "$d/modes" 2>/dev/null || continue
@@ -435,9 +436,189 @@ _e_timer() {
   [[ -n "$msg" ]] || msg=$(_t "Time's up!")
   ( sleep "$s"
     if command -v notify-send &>/dev/null; then notify-send -u critical "e ultra" "$msg"
+    elif _e_hypr; then hyprctl notify 1 10000 0 "$msg"
     else printf '\a\n  %s\n' "$msg" > /dev/tty 2>/dev/null; fi ) >/dev/null 2>&1 &
   disown 2>/dev/null || true
   _t 'Timer set.'; echo
+}
+
+# ── Hyprland and other Wayland desktops ──────────────────────────────────────
+_e_hypr() { [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl &>/dev/null; }
+_e_sway() { [[ -n "${SWAYSOCK:-}" ]] && command -v swaymsg &>/dev/null; }
+# where the desktop-only commands work, or a message saying where they do
+_e_need_wm() {
+  _e_hypr || _e_sway && return 0
+  _t 'This works on Hyprland and Sway. Your desktop is %s.' "${XDG_CURRENT_DESKTOP:-?}"; echo; return 1
+}
+
+_e_lock_show() {
+  if _e_hypr && command -v hyprlock &>/dev/null; then echo "hyprlock"
+  elif _e_sway && command -v swaylock &>/dev/null; then echo "swaylock -f"
+  else echo "loginctl lock-session"; fi
+}
+_e_lock() {
+  if _e_hypr && command -v hyprlock &>/dev/null; then pidof hyprlock &>/dev/null || hyprlock
+  elif _e_sway && command -v swaylock &>/dev/null; then swaylock -f
+  elif _e_hypr && ! pidof hypridle &>/dev/null; then
+    _t 'Hyprland needs a lock screen for this. Get one with: e install hyprlock'; echo; return 1
+  else loginctl lock-session; fi
+}
+
+_e_workspace() {
+  _e_need_wm || return 1
+  if _e_hypr; then hyprctl -q dispatch "$1" "$2"
+  elif [[ "$1" == workspace ]]; then swaymsg -q workspace number "$2"
+  else swaymsg -q move container to workspace number "$2"; fi
+}
+
+# open windows, one per line: workspace, app, title
+_e_windows() {
+  _e_need_wm || return 1
+  if ! _e_hypr; then swaymsg -t get_tree | grep -o '"name": *"[^"]*"' | sed 's/"name": *//; s/"//g' | grep -v '^__i3\|^root$'; return; fi
+  local line ws="" cls="" title="" n=0
+  while IFS= read -r line; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    case "$line" in
+      workspace:*) ws="${line#workspace: }"; ws="${ws%% *}" ;;
+      class:*)     cls="${line#class: }" ;;
+      title:*)     title="${line#title: }" ;;
+      "")          [[ -n "$cls" ]] && { printf '  %-3s %-18s %s\n' "$ws" "$cls" "$title"; n=$((n+1)); }; ws=""; cls=""; title="" ;;
+    esac
+  done < <(hyprctl clients; echo)
+  (( n )) || { _t 'No windows are open.'; echo; }
+}
+
+# keybinds as "SUPER + Q  exec kitty"
+_e_binds() {
+  _e_need_wm || return 1
+  if ! _e_hypr; then grep -E '^\s*bindsym' "${XDG_CONFIG_HOME:-$HOME/.config}/sway/config" 2>/dev/null | sed 's/^\s*bindsym\s*//'; return; fi
+  local line mm=0 key="" d="" arg="" mods
+  while IFS= read -r line; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    case "$line" in
+      modmask:*)    mm="${line#modmask: }" ;;
+      key:*)        key="${line#key: }" ;;
+      dispatcher:*) d="${line#dispatcher: }" ;;
+      arg:*)        arg="${line#arg: }" ;;
+      "") if [[ -n "$d" ]]; then
+            mods=""
+            (( mm & 64 )) && mods+="SUPER + "; (( mm & 4 )) && mods+="CTRL + "
+            (( mm & 8 )) && mods+="ALT + ";    (( mm & 1 )) && mods+="SHIFT + "
+            printf '  %-24s %s %s\n' "$mods${key:-?}" "$d" "$arg"
+          fi; mm=0; key=""; d=""; arg="" ;;
+    esac
+  done < <(hyprctl binds; echo)
+}
+
+_e_shot_show() {
+  # shellcheck disable=SC2088  # shown to people, not expanded
+  case "$1" in
+    area) echo 'grim -g "$(slurp)" ~/Pictures/Screenshot-….png' ;;
+    clip) echo 'grim - | wl-copy' ;;
+  esac
+}
+# _e_shot area|clip
+_e_shot() {
+  if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then _t 'This needs a Wayland desktop.'; echo; return 1; fi
+  local t
+  for t in grim $([[ "$1" == area ]] && echo slurp) $([[ "$1" == clip ]] && echo wl-copy); do
+    command -v "$t" &>/dev/null && continue
+    [[ "$t" == wl-copy ]] && t=wl-clipboard
+    _t 'This needs %s. Get it with: e install %s' "$t" "$t"; echo; return 1
+  done
+  if [[ "$1" == clip ]]; then grim - | wl-copy && { _t 'Copied a screenshot to the clipboard.'; echo; }; return; fi
+  local dir="${XDG_PICTURES_DIR:-$HOME/Pictures}" f g
+  mkdir -p "$dir"; f="$dir/Screenshot-$(date +%Y-%m-%d-%H%M%S).png"
+  _t 'Drag over the part of the screen you want.'; echo
+  g=$(slurp) || return 1
+  grim -g "$g" "$f" && { _t 'Saved to %s' "$f"; echo; }
+}
+
+_e_wallpaper_show() {
+  if command -v swww &>/dev/null; then echo "swww img $1"
+  elif pidof hyprpaper &>/dev/null; then echo "hyprctl hyprpaper reload ,$1"
+  elif command -v swaybg &>/dev/null && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then echo "swaybg -m fill -i $1"
+  elif command -v gsettings &>/dev/null; then echo "gsettings set org.gnome.desktop.background picture-uri file://$1"
+  elif command -v plasma-apply-wallpaperimage &>/dev/null; then echo "plasma-apply-wallpaperimage $1"
+  else echo "swww, hyprpaper or swaybg"; fi
+}
+_e_wallpaper() {
+  local f="$1"
+  [[ -f "$f" ]] || { _t "Can't find %s." "$f"; echo; return 1; }
+  if command -v swww &>/dev/null; then
+    swww query &>/dev/null || { (setsid swww-daemon &>/dev/null &); sleep 1; }
+    swww img "$f"
+  elif pidof hyprpaper &>/dev/null; then
+    hyprctl -q hyprpaper reload ",$f" 2>/dev/null || { hyprctl -q hyprpaper preload "$f"; hyprctl -q hyprpaper wallpaper ",$f"; }
+  elif command -v swaybg &>/dev/null && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+    pkill -x swaybg 2>/dev/null; (setsid swaybg -m fill -i "$f" &>/dev/null &)
+  elif command -v gsettings &>/dev/null && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.background; then
+    gsettings set org.gnome.desktop.background picture-uri "file://$f"
+    gsettings set org.gnome.desktop.background picture-uri-dark "file://$f" 2>/dev/null || true
+  elif command -v plasma-apply-wallpaperimage &>/dev/null; then plasma-apply-wallpaperimage "$f"
+  else _t 'Setting the wallpaper needs a wallpaper program. Get one with: e install swww'; echo; return 1; fi
+  _t 'Wallpaper set. To keep it after a restart, add it to your config too.'; echo
+}
+
+_e_night_show() {
+  if [[ "$1" == off ]]; then
+    if command -v hyprsunset &>/dev/null; then echo "pkill hyprsunset"; elif command -v wlsunset &>/dev/null; then echo "pkill wlsunset"
+    elif command -v gammastep &>/dev/null; then echo "pkill gammastep"; else echo "gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false"; fi
+  elif _e_hypr && command -v hyprsunset &>/dev/null; then echo "hyprsunset -t 4000"
+  elif command -v wlsunset &>/dev/null; then echo "wlsunset -T 4001 -t 4000"
+  elif command -v gammastep &>/dev/null; then echo "gammastep -O 4000"
+  else echo "gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true"; fi
+}
+# _e_night on|off
+_e_night() {
+  if [[ "$1" == off ]]; then
+    pkill -x hyprsunset 2>/dev/null; pkill -x wlsunset 2>/dev/null; pkill -x gammastep 2>/dev/null
+    command -v gsettings &>/dev/null && gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false 2>/dev/null
+    _t 'Night light is off.'; echo; return 0
+  fi
+  if _e_hypr && command -v hyprsunset &>/dev/null; then pkill -x hyprsunset 2>/dev/null; (setsid hyprsunset -t 4000 &>/dev/null &)
+  elif command -v wlsunset &>/dev/null && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then (setsid wlsunset -T 4001 -t 4000 &>/dev/null &)
+  elif command -v gammastep &>/dev/null; then (setsid gammastep -O 4000 &>/dev/null &)
+  elif command -v gsettings &>/dev/null && gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true 2>/dev/null; then :
+  else
+    if _e_hypr; then _t 'Night light needs hyprsunset. Get it with: e install hyprsunset'
+    else _t 'Night light needs gammastep. Get it with: e install gammastep'; fi
+    echo; return 1
+  fi
+  _t 'Night light is on. Turn it off with: e night light off'; echo
+}
+
+_e_pick_color() {
+  if command -v hyprpicker &>/dev/null; then hyprpicker -a; _t 'Copied the color to the clipboard.'; echo
+  else _t 'Picking a color needs hyprpicker. Get it with: e install hyprpicker'; echo; return 1; fi
+}
+
+_e_clip_show() {
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-copy &>/dev/null; then echo "wl-$1"
+  elif command -v xclip &>/dev/null; then [[ "$1" == copy ]] && echo "xclip -selection clipboard" || echo "xclip -selection clipboard -o"
+  else echo "wl-$1"; fi
+}
+# _e_clip copy FILE | paste
+_e_clip() {
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-copy &>/dev/null; then
+    if [[ "$1" == copy ]]; then wl-copy < "$2"; else wl-paste -n 2>/dev/null; echo; fi
+  elif [[ -n "${DISPLAY:-}" ]] && command -v xclip &>/dev/null; then
+    if [[ "$1" == copy ]]; then xclip -selection clipboard < "$2"; else xclip -selection clipboard -o; echo; fi
+  else
+    _t 'Using the clipboard needs wl-clipboard (Wayland) or xclip (X11). Get it with: e install wl-clipboard'; echo; return 1
+  fi
+  [[ "$1" == copy ]] && { _t 'Copied %s to the clipboard.' "${2##*/}"; echo; }
+  return 0
+}
+
+_e_monitors() {
+  local line name
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^Monitor[[:space:]]+([^[:space:]]+) ]]; then name="${BASH_REMATCH[1]}"
+    elif [[ "$line" =~ ^[[:space:]]+([0-9]+x[0-9]+)@([0-9]+)(\.([0-9]))? ]]; then
+      echo "$name: ${BASH_REMATCH[1]}, $(( BASH_REMATCH[2] + ${BASH_REMATCH[4]:-0} / 5 )) Hz"
+    fi
+  done < <(hyprctl monitors)
 }
 
 # ── packages ─────────────────────────────────────────────────────────────────
@@ -646,7 +827,47 @@ _everyday() {
   elif [[ "$i" =~ (what|which)${S}shell ]]; then
     CMD='echo "${SHELL:-?}"'; INTENT="x"; _X 'Shows your login shell.'
   elif [[ "$i" =~ (screen|display|monitor)${S}(resolution|size)|^(what.?s${S})?(my${S}|the${S})?resolution ]]; then
-    CMD="_e_resolution"; X_SHOW="/sys/class/drm/*/modes"; INTENT="x"; _X 'Shows the resolution of each screen.'
+    CMD="_e_resolution"; X_SHOW="/sys/class/drm/*/modes"; _e_hypr && X_SHOW="hyprctl monitors"; INTENT="x"; _X 'Shows the resolution of each screen.'
+  # Hyprland, Sway and other Wayland desktops
+  elif [[ "$i" =~ ^((go|switch)${S}to${S}|show${S}(me${S})?|open${S}|go${S}|move${S})?workspace${S}([0-9]{1,2})(-[^[:space:]]+|${S}@to)?$ ]]; then
+    m="${BASH_REMATCH[4]}"
+    CMD="_e_workspace workspace $m"; INTENT="x"; _X 'Switches to workspace %s.' "$m"
+    if _e_sway && ! _e_hypr; then X_SHOW="swaymsg workspace number $m"; else X_SHOW="hyprctl dispatch workspace $m"; fi
+  elif [[ "$i" =~ ^(move|send|put)${S}(this${S}|the${S}|my${S})?(window|terminal|app)${S}to${S}workspace${S}([0-9]{1,2})$ ]]; then
+    m="${BASH_REMATCH[4]}"
+    CMD="_e_workspace movetoworkspace $m"; INTENT="x"; _X 'Moves this window to workspace %s.' "$m"
+    if _e_sway && ! _e_hypr; then X_SHOW="swaymsg move container to workspace number $m"; else X_SHOW="hyprctl dispatch movetoworkspace $m"; fi
+  elif [[ "$i" =~ ^(list|show)(${S}me)?(${S}(all|my|the))?(${S}open)?${S}windows$|^what${S}windows${S}(are${S})?open$|^(which|what)${S}(apps|programs)${S}are${S}open$ ]]; then
+    CMD="_e_windows"; INTENT="x"; _X 'Lists the open windows and the workspace each one is on.'
+    if _e_sway && ! _e_hypr; then X_SHOW="swaymsg -t get_tree"; else X_SHOW="hyprctl clients"; fi
+  elif [[ "$i" =~ ^(show|list)(${S}me)?(${S}(all|my|the))?${S}(keybinds|keybindings|key${S}bindings|shortcuts|keyboard${S}shortcuts|hotkeys|binds)$|^what${S}are${S}(my|the)${S}(keybinds|keybindings|shortcuts|keyboard${S}shortcuts|hotkeys)$ ]]; then
+    CMD="_e_binds"; INTENT="x"; _X 'Lists your keyboard shortcuts.'
+    if _e_sway && ! _e_hypr; then X_SHOW="grep bindsym ~/.config/sway/config"; else X_SHOW="hyprctl binds"; fi
+  elif [[ "$i" =~ ^(reload|refresh|restart)${S}(hyprland|hypr|sway|my${S}(hyprland${S}|sway${S})?config|the${S}config)$ ]]; then
+    INTENT="x"; _X 'Reloads your desktop config, so your changes take effect.'
+    if [[ "$i" == *sway* ]] || { _e_sway && ! _e_hypr; }; then CMD="swaymsg reload"; else CMD="hyprctl reload"; fi
+  elif [[ "$i" =~ ^(take${S}(a${S})?|grab${S}(a${S})?)?screen${O}shot${S}(of${S})?(an${S}|a${S}|the${S})?(area|region|selection|part(${S}of${S}(the${S})?screen)?)$|^(screenshot|capture)${S}(an${S}|a${S})?(area|region|selection)$ ]]; then
+    CMD="_e_shot area"; X_SHOW=$(_e_shot_show area); INTENT="x"
+    _X 'You drag over part of the screen, and it saves a screenshot of that part in %s.' "$(_human_path "${XDG_PICTURES_DIR:-$HOME/Pictures}")"
+  elif [[ "$i" =~ ^(copy${S}(a${S})?screen${O}shot(${S}to${S}(the${S})?clipboard)?|screen${O}shot${S}to${S}(the${S})?clipboard)$ ]]; then
+    CMD="_e_shot clip"; X_SHOW=$(_e_shot_show clip); INTENT="x"; _X 'Takes a screenshot and copies it, ready to paste.'
+  elif [[ "$INPUT" =~ ^(set|change|make)${S}(my${S}|the${S})?(wallpaper|background|desktop${S}background)${S}(to|as)${S}(.+)$ || "$INPUT" =~ ^(set|use|make)${S}(.+\.(jpe?g|png|webp|gif))${S}(as${S}(my${S}|the${S})?)?(wallpaper|background)$ || "$INPUT" =~ ^()(.+\.(jpe?g|png|webp|gif))${S}set${S}as${S}(my${S}|the${S})?(wallpaper|background)$ ]]; then
+    if [[ "$INPUT" =~ ^(set|change|make)${S}(my${S}|the${S})?(wallpaper|background|desktop${S}background)${S}(to|as)${S}(.+)$ ]]; then w="${BASH_REMATCH[5]}"
+    else [[ "$INPUT" =~ ^(set${S}|use${S}|make${S})?(.+\.(jpe?g|png|webp|gif))${S} ]]; w="${BASH_REMATCH[2]}"; fi
+    w=$(_path "$w"); [[ "$w" == /* ]] || w="$PWD/$w"
+    CMD="_e_wallpaper $(_q "$w")"; X_SHOW=$(_e_wallpaper_show "$(_q "$w")"); INTENT="x"; _X 'Sets %s as your wallpaper.' "${w##*/}"
+  elif [[ "$i" =~ ^((turn|switch)${S}(on|off)${S}(the${S})?(night${S}light|night${S}mode|night${S}shift|blue${O}light${S}filter)|(night${S}light|night${S}mode|night${S}shift|blue${O}light${S}filter)(${S}(on|off))?|(enable|disable|start|stop)${S}(the${S})?(night${S}light|night${S}mode|night${S}shift|blue${O}light${S}filter))$ ]]; then
+    if [[ "$i" =~ (^|${S})(off|disable|stop)($|${S}) ]]; then CMD="_e_night off"; X_SHOW=$(_e_night_show off); _X 'Turns night light off.'
+    else CMD="_e_night on"; X_SHOW=$(_e_night_show on); _X 'Makes the screen warmer, easier on the eyes at night.'; fi
+    INTENT="x"
+  elif [[ "$i" =~ ^(pick|grab|get)${S}(a${S})?colou?r(${S}from${S}(the${S})?screen)?$|^colou?r${S}picker$ ]]; then
+    CMD="_e_pick_color"; X_SHOW="hyprpicker -a"; INTENT="x"; _X 'Click anywhere on the screen, and the color is copied as a hex code.'
+  elif [[ "$INPUT" =~ ^copy${S}(the${S}(text|contents)${S}(of|in)${S})?(.+)${S}to${S}(the${S}|my${S})?clipboard$ ]]; then
+    w=$(_path "${BASH_REMATCH[4]}")
+    [[ -f "$w" ]] || return 1
+    CMD="_e_clip copy $(_q "$w")"; X_SHOW="$(_e_clip_show copy) < $(_q "$w")"; INTENT="x"; _X 'Copies the text in %s, ready to paste.' "${w##*/}"
+  elif [[ "$i" =~ ^(what.?s|show(${S}me)?|paste)${S}(in${S})?(on${S})?(my${S}|the${S})?clipboard$ ]]; then
+    CMD="_e_clip paste"; X_SHOW=$(_e_clip_show paste); INTENT="x"; _X 'Shows what you last copied.'
   # screen, sound
   elif [[ "$i" =~ ^(take${S}(a${S})?|grab${S}(a${S})?|make${S}a${S})?screen${O}shot$|^(capture|take${S}a${S}picture${S}of)${S}(my${S}|the${S})?screen$ ]]; then
     CMD="_e_screenshot"; X_SHOW=$(_e_tool_show screenshot); INTENT="x"
@@ -670,7 +891,8 @@ _everyday() {
     CMD="_e_brightness down"; X_SHOW=$(_e_tool_show brightness down); INTENT="x"; _X 'Makes the screen dimmer.'
   # power
   elif [[ "$i" =~ ^(log${O}out|sign${O}out|log${S}me${S}out|sign${S}me${S}out)$ ]]; then
-    CMD='loginctl terminate-session "${XDG_SESSION_ID:-}"'; INTENT="x-power"; IS_DESTRUCTIVE=true; _X 'Logs you out. Save your work first.'
+    if _e_hypr; then CMD="hyprctl dispatch exit"; elif _e_sway; then CMD="swaymsg exit"; else CMD='loginctl terminate-session "${XDG_SESSION_ID:-}"'; fi
+    INTENT="x-power"; IS_DESTRUCTIVE=true; _X 'Logs you out. Save your work first.'
   elif [[ "$i" =~ ^hibernate(${S}(the${S}|my${S})?(computer|pc|laptop))?$ ]]; then
     CMD="systemctl hibernate"; INTENT="x-power"; IS_DESTRUCTIVE=true
     _X 'Saves everything to disk and turns the computer off. It comes back where you left off.'
@@ -689,7 +911,9 @@ _everyday() {
     [[ "$i" =~ ^([a-z0-9._+-]+)${S}version$ ]] && w="${BASH_REMATCH[1]}"
     case "$w" in os|linux|kernel|system|distro|e|ultra|my|the|which|what) return 1 ;; esac
     [[ "$w" == python ]] && { command -v python3 &>/dev/null || ! command -v python &>/dev/null; } && w=python3
-    CMD="$(_q "$w") --version 2>&1 | head -2"; INTENT="x"; _X 'Shows which version of %s you have.' "$w"
+    CMD="$(_q "$w") --version 2>&1 | head -2"
+    [[ "$w" == hyprland ]] && CMD="hyprctl version | head -1"
+    INTENT="x"; _X 'Shows which version of %s you have.' "$w"
   # packages
   elif [[ "$i" =~ ^(list|show)(${S}(all|me))?(${S}(my|the))?${S}installed${S}(packages|apps|programs|software)$|what${S}(packages|apps|programs|software)${S}(are${S}installed|do${S}i${S}have(${S}installed)?)$|^installed${S}packages$ ]]; then
     CMD=$(_pkg_more list) || return 1; INTENT="x"; _X 'Lists the packages you installed.'

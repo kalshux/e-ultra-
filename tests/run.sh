@@ -409,8 +409,8 @@ check '[[ "$(cfg _cfg_path sway)" == "$HOME/.config/sway/config" ]]' "user confi
 check '! cfg _cfg_path nope >/dev/null' "unknown config name"
 
 # config commands: edit, set, undo, by name or path
-expect "_cfg_edit $HOME/.config/sway/config"              "edit sway config"
-expect "_cfg_edit $HOME/.config/sway/config"              "edit the config for sway"
+expect " ~/.config/sway/config"              "edit sway config"
+expect " ~/.config/sway/config"              "edit the config for sway"
 expect "_cfg_set /etc/pacman.conf ParallelDownloads 10"   "set ParallelDownloads to 10 in pacman config"
 expect "_cfg_set /etc/pacman.conf ParallelDownloads 10"   "set ParallelDownloads = 10 in the pacman config"
 expect "_cfg_restore_last"                                "undo last config change"
@@ -684,15 +684,15 @@ check 'su9 _e_newer 1.10 1.9 && ! su9 _e_newer 1.3 1.3 && ! su9 _e_newer 1.2 1.3
 pk expect_says "installs obs-studio."                "install obs studio"
 expect_says "installs vs code."                      "install vs code"
 expect_says "installs vlc and gimp."                 "install vlc and gimp"
-expect "_cfg_edit $HOME/.bashrc"                     "edit my bashrc"
-expect "_cfg_edit $HOME/.zshrc"                      "edit my zshrc"
-expect "_cfg_edit /etc/fstab"                        "edit fstab"
-expect "_cfg_edit /etc/hosts"                        "edit the hosts file"
+expect " ~/.bashrc"                     "edit my bashrc"
+expect " ~/.zshrc"                      "edit my zshrc"
+expect " /etc/fstab"                        "edit fstab"
+expect " /etc/hosts"                        "edit the hosts file"
 expect "hypr/hyprland.conf"                          "where is my hyprland config"
 expect "sway/config"                                 "where is the sway config"
 expect "-iname \*config\*"                           "find config files"
 echo "hi" > "$HOME/notes.txt"
-expect "_cfg_edit $HOME/notes.txt"                   "edit notes.txt"
+expect " ~/notes.txt"                   "edit notes.txt"
 expect_says "not sure what you mean"                 "edit my wallpaper"
 
 # ── 1.5: more everyday requests ──────────────────────────────────────────────
@@ -842,6 +842,66 @@ ar|اكتب downloads/nixos.iso على الفلاشة
 bn|downloads/nixos.iso usb-তে লেখো
 ko|downloads/nixos.iso usb에 구워줘
 BURNS
+
+# ── Hyprland ─────────────────────────────────────────────────────────────────
+HYB="$SANDBOX/hyprbin"; mkdir -p "$HYB" "$SANDBOX/hypics"
+cat > "$HYB/hyprctl" <<'STUB'
+#!/bin/sh
+echo "hyprctl $*" >> "$HYLOG"
+case "$1" in
+  clients) printf 'Window 55 -> kitty:\n\tworkspace: 1 (1)\n\tclass: kitty\n\ttitle: ~/code\n\nWindow 66 -> Firefox:\n\tworkspace: 2 (2)\n\tclass: firefox\n\ttitle: GitHub\n\n' ;;
+  binds) printf 'bind\n\tmodmask: 64\n\tkey: Q\n\tdispatcher: exec\n\targ: kitty\n\nbind\n\tmodmask: 65\n\tkey: 3\n\tdispatcher: movetoworkspace\n\targ: 3\n\n' ;;
+  monitors) printf 'Monitor DP-1 (ID 0):\n\t2560x1440@143.99600 at 0x0\n\n' ;;
+esac
+STUB
+for t in hyprlock hyprsunset hyprpicker grim slurp wl-copy wl-paste pkill setsid; do
+  printf '#!/bin/sh\necho "%s $*" >> "$HYLOG"\n[ %s = slurp ] && echo "1,1 9x9"\nexit 0\n' "$t" "$t" > "$HYB/$t"
+done
+printf '#!/bin/sh\nexit 1\n' > "$HYB/pidof"; chmod +x "$HYB"/*
+export HYLOG="$SANDBOX/hylog"
+hy() { HYPRLAND_INSTANCE_SIGNATURE=x WAYLAND_DISPLAY=wayland-1 XDG_PICTURES_DIR="$SANDBOX/hypics" PATH="$HYB:$PATH" "$@"; }
+expect_hy() { local want="$1"; shift; local got; got=$(hy picked "$@"); if [[ "$got" == "$want" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL  e %s\n      want: %s\n      got:  %s\n' "$*" "$want" "$got"; fi; }
+expect_hy "hyprctl dispatch workspace 3"        go to workspace 3
+expect_hy "hyprctl dispatch movetoworkspace 2"  move this window to workspace 2
+expect_hy "hyprctl clients"                     what windows are open
+expect_hy "hyprctl binds"                       show my keybinds
+expect_hy "hyprctl reload"                      reload hyprland
+expect_hy "hyprlock"                            lock my screen
+expect_hy "hyprsunset -t 4000"                  turn on night light
+expect_hy "pkill hyprsunset"                    night light off
+expect_hy "hyprpicker -a"                       pick a color
+expect_hy "grim - | wl-copy"                    copy a screenshot
+expect_hy "hyprctl dispatch exit"               log out
+expect_hy "hyprctl monitors"                    "what's my resolution"
+check '[[ "$(hy picked take a screenshot of an area)" == "grim -g \"\$(slurp)\""* ]]' "screenshot of an area"
+check '[[ "$(picked lock my screen)" == "loginctl lock-session" ]]' "lock elsewhere still uses loginctl"
+check '[[ "$(hy run what windows are open)" == *"2   firefox"*"GitHub"* ]]' "windows are listed with their workspace"
+check '[[ "$(hy run show my keybinds)" == *"SUPER + SHIFT + 3"*"movetoworkspace 3"* ]]' "keybinds are readable"
+check '[[ "$(hy run "what'"'"'s my resolution")" == *"DP-1: 2560x1440, 144 Hz"* ]]' "monitors with their refresh rate"
+: > "$HYLOG"; hy run go to workspace 3 >/dev/null
+check 'grep -qx "hyprctl -q dispatch workspace 3" "$HYLOG"' "workspace switch runs hyprctl"
+: > "$HYLOG"; hy run take a screenshot of an area >/dev/null
+check 'grep -q "^grim -g 1,1 9x9 $SANDBOX/hypics/Screenshot-" "$HYLOG"' "area screenshot uses the selected area"
+check '[[ "$(run go to workspace 3)" == *"Hyprland and Sway"* ]]' "workspaces elsewhere say where they work"
+echo "hello" > "$SANDBOX/clip.txt"
+check '[[ "$(hy picked copy "$SANDBOX/clip.txt" to clipboard)" == "wl-copy < $SANDBOX/clip.txt" ]]' "copy a file to the clipboard"
+touch "$SANDBOX/wall.jpg"
+check '[[ "$(cd "$SANDBOX" && hy picked set my wallpaper to wall.jpg)" == *"$SANDBOX/wall.jpg"* ]]' "wallpaper path is made absolute"
+while IFS="|" read -r hl hq hw; do
+  : "$hw"
+  check '[[ "$(E_LANG=$hl hy picked "$hq")" == "$hw" ]]' "hyprland in $hl: $hq"
+done <<'HYPR'
+es|ve al espacio de trabajo 3|hyprctl dispatch workspace 3
+fr|quelles fenêtres sont ouvertes|hyprctl clients
+ru|включи ночной режим|hyprsunset -t 4000
+zh|显示快捷键|hyprctl binds
+hi|वर्कस्पेस 2 पर जाओ|hyprctl dispatch workspace 2
+bn|ওয়ার্কস্পেস 2-এ যাও|hyprctl dispatch workspace 2
+ko|워크스페이스 2로 가줘|hyprctl dispatch workspace 2
+ar|ما النوافذ المفتوحة|hyprctl clients
+pt|liga a luz noturna|hyprsunset -t 4000
+ur|نائٹ لائٹ چالو کرو|hyprsunset -t 4000
+HYPR
 
 # ── app names with a typo ────────────────────────────────────────────────────
 # an apt that knows every package except the misspelled ones

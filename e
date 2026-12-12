@@ -176,6 +176,7 @@ e ${VERSION}: say what you want, e finds the command.
   e what's my wifi password        e set a timer for 5 minutes
   e find duplicate files           e what's the weather
   e burn linux.iso to usb          e install obs studio
+  e go to workspace 3              e turn on night light
 
   e            open the menu
   e ultra      settings: what to ask about, simplify level and more
@@ -812,7 +813,10 @@ if [[ -z "$CMD" ]] && declare -f _cfg_path &>/dev/null; then
     if _cf=$(_cfg_path "$_cn"); then
       TARGET="$_cf"
       case "$_cact" in
-        edit)  CMD="_cfg_edit $(_q "$_cf")"; INTENT="config-edit" ;;
+        edit)  CMD="_cfg_edit $(_q "$_cf")"; INTENT="config-edit"
+               _ed="${VISUAL:-${EDITOR:-}}"
+               [[ -n "$_ed" ]] || for _ed in nano vim vi; do command -v "$_ed" &>/dev/null && break; done
+               X_SHOW="$_ed ${_cf/#$HOME/\~}" ;;
         set)   CMD="_cfg_set $(_q "$_cf") $(_q "$_ck") $(_q "$_cv")"; INTENT="config-set"; IS_DESTRUCTIVE=true ;;
         undo)  CMD="_cfg_restore_last $(_q "$_cf")"; INTENT="config-undo"; IS_DESTRUCTIVE=true ;;
         show)  CMD="cat $(_q "$_cf")"; INTENT="config-show" ;;
@@ -1001,7 +1005,7 @@ if [[ -z "$CMD" ]]; then
   elif [[ "$I" =~ ^(sleep|suspend)([[:space:]]+${_PC})?$ ]]; then
     CMD="systemctl suspend"; IS_DESTRUCTIVE=true; INTENT="power-sleep"
   elif [[ "$I" =~ ^lock([[:space:]]+(the[[:space:]]+|my[[:space:]]+)?(screen|computer|pc|laptop))?$ ]]; then
-    CMD="loginctl lock-session"; INTENT="lock"
+    CMD="_e_lock"; X_SHOW=$(_e_lock_show); INTENT="lock"
   fi
 fi
 

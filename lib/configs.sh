@@ -30,6 +30,13 @@ _cfg_path() {
     fish)                echo "$c/fish/config.fish" ;;
     sway)                echo "$c/sway/config" ;;
     hyprland|hypr)       echo "$c/hypr/hyprland.conf" ;;
+    hyprlock)            echo "$c/hypr/hyprlock.conf" ;;
+    hypridle)            echo "$c/hypr/hypridle.conf" ;;
+    hyprpaper)           echo "$c/hypr/hyprpaper.conf" ;;
+    wofi)                echo "$c/wofi/config" ;;
+    rofi)                echo "$c/rofi/config.rasi" ;;
+    mako)                echo "$c/mako/config" ;;
+    dunst)               echo "$c/dunst/dunstrc" ;;
     i3)                  echo "$c/i3/config" ;;
     kitty)               echo "$c/kitty/kitty.conf" ;;
     alacritty)           echo "$c/alacritty/alacritty.toml" ;;

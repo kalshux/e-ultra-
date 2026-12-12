@@ -143,6 +143,29 @@ On NixOS, `e install` uses `nix-env` with whichever channel you have (`nixos` or
 
 If you misspell a two-word app, `e` corrects it instead of installing two wrong packages: `e install beleana etcher` takes it to mean Balena Etcher.
 
+## Hyprland
+
+On Hyprland, `e` uses `hyprctl` and the Hypr tools:
+
+```
+e go to workspace 3               e move this window to workspace 2
+e what windows are open           e show my keybinds
+e take a screenshot of an area    e copy a screenshot
+e set my wallpaper to beach.jpg   e turn on night light
+e pick a color                    e reload hyprland
+e lock my screen                  e what's in my clipboard
+```
+
+```
+$ e show my keybinds
+   → hyprctl binds
+     Lists your keyboard shortcuts.
+  SUPER + Q                exec kitty
+  SUPER + SHIFT + 3        movetoworkspace 3
+```
+
+Locking uses `hyprlock`, night light uses `hyprsunset`, the color picker is `hyprpicker`, and area screenshots use `grim` and `slurp`. Wallpapers go through `swww` or `hyprpaper`, whichever you run. If a tool is missing, `e` names the package to install. Workspaces, windows and keybinds also work on Sway. `e edit hyprland config` opens `hyprland.conf`, and `hyprlock`, `hypridle`, `hyprpaper`, `waybar`, `wofi`, `rofi`, `mako` and `dunst` configs work the same way.
+
 ## Writing an ISO to a USB drive
 
 You don't need Etcher or Rufus to make a bootable USB drive:
