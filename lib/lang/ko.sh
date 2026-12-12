@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='화면 아무 데나 클릭하면 그 색이 hex 코드로 복사돼요.'
   ['Copies the text in %s, ready to paste.']='%s의 내용을 복사해요. 바로 붙여넣을 수 있어요.'
   ['Shows what you last copied.']='마지막으로 복사한 걸 보여줘요.'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='%s을(를) configuration.nix에 넣고 시스템을 다시 빌드해요. 계속 설치된 채로 남아요.'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='%s을(를) configuration.nix에서 빼고 시스템을 다시 빌드해요.'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘

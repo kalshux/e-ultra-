@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='点击屏幕任意位置，颜色以十六进制复制。'
   ['Copies the text in %s, ready to paste.']='复制 %s 里的文字，可以直接粘贴。'
   ['Shows what you last copied.']='显示你最后复制的内容。'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='把 %s 加进 configuration.nix 并重建系统，让它一直保留。'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='从 configuration.nix 里去掉 %s 并重建系统。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

@@ -495,8 +495,8 @@ printf 'a\n' > "$SANDBOX/same1"; printf 'a\n' > "$SANDBOX/same2"; printf 'b\n' >
 check 'PATH="$SANDBOX/nocmp" nx _cfg_same "$SANDBOX/same1" "$SANDBOX/same2" && ! PATH="$SANDBOX/nocmp" nx _cfg_same "$SANDBOX/same1" "$SANDBOX/diff1"' "config files compare without cmp"
 check 'nx _cfg_same "$SANDBOX/same1" "$SANDBOX/same2" && ! nx _cfg_same "$SANDBOX/same1" "$SANDBOX/diff1" && ! nx _cfg_same "$SANDBOX/same1" "$SANDBOX/missing"' "config files compare with cmp"
 touch "$SANDBOX/NIXOS"
-E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_install vlc" "install vlc"
-E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_remove vlc"  "remove vlc"
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "add vlc to /etc/nixos/configuration.nix, then nixos-rebuild switch" "install vlc"
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "remove vlc from /etc/nixos/configuration.nix, then nixos-rebuild switch" "remove vlc"
 E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc"                    "install vlc"
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "nixos-rebuild switch --upgrade" "update my system"
 check '[[ "$(run ultra show)" != *"NixOS"* ]]' "the NixOS setting is hidden off NixOS"
@@ -505,7 +505,7 @@ E_NIXOS_MARK="$SANDBOX/NIXOS" says "nix-env"                         ultra set n
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc" "install vlc"
 E_NIXOS_MARK="$SANDBOX/NIXOS" says "takes one of: config, profile"   ultra set nix_installs maybe
 E_NIXOS_MARK="$SANDBOX/NIXOS" run ultra set nix_installs config >/dev/null
-E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "_nixos_install vlc" "install vlc"
+E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "add vlc to /etc/nixos/configuration.nix, then nixos-rebuild switch" "install vlc"
 
 
 # Android apps through Waydroid

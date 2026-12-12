@@ -1520,9 +1520,11 @@ _explain() {
       if [[ "$CMD" == *" -9 "* ]]; then _t 'Force-closes every %s window. Unsaved work is lost.' "$KILL_NAME"
       else _t 'Closes every running %s, the same as clicking its X.' "$KILL_NAME"; fi ;;
     reinstall)        _t 'Uninstalls %s, then installs it fresh.' "$(_and "$PKG")" ;;
-    package-remove)   _t 'Uninstalls %s. Your own files are not touched.' "$(_and "$PKG")" ;;
+    package-remove)   if [[ "$CMD" == _nixos_remove\ * ]]; then _t 'Takes %s out of configuration.nix and rebuilds the system.' "$(_and "$PKG")"
+                      else _t 'Uninstalls %s. Your own files are not touched.' "$(_and "$PKG")"; fi ;;
     package-search)   _t 'Searches the software list for %s.' "$PKG" ;;
-    package-install)  if [[ -n "${PKG_SHOW:-}" ]]; then _t 'Downloads and installs %s.' "$(_and "$PKG_SHOW|")"
+    package-install)  if [[ "$CMD" == _nixos_install\ * ]]; then _t 'Adds %s to configuration.nix and rebuilds the system, so it stays installed.' "$(_and "$PKG")"
+                      elif [[ -n "${PKG_SHOW:-}" ]]; then _t 'Downloads and installs %s.' "$(_and "$PKG_SHOW|")"
                       else _t 'Downloads and installs %s.' "$(_and "$PKG")"; fi ;;
     package-install-src)
                       case "$SRC" in
@@ -1603,6 +1605,12 @@ _simplify
 # a tool is missing: answer from /proc and /sys instead
 _FB_SHOW=""
 declare -f _e_fallback &>/dev/null && _e_fallback
+# on NixOS, apps go in configuration.nix: show that instead of the function's name
+if [[ "$CMD" =~ ^_nixos_(install|remove)\ ([a-zA-Z0-9._+\ -]+)$ ]] && declare -f _nixos_file &>/dev/null; then
+  _nf=$(_nixos_file); _nf="${_nf/#$HOME/\~}"
+  if [[ "${BASH_REMATCH[1]}" == install ]]; then X_SHOW="add ${BASH_REMATCH[2]} to $_nf, then sudo nixos-rebuild switch"
+  else X_SHOW="remove ${BASH_REMATCH[2]} from $_nf, then sudo nixos-rebuild switch"; fi
+fi
 case "$INTENT" in
   about)   _show="uname, free, df and /etc/os-release" ;;
   battery) _show="cat /sys/class/power_supply/BAT*/capacity" ;;

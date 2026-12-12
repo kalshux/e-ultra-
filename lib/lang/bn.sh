@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='স্ক্রিনের যেকোনো জায়গায় ক্লিক করুন, রং hex কোড হিসেবে কপি হবে।'
   ['Copies the text in %s, ready to paste.']='%s-এর লেখা কপি করে, পেস্ট করার জন্য তৈরি।'
   ['Shows what you last copied.']='শেষবার যা কপি করেছেন তা দেখায়।'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='%s configuration.nix-এ যোগ করে সিস্টেম আবার বানায়, যাতে এটা ইনস্টল থাকে।'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='%s configuration.nix থেকে সরিয়ে সিস্টেম আবার বানায়।'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো

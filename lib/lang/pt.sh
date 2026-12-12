@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='Clique em qualquer lugar da tela e a cor é copiada como código hex.'
   ['Copies the text in %s, ready to paste.']='Copia o texto de %s, pronto para colar.'
   ['Shows what you last copied.']='Mostra o que você copiou por último.'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='Adiciona %s ao configuration.nix e recompila o sistema, para ficar instalado.'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='Tira %s do configuration.nix e recompila o sistema.'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

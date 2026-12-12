@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='انقر في أي مكان على الشاشة، فيُنسخ اللون كرمز hex.'
   ['Copies the text in %s, ready to paste.']='ينسخ نص %s، جاهزًا للصق.'
   ['Shows what you last copied.']='يعرض آخر ما نسخته.'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='يضيف %s إلى configuration.nix ويعيد بناء النظام، ليبقى مثبتًا.'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='يزيل %s من configuration.nix ويعيد بناء النظام.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

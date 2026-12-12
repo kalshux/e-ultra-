@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='اسکرین پر کہیں بھی کلک کریں، رنگ hex کوڈ کے طور پر کاپی ہوگا۔'
   ['Copies the text in %s, ready to paste.']='%s کا ٹیکسٹ کاپی کرتا ہے، پیسٹ کے لیے تیار۔'
   ['Shows what you last copied.']='آپ نے آخری بار جو کاپی کیا، وہ دکھاتا ہے۔'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='%s کو configuration.nix میں شامل کرتا ہے اور سسٹم دوبارہ بناتا ہے، تاکہ یہ انسٹال رہے۔'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='%s کو configuration.nix سے ہٹاتا ہے اور سسٹم دوبارہ بناتا ہے۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

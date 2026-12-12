@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='Щёлкните в любом месте экрана, и цвет скопируется как hex-код.'
   ['Copies the text in %s, ready to paste.']='Копирует текст из %s, можно вставлять.'
   ['Shows what you last copied.']='Показывает, что вы скопировали последним.'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='Добавляет %s в configuration.nix и пересобирает систему, чтобы он остался установленным.'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='Убирает %s из configuration.nix и пересобирает систему.'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

@@ -455,6 +455,8 @@ TR=(
   ['Click anywhere on the screen, and the color is copied as a hex code.']='स्क्रीन पर कहीं भी क्लिक करें, रंग hex कोड के रूप में कॉपी होगा।'
   ['Copies the text in %s, ready to paste.']='%s का टेक्स्ट कॉपी करता है, पेस्ट के लिए तैयार।'
   ['Shows what you last copied.']='आपने आखिरी बार जो कॉपी किया, वह दिखाता है।'
+  ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='%s को configuration.nix में जोड़ता है और सिस्टम दोबारा बनाता है, ताकि यह इंस्टॉल रहे।'
+  ['Takes %s out of configuration.nix and rebuilds the system.']='%s को configuration.nix से हटाता है और सिस्टम दोबारा बनाता है।'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो
