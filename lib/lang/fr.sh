@@ -511,6 +511,15 @@ TR=(
   ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e n'\''enregistre jamais votre mot de passe. À la place, ceci ajoute une règle sudo pour que ces commandes se lancent sans :'
   ['sudo asks for your password one last time:']='sudo demande votre mot de passe une dernière fois :'
   ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo n'\''a pas accepté la règle, donc rien n'\''a changé.'
+  ['GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.']='GNOME enregistre l'\''écran lui-même : appuyez sur Ctrl+Shift+Alt+R pour démarrer et arrêter.'
+  ['On KDE, Spectacle records the screen: open it and pick Record.']='Sous KDE, Spectacle enregistre l'\''écran : ouvrez-le et choisissez Enregistrer.'
+  ['Recording for %s. Press Ctrl+C to stop early.']='Enregistrement pendant %s. Appuyez sur Ctrl+C pour arrêter plus tôt.'
+  ['Recording the screen needs ffmpeg. Get it with: e install ffmpeg']='Enregistrer l'\''écran demande ffmpeg. Installez-le avec : e install ffmpeg'
+  ['Recording the screen needs wf-recorder. Get it with: e install wf-recorder']='Enregistrer l'\''écran demande wf-recorder. Installez-le avec : e install wf-recorder'
+  ['Recording. Press Ctrl+C to stop.']='Enregistrement. Appuyez sur Ctrl+C pour arrêter.'
+  ['Records the screen for %s and saves it in %s.']='Enregistre l'\''écran pendant %s et le sauvegarde dans %s.'
+  ['Records the screen until you press Ctrl+C, and saves it in %s.']='Enregistre l'\''écran jusqu'\''à Ctrl+C, et le sauvegarde dans %s.'
+  ['The recording didn'\''t start.']='L'\''enregistrement n'\''a pas démarré.'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc
@@ -1056,4 +1065,13 @@ E_DICT=(
   ['toujours au premier plan']='pin'
   ['centre']='center'
   ['centrer']='center'
+  ['enregistre l'\''écran pendant']='record the screen for'
+  ['enregistrer l'\''écran pendant']='record the screen for'
+  ['enregistre mon écran pendant']='record the screen for'
+  ['filme l'\''écran pendant']='record the screen for'
+  ['enregistre l'\''écran']='record the screen'
+  ['enregistrer l'\''écran']='record the screen'
+  ['enregistre mon écran']='record the screen'
+  ['filme l'\''écran']='record the screen'
+  ['enregistrement de l'\''écran']='record the screen'
 )

@@ -511,6 +511,15 @@ TR=(
   ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e کبھی آپ کا پاس ورڈ محفوظ نہیں کرتا۔ اس کے بجائے یہ ایک sudo اصول جوڑتا ہے تاکہ یہ بغیر پاس ورڈ چلیں:'
   ['sudo asks for your password one last time:']='sudo آخری بار آپ کا پاس ورڈ پوچھے گا:'
   ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo نے اصول نہیں مانا، اس لیے کچھ نہیں بدلا۔'
+  ['GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.']='GNOME خود اسکرین ریکارڈ کرتا ہے: شروع اور بند کرنے کے لیے Ctrl+Shift+Alt+R دبائیں۔'
+  ['On KDE, Spectacle records the screen: open it and pick Record.']='KDE پر Spectacle اسکرین ریکارڈ کرتا ہے: اسے کھولیں اور Record چنیں۔'
+  ['Recording for %s. Press Ctrl+C to stop early.']='%s کے لیے ریکارڈ ہو رہا ہے۔ پہلے روکنے کے لیے Ctrl+C دبائیں۔'
+  ['Recording the screen needs ffmpeg. Get it with: e install ffmpeg']='اسکرین ریکارڈ کرنے کے لیے ffmpeg چاہیے۔ انسٹال کریں: e install ffmpeg'
+  ['Recording the screen needs wf-recorder. Get it with: e install wf-recorder']='اسکرین ریکارڈ کرنے کے لیے wf-recorder چاہیے۔ انسٹال کریں: e install wf-recorder'
+  ['Recording. Press Ctrl+C to stop.']='ریکارڈ ہو رہا ہے۔ روکنے کے لیے Ctrl+C دبائیں۔'
+  ['Records the screen for %s and saves it in %s.']='%s تک اسکرین ریکارڈ کرتا ہے اور %s میں محفوظ کرتا ہے۔'
+  ['Records the screen until you press Ctrl+C, and saves it in %s.']='Ctrl+C دبانے تک اسکرین ریکارڈ کرتا ہے اور %s میں محفوظ کرتا ہے۔'
+  ['The recording didn'\''t start.']='ریکارڈنگ شروع نہیں ہوئی۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے
@@ -873,4 +882,7 @@ E_DICT=(
   ['بڑا کرو']='!maximize'
   ['ونڈو']='window'
   ['یہ ونڈو']='window'
+  ['اسکرین ریکارڈ کرو']='!record the screen'
+  ['اسکرین ریکارڈ کریں']='!record the screen'
+  ['کے لیے']='-'
 )

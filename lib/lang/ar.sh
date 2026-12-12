@@ -511,6 +511,15 @@ TR=(
   ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='لا يحفظ e كلمة مرورك أبدًا. بدلًا من ذلك يضيف قاعدة sudo لتعمل هذه دونها:'
   ['sudo asks for your password one last time:']='سيطلب sudo كلمة مرورك للمرة الأخيرة:'
   ['sudo didn'\''t accept the rule, so nothing was changed.']='لم يقبل sudo القاعدة، فلم يتغير شيء.'
+  ['GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.']='يسجّل GNOME الشاشة بنفسه: اضغط Ctrl+Shift+Alt+R للبدء والإيقاف.'
+  ['On KDE, Spectacle records the screen: open it and pick Record.']='على KDE يسجّل Spectacle الشاشة: افتحه واختر التسجيل.'
+  ['Recording for %s. Press Ctrl+C to stop early.']='جارٍ التسجيل لمدة %s. اضغط Ctrl+C للإيقاف مبكرًا.'
+  ['Recording the screen needs ffmpeg. Get it with: e install ffmpeg']='تسجيل الشاشة يحتاج ffmpeg. ثبّته بـ: e install ffmpeg'
+  ['Recording the screen needs wf-recorder. Get it with: e install wf-recorder']='تسجيل الشاشة يحتاج wf-recorder. ثبّته بـ: e install wf-recorder'
+  ['Recording. Press Ctrl+C to stop.']='جارٍ التسجيل. اضغط Ctrl+C للإيقاف.'
+  ['Records the screen for %s and saves it in %s.']='يسجّل الشاشة لمدة %s ويحفظه في %s.'
+  ['Records the screen until you press Ctrl+C, and saves it in %s.']='يسجّل الشاشة حتى تضغط Ctrl+C، ويحفظه في %s.'
+  ['The recording didn'\''t start.']='لم يبدأ التسجيل.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة
@@ -918,4 +927,9 @@ E_DICT=(
   ['النافذة']='window'
   ['هذه النافذة']='window'
   ['اجعل']='make'
+  ['سجل الشاشة لمدة']='record the screen for'
+  ['سجّل الشاشة لمدة']='record the screen for'
+  ['سجل الشاشة']='record the screen'
+  ['سجّل الشاشة']='record the screen'
+  ['تسجيل الشاشة']='record the screen'
 )

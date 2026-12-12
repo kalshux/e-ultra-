@@ -511,6 +511,15 @@ TR=(
   ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e 从不保存你的密码。它会添加一条 sudo 规则，让这些命令无需密码运行：'
   ['sudo asks for your password one last time:']='sudo 最后一次询问你的密码：'
   ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo 不接受这条规则，所以什么都没改。'
+  ['GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.']='GNOME 自带录屏：按 Ctrl+Shift+Alt+R 开始和停止。'
+  ['On KDE, Spectacle records the screen: open it and pick Record.']='在 KDE 上用 Spectacle 录屏：打开它并选择录制。'
+  ['Recording for %s. Press Ctrl+C to stop early.']='录制 %s。按 Ctrl+C 可提前停止。'
+  ['Recording the screen needs ffmpeg. Get it with: e install ffmpeg']='录屏需要 ffmpeg。安装：e install ffmpeg'
+  ['Recording the screen needs wf-recorder. Get it with: e install wf-recorder']='录屏需要 wf-recorder。安装：e install wf-recorder'
+  ['Recording. Press Ctrl+C to stop.']='正在录制。按 Ctrl+C 停止。'
+  ['Records the screen for %s and saves it in %s.']='录屏 %s，保存到 %s。'
+  ['Records the screen until you press Ctrl+C, and saves it in %s.']='录屏直到你按 Ctrl+C，保存到 %s。'
+  ['The recording didn'\''t start.']='录制没有开始。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc
@@ -931,4 +940,8 @@ E_DICT=(
   ['浮动']='float'
   ['置顶']='pin'
   ['居中']='center'
+  ['录屏']='!record the screen'
+  ['录制屏幕']='!record the screen'
+  ['屏幕录制']='!record the screen'
+  ['录一下屏幕']='!record the screen'
 )

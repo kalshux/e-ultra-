@@ -942,6 +942,55 @@ _e_missing_tool() {
 _X() { X_WHY="$1"; X_A1="${2:-}"; X_A2="${3:-}"; }
 
 # _ev_secs N UNIT → seconds
+# ── screen recording ─────────────────────────────────────────────────────────
+# which recorder this desktop can use: wf (wlroots Wayland), x11, gdi (Windows)
+_e_rec_tool() {
+  if declare -f _e_on_windows &>/dev/null && _e_on_windows; then command -v ffmpeg &>/dev/null && echo gdi && return 0; return 1; fi
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then command -v wf-recorder &>/dev/null && echo wf && return 0; return 1; fi
+  [[ -n "${DISPLAY:-}" ]] && command -v ffmpeg &>/dev/null && echo x11 && return 0
+  return 1
+}
+# shellcheck disable=SC2088  # shown to people, not expanded
+_e_rec_show() {
+  local secs="$1" f='~/Videos/Recording-….mp4'
+  case "$(_e_rec_tool)" in
+    wf)  if [[ -n "$secs" ]]; then echo "timeout -s INT $secs wf-recorder -f $f"; else echo "wf-recorder -f $f  (Ctrl+C stops it)"; fi ;;
+    x11) echo "ffmpeg -f x11grab -i ${DISPLAY:-:0}${secs:+ -t $secs} $f" ;;
+    gdi) echo "ffmpeg -f gdigrab -i desktop${secs:+ -t $secs} $f" ;;
+    *)   echo "wf-recorder or ffmpeg" ;;
+  esac
+}
+_e_record() {
+  local secs="${1:-}" tool f
+  if ! tool=$(_e_rec_tool); then
+    if declare -f _e_on_windows &>/dev/null && _e_on_windows; then _t 'Recording the screen needs ffmpeg. Get it with: e install ffmpeg'
+    elif [[ -n "${WAYLAND_DISPLAY:-}" ]] && _e_gnome; then _t 'GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.'
+    elif [[ -n "${WAYLAND_DISPLAY:-}" ]] && _e_kde; then _t 'On KDE, Spectacle records the screen: open it and pick Record.'
+    elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then _t 'Recording the screen needs wf-recorder. Get it with: e install wf-recorder'
+    else _t 'Recording the screen needs ffmpeg. Get it with: e install ffmpeg'; fi
+    echo; return 1
+  fi
+  mkdir -p "$HOME/Videos"; f="$HOME/Videos/Recording-$(date +%Y-%m-%d-%H%M%S).mp4"
+  if [[ -n "$secs" ]]; then _t 'Recording for %s. Press Ctrl+C to stop early.' "$(_e_dur "$secs")"; else _t 'Recording. Press Ctrl+C to stop.'; fi; echo
+  # Ctrl+C stops the recorder, which finishes the file; e carries on to say where it is
+  trap ':' INT
+  case "$tool" in
+    wf)  if [[ -n "$secs" ]]; then timeout -s INT "$secs" wf-recorder -f "$f" >/dev/null 2>&1; else wf-recorder -f "$f" >/dev/null 2>&1; fi ;;
+    x11) ffmpeg -loglevel error -nostdin -f x11grab -i "${DISPLAY:-:0}" ${secs:+-t "$secs"} -pix_fmt yuv420p "$f" ;;
+    gdi) MSYS_NO_PATHCONV=1 ffmpeg -loglevel error -nostdin -f gdigrab -i desktop ${secs:+-t "$secs"} -pix_fmt yuv420p "$(declare -f _winpath &>/dev/null && _winpath "$f" || echo "$f")" ;;
+  esac
+  trap - INT
+  if [[ -s "$f" ]]; then _t 'Saved to %s' "$f"; echo; else _t "The recording didn't start."; echo; return 1; fi
+}
+# 90 -> "1 min 30 s", 60 -> "1 min"
+_e_dur() {
+  local s="$1" out=""
+  (( s >= 3600 )) && { out="$(( s / 3600 )) h"; s=$(( s % 3600 )); }
+  (( s >= 60 )) && { out+="${out:+ }$(( s / 60 )) min"; s=$(( s % 60 )); }
+  (( s > 0 )) && out+="${out:+ }$s s"
+  echo "${out:-0 s}"
+}
+
 _ev_secs() {
   case "$2" in
     s|sec|secs|second|seconds) echo "$1" ;;
@@ -1047,6 +1096,13 @@ _everyday() {
   elif [[ "$i" =~ ^(reload|refresh|restart)${S}(hyprland|hypr|sway|my${S}(hyprland${S}|sway${S})?config|the${S}config)$ ]]; then
     INTENT="x"; _X 'Reloads your desktop config, so your changes take effect.'
     if [[ "$i" == *sway* ]] || { _e_sway && ! _e_hypr; }; then CMD="swaymsg reload"; else CMD="hyprctl reload"; fi
+  elif [[ "$i" =~ ^((start${S}(a${S})?)?screen${O}record(ing)?|record${S}(my${S}|the${S})?(screen|desktop)|start${S}recording${S}(my${S}|the${S})?screen)(${S}(for${S})?([0-9]+)${O}(s|sec|secs|seconds?|m|min|mins|minutes?|h|hr|hrs|hours?))?$ ]]; then
+    local n="${BASH_REMATCH[10]:-}" u="${BASH_REMATCH[11]:-}" secs=""
+    [[ -n "$n" ]] && secs=$(_ev_secs "$n" "$u")
+    [[ -n "$secs" ]] && (( secs > 14400 )) && secs=14400
+    CMD="_e_record $secs"; X_SHOW=$(_e_rec_show "$secs"); INTENT="x"
+    if [[ -n "$secs" ]]; then _X 'Records the screen for %s and saves it in %s.' "$(_e_dur "$secs")" "$(_human_path "$HOME/Videos")"
+    else _X 'Records the screen until you press Ctrl+C, and saves it in %s.' "$(_human_path "$HOME/Videos")"; fi
   elif [[ "$i" =~ ^(take${S}(a${S})?|grab${S}(a${S})?)?screen${O}shot${S}(of${S})?(an${S}|a${S}|the${S})?(area|region|selection|part(${S}of${S}(the${S})?screen)?)$|^(screenshot|capture)${S}(an${S}|a${S})?(area|region|selection)$ ]]; then
     CMD="_e_shot area"; X_SHOW=$(_e_shot_show area); INTENT="x"
     _X 'You drag over part of the screen, and it saves a screenshot of that part in %s.' "$(_human_path "${XDG_PICTURES_DIR:-$HOME/Pictures}")"

@@ -511,6 +511,15 @@ TR=(
   ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e никогда не сохраняет пароль. Вместо этого добавляется правило sudo, чтобы это запускалось без него:'
   ['sudo asks for your password one last time:']='sudo спросит пароль в последний раз:'
   ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo не принял правило, поэтому ничего не изменилось.'
+  ['GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.']='GNOME сам записывает экран: нажмите Ctrl+Shift+Alt+R, чтобы начать и остановить.'
+  ['On KDE, Spectacle records the screen: open it and pick Record.']='В KDE экран записывает Spectacle: откройте его и выберите запись.'
+  ['Recording for %s. Press Ctrl+C to stop early.']='Запись %s. Нажмите Ctrl+C, чтобы остановить раньше.'
+  ['Recording the screen needs ffmpeg. Get it with: e install ffmpeg']='Для записи экрана нужен ffmpeg. Установить: e install ffmpeg'
+  ['Recording the screen needs wf-recorder. Get it with: e install wf-recorder']='Для записи экрана нужен wf-recorder. Установить: e install wf-recorder'
+  ['Recording. Press Ctrl+C to stop.']='Идёт запись. Нажмите Ctrl+C, чтобы остановить.'
+  ['Records the screen for %s and saves it in %s.']='Записывает экран %s и сохраняет в %s.'
+  ['Records the screen until you press Ctrl+C, and saves it in %s.']='Записывает экран, пока не нажмёте Ctrl+C, и сохраняет в %s.'
+  ['The recording didn'\''t start.']='Запись не началась.'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc
@@ -1064,4 +1073,11 @@ E_DICT=(
   ['поверх всех']='pin'
   ['по центру']='center'
   ['отцентруй']='center'
+  ['запиши экран на']='record the screen for'
+  ['записать экран на']='record the screen for'
+  ['запиши экран в течение']='record the screen for'
+  ['запиши экран']='record the screen'
+  ['записать экран']='record the screen'
+  ['запись экрана']='record the screen'
+  ['запиши видео с экрана']='record the screen'
 )

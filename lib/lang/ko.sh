@@ -511,6 +511,15 @@ TR=(
   ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e는 비밀번호를 절대 저장하지 않아요. 대신 sudo 규칙을 추가해서 이것들이 비밀번호 없이 실행되게 해요:'
   ['sudo asks for your password one last time:']='sudo가 마지막으로 비밀번호를 물어요:'
   ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo가 규칙을 받아들이지 않아서 아무것도 바뀌지 않았어요.'
+  ['GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.']='GNOME은 자체 화면 녹화가 있어요. Ctrl+Shift+Alt+R로 시작하고 멈춰요.'
+  ['On KDE, Spectacle records the screen: open it and pick Record.']='KDE에서는 Spectacle로 녹화해요. 열고 녹화를 고르세요.'
+  ['Recording for %s. Press Ctrl+C to stop early.']='%s 동안 녹화해요. 일찍 멈추려면 Ctrl+C를 누르세요.'
+  ['Recording the screen needs ffmpeg. Get it with: e install ffmpeg']='화면 녹화에는 ffmpeg가 필요해요. 설치: e install ffmpeg'
+  ['Recording the screen needs wf-recorder. Get it with: e install wf-recorder']='화면 녹화에는 wf-recorder가 필요해요. 설치: e install wf-recorder'
+  ['Recording. Press Ctrl+C to stop.']='녹화 중이에요. 멈추려면 Ctrl+C를 누르세요.'
+  ['Records the screen for %s and saves it in %s.']='%s 동안 화면을 녹화해서 %s에 저장해요.'
+  ['Records the screen until you press Ctrl+C, and saves it in %s.']='Ctrl+C를 누를 때까지 화면을 녹화해서 %s에 저장해요.'
+  ['The recording didn'\''t start.']='녹화가 시작되지 않았어요.'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘
@@ -2092,5 +2101,11 @@ E_DICT=(
   ['최대화']='maximize'
   ['창']='window'
   ['이 창']='window'
+  ['화면 녹화해줘']='!record the screen'
+  ['화면 녹화 해줘']='!record the screen'
+  ['화면 녹화']='!record the screen'
+  ['화면을 녹화해줘']='!record the screen'
+  ['화면 녹화해']='!record the screen'
+  ['동안']='-'
 )
 E_PARTICLES='에서 으로 이라는 라는 보다 까지 부터 에게 -을 -를 -이 -가 -은 -는 에 로 -의 -도 -만'

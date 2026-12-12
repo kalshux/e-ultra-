@@ -1098,6 +1098,31 @@ check '[[ "$(PATH="$BARE" bash -c "source $ROOT/lib/everyday.sh; _e_pkg_for free
 check '[[ "$(PATH="$BARE" bash -c "source $ROOT/lib/everyday.sh; _e_missing_tool \"free -h | grep Mem\"")" == free ]]' "finds the missing program in a command"
 check '[[ -z "$(bash -c "source $ROOT/lib/everyday.sh; _e_missing_tool \"cat /etc/hostname\"")" ]]' "nothing missing, no hint"
 
+# ── screen recording ─────────────────────────────────────────────────────────
+printf '#!/bin/sh\nexit 0\n' > "$HYB/wf-recorder"; chmod +x "$HYB/wf-recorder"
+expect_hy "timeout -s INT 60 wf-recorder -f ~/Videos/Recording-….mp4"   screen record for 1m
+expect_hy "timeout -s INT 30 wf-recorder -f ~/Videos/Recording-….mp4"   record my screen for 30 seconds
+expect_hy "wf-recorder -f ~/Videos/Recording-….mp4  (Ctrl+C stops it)"  record my screen
+check '[[ "$(hy said screen record for 2 minutes)" == *"Records the screen for 2 min and saves it in ~/Videos."* ]]' "recording is explained"
+printf '#!/bin/sh\nexit 0\n' > "$WMB/ffmpeg"; chmod +x "$WMB/ffmpeg"
+check '[[ "$(x11 screen record for 1m)" == "ffmpeg -f x11grab -i :0 -t 60 ~/Videos/Recording-….mp4" ]]' "x11: records with ffmpeg"
+check '[[ "$(wn picked screen record for 1m)" == "ffmpeg -f gdigrab -i desktop -t 60 ~/Videos/Recording-….mp4" ]]' "windows: records with ffmpeg"
+check '[[ "$(env -u WAYLAND_DISPLAY -u DISPLAY PATH="$BARE" bash "$E" screen record for 1m </dev/null 2>&1)" != *"not sure what you mean"* ]]' "no recorder: says what to install"
+
+while IFS='|' read -r rl rq; do
+  check '[[ "$(E_LANG=$rl hy picked "$rq")" == "timeout -s INT 60 wf-recorder -f ~/Videos/Recording-….mp4" ]]' "screen recording in $rl: $rq"
+done <<'REC'
+es|graba la pantalla por 1 minuto
+pt|grava a tela por 1 minuto
+fr|enregistre l'écran pendant 1 minute
+ru|запиши экран на 1 минуту
+zh|录屏 1 分钟
+hi|1 मिनट के लिए स्क्रीन रिकॉर्ड करो
+ur|1 منٹ کے لیے اسکرین ریکارڈ کرو
+ar|سجل الشاشة لمدة 1 دقيقة
+bn|1 মিনিট স্ক্রিন রেকর্ড করো
+ko|1분 동안 화면 녹화해줘
+REC
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

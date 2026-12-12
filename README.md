@@ -160,6 +160,7 @@ On Hyprland, `e` uses `hyprctl` and the Hypr tools:
 e go to workspace 3               e move this window to workspace 2
 e what windows are open           e show my keybinds
 e take a screenshot of an area    e copy a screenshot
+e screen record for 1m            e record my screen
 e set my wallpaper to beach.jpg   e turn on night light
 e pick a color                    e reload hyprland
 e lock my screen                  e what's in my clipboard

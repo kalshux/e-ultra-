@@ -511,6 +511,15 @@ TR=(
   ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='O e nunca salva sua senha. Em vez disso, isto adiciona uma regra do sudo para que estes rodem sem ela:'
   ['sudo asks for your password one last time:']='O sudo pede sua senha uma última vez:'
   ['sudo didn'\''t accept the rule, so nothing was changed.']='O sudo não aceitou a regra, então nada foi alterado.'
+  ['GNOME records the screen itself: press Ctrl+Shift+Alt+R to start and stop.']='O GNOME grava a tela sozinho: aperte Ctrl+Shift+Alt+R para começar e parar.'
+  ['On KDE, Spectacle records the screen: open it and pick Record.']='No KDE, o Spectacle grava a tela: abra e escolha Gravar.'
+  ['Recording for %s. Press Ctrl+C to stop early.']='Gravando por %s. Aperte Ctrl+C para parar antes.'
+  ['Recording the screen needs ffmpeg. Get it with: e install ffmpeg']='Gravar a tela precisa do ffmpeg. Instale com: e install ffmpeg'
+  ['Recording the screen needs wf-recorder. Get it with: e install wf-recorder']='Gravar a tela precisa do wf-recorder. Instale com: e install wf-recorder'
+  ['Recording. Press Ctrl+C to stop.']='Gravando. Aperte Ctrl+C para parar.'
+  ['Records the screen for %s and saves it in %s.']='Grava a tela por %s e salva em %s.'
+  ['Records the screen until you press Ctrl+C, and saves it in %s.']='Grava a tela até você apertar Ctrl+C, e salva em %s.'
+  ['The recording didn'\''t start.']='A gravação não começou.'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc
@@ -1088,4 +1097,14 @@ E_DICT=(
   ['sempre por cima']='pin'
   ['centraliza']='center'
   ['centralizar']='center'
+  ['grava a tela por']='record the screen for'
+  ['gravar a tela por']='record the screen for'
+  ['grave a tela por']='record the screen for'
+  ['grava minha tela por']='record the screen for'
+  ['grava a tela durante']='record the screen for'
+  ['grava a tela']='record the screen'
+  ['gravar a tela']='record the screen'
+  ['grave a tela']='record the screen'
+  ['grava minha tela']='record the screen'
+  ['gravação de tela']='record the screen'
 )
