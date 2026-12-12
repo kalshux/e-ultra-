@@ -496,6 +496,7 @@ TR=(
   ['e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.']='e सिर्फ़ Linux पर ISO को USB ड्राइव पर लिखता है। Windows पर यह Rufus करता है: यह Rufus इंस्टॉल करता है।'
   ['Lists the apps that have updates. Install them with: e update everything']='जिन ऐप्स के अपडेट हैं उन्हें दिखाता है। इंस्टॉल करें: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='%s खोलता है। Windows इसे सिर्फ़ वहीं बदलने देता है।'
+  ['Installs all updates, then turns the computer off.']='सारे अपडेट इंस्टॉल करता है, फिर कंप्यूटर बंद कर देता है।'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

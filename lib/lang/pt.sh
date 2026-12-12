@@ -496,6 +496,7 @@ TR=(
   ['e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.']='O e só grava ISOs em pendrives no Linux. No Windows, o Rufus faz isso: isto instala o Rufus.'
   ['Lists the apps that have updates. Install them with: e update everything']='Lista os apps que têm atualizações. Instale com: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='Abre %s. O Windows só deixa mudar isso lá.'
+  ['Installs all updates, then turns the computer off.']='Instala todas as atualizações e depois desliga o computador.'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

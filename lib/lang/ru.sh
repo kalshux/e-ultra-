@@ -496,6 +496,7 @@ TR=(
   ['e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.']='e записывает ISO на флешки только в Linux. В Windows это делает Rufus: эта команда его устанавливает.'
   ['Lists the apps that have updates. Install them with: e update everything']='Показывает приложения, для которых есть обновления. Установить: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='Открывает %s. Windows позволяет переключить это только там.'
+  ['Installs all updates, then turns the computer off.']='Устанавливает все обновления, затем выключает компьютер.'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

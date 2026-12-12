@@ -147,6 +147,10 @@ expect "apt-get install -y vlc gimp"   "install vlc and gimp"
 expect "apt-get update && "            update everything
 expect "apt-get update && "            "update my system"
 expect "&& reboot"                     "update and restart"
+expect "&& poweroff"                   "update and shut down"
+expect "&& poweroff"                   "update my computer then turn off"
+expect_says "then turns the computer off" "update and shut down"
+says "Run it?"                          update and shut down
 expect "apt-cache search vlc"          "search package vlc"
 expect "apt-get remove -y vlc && "     reinstall vlc
 expect_says "doesn't look like"        "install vs;code"
@@ -972,6 +976,8 @@ expect_win "winget install --id OBSProject.OBSStudio -e --accept-package-agreeme
 expect_win "winget install some\\ tool --accept-package-agreements --accept-source-agreements"  install some tool
 expect_win "winget uninstall --id Discord.Discord -e"          uninstall discord
 expect_win "winget upgrade --all --accept-package-agreements --accept-source-agreements"  update everything
+expect_win "winget upgrade --all --accept-package-agreements --accept-source-agreements && shutdown /s /t 0"  update everything and shut down
+check '[[ "$(echo n | wn bash "$E" search for an app called zoom 2>&1)" != *"Run it?"* ]]' "windows: searching doesn't ask"
 expect_win "winget search zoom"                                 search for an app called zoom
 expect_win "winget list --id VideoLAN.VLC -e"                    is vlc installed
 expect_win "taskkill /IM chrome.exe"                            close chrome
@@ -1005,7 +1011,7 @@ check '[[ "$(E_OPEN_CMD= wn picked open google.com)" == "start https://google.co
 check '[[ "$(picked open google.com)" == "xdg-open https://google.com >/dev/null 2>&1 &" ]]' "open a site without https://"
 # "${S}?" ("+?") works with glibc but is an error in Git Bash's regex library
 check '! grep -qF "{S}?" "$ROOT"/e "$ROOT"/lib/*.sh && ! grep -qF "{S}*" "$ROOT"/e "$ROOT"/lib/*.sh' "no lazy repeats in patterns (Windows can't read them)"
-for q in "install obs studio" "uninstall discord" "update everything" "close chrome" "restart explorer" "empty the trash" "burn linux.iso to usb"; do
+for q in "install obs studio" "uninstall discord" "update everything" "update everything and restart" "update and shut down" "close chrome" "restart explorer" "empty the trash" "burn linux.iso to usb"; do
   check '[[ "$(echo n | wn bash "$E" $q 2>&1)" == *"Cancelled. Nothing was changed."* ]]' "windows: asks before: $q"
 done
 expect_win "shutdown /s /t 1800"                               shut down computer in 30 minutes

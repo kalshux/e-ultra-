@@ -496,6 +496,7 @@ TR=(
   ['e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.']='e는 Linux에서만 ISO를 USB에 써요. Windows에서는 Rufus가 해 줘요. 이건 Rufus를 설치해요.'
   ['Lists the apps that have updates. Install them with: e update everything']='업데이트가 있는 앱을 보여줘요. 설치하려면: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='%s을(를) 열어요. Windows에서는 거기서만 바꿀 수 있어요.'
+  ['Installs all updates, then turns the computer off.']='업데이트를 모두 설치한 뒤 컴퓨터를 꺼요.'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘

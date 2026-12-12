@@ -496,6 +496,7 @@ TR=(
   ['e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.']='e 只在 Linux 上把 ISO 写入 U 盘。在 Windows 上用 Rufus：这会安装 Rufus。'
   ['Lists the apps that have updates. Install them with: e update everything']='列出有更新的应用。安装更新：e update everything'
   ['Opens %s. Windows only lets you switch it there.']='打开 %s。Windows 只允许在那里切换。'
+  ['Installs all updates, then turns the computer off.']='安装所有更新，然后关机。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

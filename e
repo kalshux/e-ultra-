@@ -577,7 +577,7 @@ X_SHOW=""; X_DIR="."
 _E_WIN=false; declare -f _e_on_windows &>/dev/null && _e_on_windows && _E_WIN=true
 [[ -z "$CMD" ]] && $_E_WIN && { _windows_match || true; }
 # installs, removals, closing apps and power: ask first, like on Linux
-$_E_WIN && case "$INTENT" in power-cancel) ;; package-install|package-remove|x-install|kill|restart-app|x-delete|power-*|x-power) IS_DESTRUCTIVE=true ;; esac
+$_E_WIN && case "$INTENT" in power-cancel) ;; package-install|package-remove|package-update-*|x-install|kill|restart-app|x-delete|power-*|x-power) IS_DESTRUCTIVE=true ;; esac
 
 # ── ALIASES / SHORT FORMS ─────────────────────────────────────────────────────
 if [[ -z "$CMD" ]]; then
@@ -1166,9 +1166,10 @@ if [[ -z "$CMD" ]]; then
       if declare -f _pkg_install_cmd &>/dev/null; then _pkg_install_cmd "$PKG"; else CMD=$(_pkg install "$PKG"); fi
     fi
     IS_DESTRUCTIVE=true
-  elif [[ "$I" =~ ^(update|upgrade|install[[:space:]]updates|get[[:space:]]updates|check[[:space:]]for[[:space:]]updates)([[:space:]]+(my|the))?([[:space:]]+(system|computer|pc|packages|everything|all|apps|software|linux))?([[:space:]]+(and|then)[[:space:]]+(restart|reboot))?$ ]]; then
+  elif [[ "$I" =~ ^(update|upgrade|install[[:space:]]updates|get[[:space:]]updates|check[[:space:]]for[[:space:]]updates)([[:space:]]+(my|the))?([[:space:]]+(system|computer|pc|packages|everything|all|apps|software|linux))?([[:space:]]+(and|then)[[:space:]]+(restart|reboot|shut[[:space:]]*down|turn[[:space:]]+off|power[[:space:]]+off))?$ ]]; then
     CMD=$(_pkg update); IS_DESTRUCTIVE=true; INTENT="package-update"
     [[ "$I" =~ (restart|reboot)$ ]] && { CMD="${CMD} && sudo reboot"; INTENT="package-update-reboot"; }
+    [[ "$I" =~ (down|off)$ ]] && { CMD="${CMD} && sudo poweroff"; INTENT="package-update-off"; }
   fi
   if [[ "$PKG" == BAD:* ]]; then
     echo -e "  ${CR}e:${C0} $(_t "\"%s\" doesn't look like a package name." "${PKG#BAD:}")"
@@ -1549,6 +1550,7 @@ _explain() {
                       esac ;;
     package-update)   _t 'Downloads and installs all available updates.' ;;
     package-update-reboot) _t 'Installs all updates, then restarts the computer.' ;;
+    package-update-off) _t 'Installs all updates, then turns the computer off.' ;;
     clean-cache)      _t 'Deletes downloaded installer files. Installed apps are not affected.' ;;
     empty-trash)      _t 'Empties the trash for good.' ;;
     open-url)         _t 'Opens the link in your browser.' ;;

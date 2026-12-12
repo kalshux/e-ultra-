@@ -183,10 +183,14 @@ _windows_match() {
       ids+="${ids:+ && }$w"; names+="${names:+ }${n// /-}"
     done < <(_win_names "$m")
     CMD="$ids"; PKG="$names"; INTENT="package-remove"; return 0
-  elif [[ "$i" =~ ^(update|upgrade)${S}(everything|all|all${S}(my${S})?apps|my${S}apps|apps|programs|my${S}(computer|pc)|the${S}(computer|pc))$|^update$|^upgrade$ ]]; then
+  elif [[ "$i" =~ ^(update|upgrade)(${S}(everything|all|all${S}(my${S})?apps|my${S}apps|apps|programs|my${S}(computer|pc)|the${S}(computer|pc)))?(${S}(and|then)${S}(restart|reboot|shut[[:space:]]*down|turn${S}off|power${S}off))?$ ]]; then
     _win_need_winget >/dev/null || { CMD="_win_need_winget"; INTENT="x"; return 0; }
     CMD="winget upgrade --all --accept-package-agreements --accept-source-agreements"; INTENT="x-install"
-    _X 'Updates every app winget knows about. Windows itself updates in Settings: e open windows update'; return 0
+    _X 'Updates every app winget knows about. Windows itself updates in Settings: e open windows update'
+    w=""; [[ "$i" =~ (restart|reboot)$ ]] && { w="/r"; INTENT="package-update-reboot"; }
+    [[ "$i" =~ (down|off)$ ]] && { w="/s"; INTENT="package-update-off"; }
+    [[ -n "$w" ]] && { X_SHOW="$CMD && shutdown $w /t 0"; CMD="$CMD && _w shutdown $w /t 0"; }
+    return 0
   elif [[ "$i" =~ ^(update|check${S}for${S}updates${S}(for${S})?)windows$|^(open${S})?windows${S}update$|^install${S}(windows${S})?updates$ ]]; then
     CMD="_win_start ms-settings:windowsupdate"; X_SHOW="start ms-settings:windowsupdate"; INTENT="x"; _X 'Opens %s.' "Windows Update"; return 0
   elif [[ "$i" =~ ^(check${S}for|are${S}there|any)${S}(app${S})?updates$|^(list|show)${S}(available${S})?updates$ ]]; then

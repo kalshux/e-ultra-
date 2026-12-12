@@ -496,6 +496,7 @@ TR=(
   ['e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.']='يكتب e ملفات ISO على أقراص USB في Linux فقط. على Windows يفعل ذلك Rufus: هذا يثبّت Rufus.'
   ['Lists the apps that have updates. Install them with: e update everything']='يعرض التطبيقات التي لها تحديثات. ثبّتها بـ: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='يفتح %s. لا يسمح Windows بتغييره إلا من هناك.'
+  ['Installs all updates, then turns the computer off.']='يثبّت كل التحديثات، ثم يطفئ الكمبيوتر.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة
