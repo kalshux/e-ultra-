@@ -4,7 +4,7 @@
 # Usage: e <anything you'd say out loud>
 set -euo pipefail
 
-VERSION="1.6"
+VERSION="1.7"
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 E_HOOK="${E_HOOK:-}"
 SELF="$0"
@@ -152,6 +152,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/everyday.sh" ]] && source "${_E_LIB_DIR}/everyday.sh" || true
 # shellcheck source=lib/plugins.sh
 [[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
+# shellcheck source=lib/windows.sh
+[[ -f "${_E_LIB_DIR}/windows.sh" ]] && source "${_E_LIB_DIR}/windows.sh" || true
 settings_load
 _ui="${E_LANG:-${E_SET[lang]:-auto}}"
 [[ "$_ui" == auto ]] && _ui=$(_lang_from_env 2>/dev/null || echo en)
@@ -570,6 +572,10 @@ CMD=""
 INTENT=""
 IS_DESTRUCTIVE=false
 declare -f _plugins_run &>/dev/null && _plugins_run
+# on Windows (Git Bash), answer with winget, PowerShell and the rest first
+X_SHOW=""; X_DIR="."
+_E_WIN=false; declare -f _e_on_windows &>/dev/null && _e_on_windows && _E_WIN=true
+[[ -z "$CMD" ]] && $_E_WIN && { _windows_match || true; }
 
 # ── ALIASES / SHORT FORMS ─────────────────────────────────────────────────────
 if [[ -z "$CMD" ]]; then
@@ -616,7 +622,6 @@ if [[ -z "$CMD" ]]; then
 fi
 
 # ── EVERYDAY REQUESTS (lib/everyday.sh) ──────────────────────────────────────
-X_SHOW=""; X_DIR="."
 if [[ -z "$CMD" ]] && declare -f _everyday &>/dev/null; then _everyday || true; fi
 
 # ── FIND / SEARCH ─────────────────────────────────────────────────────────────
@@ -1181,6 +1186,8 @@ if [[ -z "$CMD" ]]; then
   fi
   if [[ -n "$_app_query" ]]; then
     _target=$(_path "$_app_query")
+    # "open google.com": a site, unless there's a file by that name
+    [[ ! -e "$_target" && "${_app_query,,}" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|org|net|io|dev|edu|gov|co|uk|de|fr|es|br|in|ru|cn|kr|app|ai|tv|me|gg|info)(/[^[:space:]]*)?$ ]] && _app_query="https://$_app_query"
     if [[ "$_app_query" =~ ^(https?://|www\.) ]]; then
       CMD="${E_OPEN_CMD:-xdg-open} $(_q "$_app_query") >/dev/null 2>&1 &"; INTENT="open-url"; TARGET="$_app_query"
     elif [[ -e "$_target" ]]; then
@@ -1517,7 +1524,7 @@ _explain() {
     service-sound)    _t "Restarts the sound system. Fixes most 'no sound' problems." ;;
     restart-app)      _t 'Closes %s and opens it again.' "$SVC_NAME" ;;
     kill)
-      if [[ "$CMD" == *" -9 "* ]]; then _t 'Force-closes every %s window. Unsaved work is lost.' "$KILL_NAME"
+      if [[ "$CMD" == *" -9 "* || "$CMD" == *" /F "* ]]; then _t 'Force-closes every %s window. Unsaved work is lost.' "$KILL_NAME"
       else _t 'Closes every running %s, the same as clicking its X.' "$KILL_NAME"; fi ;;
     reinstall)        _t 'Uninstalls %s, then installs it fresh.' "$(_and "$PKG")" ;;
     package-remove)   if [[ "$CMD" == _nixos_remove\ * ]]; then _t 'Takes %s out of configuration.nix and rebuilds the system.' "$(_and "$PKG")"
@@ -1605,6 +1612,8 @@ _simplify
 # a tool is missing: answer from /proc and /sys instead
 _FB_SHOW=""
 declare -f _e_fallback &>/dev/null && _e_fallback
+# a Linux-only command on Windows: say so instead of failing
+if $_E_WIN; then _c0="$CMD"; _windows_guard; [[ "$CMD" != "$_c0" ]] && { _why=$(_explain); [[ "${E_SET[explain]}" == yes ]] || _why=""; }; fi
 # installs from the AUR, Flathub or a distro box: show the commands they run
 _e_show_src() {
   local out="" part rest="$1" h
@@ -1636,7 +1645,7 @@ case "$INTENT" in
   battery) _show="cat /sys/class/power_supply/BAT*/capacity" ;;
   online)  _show="ping 1.1.1.1, then a DNS lookup" ;;
   empty-trash) _show="gio trash --empty, ~/.local/share/Trash" ;;
-  check-installed) _show="command -v ${PKG}" ;;
+  check-installed) _show="${X_SHOW:-command -v ${PKG}}" ;;
   *)       _show="${_FB_SHOW:-${X_SHOW:-${_SIMPLE_LABEL:-$CMD}}}" ;;
 esac
 if [[ "${E_SET[simplify]}" == 2 && "$INTENT" != launch-cmd ]]; then

@@ -195,7 +195,11 @@ _svc() {
 }
 
 _open_detect() {
-  if   command -v xdg-open         &>/dev/null; then E_OPEN_CMD="xdg-open"
+  # Windows (Git Bash) has start, and WSL opens things with Windows itself
+  if [[ "${E_OS:-}" == windows ]] || { [[ -z "${E_OS:-}" ]] && [[ "$(uname -s 2>/dev/null)" == MINGW* || "$(uname -s 2>/dev/null)" == MSYS* ]]; }; then E_OPEN_CMD="start"
+  elif grep -qsi microsoft /proc/sys/kernel/osrelease && command -v wslview &>/dev/null; then E_OPEN_CMD="wslview"
+  elif grep -qsi microsoft /proc/sys/kernel/osrelease && command -v explorer.exe &>/dev/null; then E_OPEN_CMD="explorer.exe"
+  elif command -v xdg-open         &>/dev/null; then E_OPEN_CMD="xdg-open"
   elif command -v gio               &>/dev/null; then E_OPEN_CMD="gio open"
   elif command -v mimeo             &>/dev/null; then E_OPEN_CMD="mimeo"
   elif command -v open              &>/dev/null; then E_OPEN_CMD="open"  # macOS

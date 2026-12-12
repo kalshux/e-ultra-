@@ -1,23 +1,23 @@
 # e ultra
 
-`e` lets you use the Linux terminal in plain English. Type what you want, and `e` shows the command it will run with a one-line explanation. It asks first before anything that installs, deletes, closes programs or restarts.
+`e` lets you use the terminal in plain English, on Linux and on Windows (in Git Bash). Type what you want, and `e` shows the command it will run with a one-line explanation. It asks first before anything that installs, deletes, closes programs or restarts.
 
 It's meant for people who are new to the terminal, and for anyone who forgets the flags for `find`.
 
 ## Install
 
-Packages for the latest release (1.6):
+Packages for the latest release (1.7):
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v1.6/e-ultra_1.6-1_all.deb
-sudo apt install ./e-ultra_1.6-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra_1.7-1_all.deb
+sudo apt install ./e-ultra_1.7-1_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.6/e-ultra-1.6-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra-1.7-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.6/e-ultra-1.6-1-any.pkg.tar.zst
+sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra-1.7-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
@@ -56,6 +56,14 @@ e check for e ultra updates
 ```
 
 `e` updates the same way it was installed: `git pull` for a clone, the release package for apt, dnf and pacman installs, and the release download for `install.sh` installs.
+
+On Windows, install [Git for Windows](https://git-scm.com/download/win), open Git Bash, and run:
+
+```sh
+git clone https://github.com/kalshux/e-ultra-.git
+cd e-ultra-
+./install.sh
+```
 
 ## Usage
 
@@ -175,7 +183,31 @@ e focus firefox                   e move firefox to workspace 2
 e center this window              e close the firefox window
 ```
 
-On Hyprland and Sway these use `hyprctl` and `swaymsg`. On other desktops running X11 (GNOME or KDE on X11, XFCE, Cinnamon, MATE) they use `wmctrl`, which can do fullscreen, maximize, pin, focus, close and workspaces. GNOME and KDE on Wayland don't let programs move other windows, so there `e` says so and you use their keyboard shortcuts.
+On Hyprland and Sway these use `hyprctl` and `swaymsg`. On other desktops running X11 (GNOME or KDE on X11, XFCE, Cinnamon, MATE) they use `wmctrl`, which can do fullscreen, maximize, pin, focus, close and workspaces. GNOME and KDE on Wayland don't let programs move other windows, so there `e` says so and you use their keyboard shortcuts. On Windows, `e` can maximize, focus, close and fullscreen (F11) a window.
+
+## Windows
+
+In Git Bash, `e` answers with what Windows has: `winget` for apps, PowerShell, `netsh`, `taskkill`, `shutdown` and the Settings app.
+
+```
+e install firefox and vlc         e update everything
+e uninstall discord               e is obs installed
+e how much ram do i have          e what's eating my cpu
+e disk space                      e what's my ip
+e am i online                     e what's my wifi password
+e close chrome                    e force close spotify
+e lock                            e shutdown in 30 minutes
+e mute                            e set volume to 40
+e set brightness to 70            e take a screenshot
+e turn on dark mode               e set my wallpaper to beach.jpg
+e open bluetooth settings         e open downloads
+e empty the trash                 e flush dns
+e maximize chrome                 e set a timer for 10 minutes
+```
+
+Finding, moving, copying, zipping and renaming files and `git` work the same as on Linux, because Git Bash has the same tools. Things that only exist on Linux, like services, workspaces or `e burn`, say so instead of failing (`e burn` offers to install Rufus). Installing apps needs winget, which comes with Windows 10 and 11 as "App Installer".
+
+In WSL, `e` is on Linux, and it opens files with Windows and uses the Windows clipboard.
 
 ## Writing an ISO to a USB drive
 
@@ -372,7 +404,7 @@ This removes the `e` command and its files. It asks before deleting the cache in
 
 ## Compatibility
 
-`e` needs bash 4.4 or newer. It detects the package manager (apt, pacman, dnf, zypper, xbps, apk, nix or Termux `pkg`) and the init system (systemd, OpenRC, runit or SysV). The test suite passes on Ubuntu 24.04, Debian 12, Arch, Fedora 41, openSUSE Tumbleweed and Kali Rolling. Alpine and Void should work but haven't been tested.
+`e` needs bash 4.4 or newer (Git Bash on Windows has it). It detects the package manager (apt, pacman, dnf, zypper, xbps, apk, nix or Termux `pkg`) and the init system (systemd, OpenRC, runit or SysV). The test suite passes on Ubuntu 24.04, Debian 12, Arch, Fedora 41, openSUSE Tumbleweed and Kali Rolling. Alpine and Void should work but haven't been tested.
 
 When you run it as root, it leaves out `sudo`. If `sudo` is missing and `doas` is installed, it uses `doas`. Menus use `dialog` or `whiptail` when available, and plain text otherwise.
 
@@ -384,7 +416,7 @@ To add your own phrases, point `E_HOOK` at a script (see `hooks.example.sh`). `E
 tests/run.sh
 ```
 
-Most tests use `e -n`, so they never run anything. The rest work on copies in a temporary folder, with stand-ins for `sudo`, package managers, `nixos-rebuild`, Waydroid and distrobox.
+Most tests use `e -n`, so they never run anything. The rest work on copies in a temporary folder, with stand-ins for `sudo`, package managers, `nixos-rebuild`, Waydroid, distrobox and the Windows tools. `tests/windows.sh` runs the real Windows commands, on Windows, in CI.
 
 ## Support
 

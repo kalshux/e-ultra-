@@ -1,5 +1,5 @@
 Name:           e-ultra
-Version:        1.6
+Version:        1.7
 Release:        1%{?dist}
 Summary:        Say what you want in plain words and get the right Linux command
 License:        MIT
@@ -41,6 +41,11 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %{_datadir}/e-ultra/
 
 %changelog
+* Sat Dec 12 2026 kalshux <kalshux@users.noreply.github.com> - 1.7-1
+- Windows (Git Bash): apps with winget, system info, power, sound, screen, windows and settings
+- Window commands: fullscreen, maximize, float, pin, focus, close and move windows
+- Dark mode on GNOME and KDE
+
 * Sat Dec 12 2026 kalshux <kalshux@users.noreply.github.com> - 1.6-1
 - Hyprland: workspaces, windows, keybinds, area screenshots, wallpaper, night light, color picker
 - New: e burn file.iso to usb writes an ISO to a USB drive, with a menu to pick the drive

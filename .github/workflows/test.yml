@@ -9,10 +9,26 @@ jobs:
       - uses: actions/checkout@v4
       - name: shellcheck
         run: |
-          shellcheck -S warning -s bash e lib/*.sh tests/run.sh hooks.example.sh
+          shellcheck -S warning -s bash e lib/*.sh tests/run.sh tests/windows.sh hooks.example.sh
           shellcheck -S warning -s sh install.sh uninstall.sh
       - name: tests
         run: tests/run.sh
+      - name: install and uninstall
+        run: |
+          ./install.sh --user
+          ~/.local/bin/e --version
+          ./uninstall.sh --user </dev/null
+          test ! -e ~/.local/bin/e
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: e on Windows (Git Bash)
+        run: tests/windows.sh
       - name: install and uninstall
         run: |
           ./install.sh --user

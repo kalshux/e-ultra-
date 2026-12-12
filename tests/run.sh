@@ -948,6 +948,72 @@ pt|coloca firefox em tela cheia|hyprctl dispatch focuswindow 'class:^(firefox)$'
 ar|اجعل firefox بملء الشاشة|hyprctl dispatch focuswindow 'class:^(firefox)$' && hyprctl dispatch fullscreen 0
 WIN
 
+# ── Microsoft Windows (Git Bash): stand-ins for the Windows tools ────────────
+WINB="$SANDBOX/winbin"; WINLOG="$SANDBOX/win.log"; mkdir -p "$WINB"; export WINLOG
+for t in powershell.exe winget netsh taskkill shutdown rundll32.exe cmd.exe ipconfig explorer.exe clip tasklist netstat; do
+  printf '#!/bin/sh\necho "%s $*" >> "$WINLOG"\n' "$t" > "$WINB/$t"
+done
+printf '#!/bin/sh\necho "C:\\\\Users\\\\me\\\\Downloads"\n' > "$WINB/cygpath"; chmod +x "$WINB"/*
+cat > "$WINB/tasklist" <<'TL'
+#!/bin/sh
+echo "tasklist $*" >> "$WINLOG"
+printf '"firefox.exe","1234","Console","1","300 K"\r\n'
+TL
+chmod +x "$WINB/tasklist"
+wn() { E_OS=windows PATH="$WINB:$PATH" "$@"; }
+expect_win() { local want="$1"; shift; local got; got=$(wn picked "$@"); if [[ "$got" == "$want" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL  (windows) e %s\n      want: %s\n      got:  %s\n' "$*" "$want" "$got"; fi; }
+expect_win "winget install --id Mozilla.Firefox -e --accept-package-agreements --accept-source-agreements && winget install --id VideoLAN.VLC -e --accept-package-agreements --accept-source-agreements"  install firefox and vlc
+expect_win "winget install --id OBSProject.OBSStudio -e --accept-package-agreements --accept-source-agreements"  install obs studio
+expect_win "winget install some\\ tool --accept-package-agreements --accept-source-agreements"  install some tool
+expect_win "winget uninstall --id Discord.Discord -e"          uninstall discord
+expect_win "winget upgrade --all --accept-package-agreements --accept-source-agreements"  update everything
+expect_win "winget search zoom"                                 search for an app called zoom
+expect_win "winget list --id Mozilla.Firefox -e"                is firefox installed
+expect_win "taskkill /IM chrome.exe"                            close chrome
+expect_win "taskkill /F /IM spotify.exe"                        force kill spotify
+expect_win "rundll32.exe user32.dll,LockWorkStation"           lock the screen
+expect_win "shutdown /s /t 600"                                 shutdown in 10 minutes
+expect_win "shutdown /r /t 0"                                   restart
+expect_win "shutdown /a"                                        cancel shutdown
+expect_win "ipconfig"                                           what is my ip
+expect_win "ipconfig /flushdns"                                 flush dns
+expect_win "netsh wlan show networks"                           show wifi networks
+expect_win "start ms-settings:bluetooth"                        open bluetooth settings
+expect_win "start ms-settings:windowsupdate"                    install updates
+expect_win "start taskmgr.exe"                                  open task manager
+expect_win 'explorer.exe C:\Users\me\Downloads'                 open downloads
+expect_win "start ms-screenclip:"                               take a screenshot of an area
+expect_win "powershell Clear-RecycleBin -Force"                 empty the trash
+expect_win "powershell Get-CimInstance Win32_OperatingSystem"   "how much ram do i have"
+expect_win "powershell Get-Process | Sort-Object CPU -Descending"  "what's using my cpu"
+expect_win "winget install --id Rufus.Rufus -e --accept-package-agreements --accept-source-agreements"  burn linux.iso to usb
+expect_win "powershell SetForegroundWindow(firefox), then F11"    make firefox fullscreen
+expect_win "powershell ShowWindow(firefox, SW_MAXIMIZE)"          maximize firefox
+expect_win "powershell SetForegroundWindow(firefox)"              switch to firefox
+expect_win "powershell PostMessage(firefox, WM_CLOSE)"            close the firefox window
+check '[[ "$(wn run make spotify fullscreen)" == *"No open window matches spotify"* ]]' "windows: an app with no window says so"
+check '[[ "$(wn said go to workspace 2)" == *"doesn'"'"'t do this on Windows yet"* ]]' "windows: workspaces say so"
+expect_win "start ms-settings:bluetooth"                        turn on bluetooth
+expect_win "winget upgrade"                                     check for updates
+expect_win "powershell Get-CimInstance Win32_Battery"           show battery
+check '[[ "$(E_OPEN_CMD= wn picked open google.com)" == "start https://google.com >/dev/null 2>&1 &" ]]' "windows: links open with start"
+check '[[ "$(picked open google.com)" == "xdg-open https://google.com >/dev/null 2>&1 &" ]]' "open a site without https://"
+check '[[ "$(wn said show temperature)" == *"doesn'"'"'t do this on Windows yet"* ]]' "windows: a Linux-only request says so"
+check '[[ "$(wn said turn on dark mode)" == *"Switches to dark mode."* ]]' "windows: dark mode"
+check '[[ "$(wn said close chrome)" == *"the same as clicking its X"* && "$(wn said force kill chrome)" == *"Unsaved work is lost"* ]]' "windows: close and force-close are explained"
+: > "$WINLOG"; wn bash "$E" lock </dev/null >/dev/null 2>&1
+check 'grep -qxF "rundll32.exe user32.dll,LockWorkStation" "$WINLOG"' "windows: lock runs rundll32"
+: > "$WINLOG"; wn bash "$E" flush dns </dev/null >/dev/null 2>&1
+check 'grep -qxF "ipconfig /flushdns" "$WINLOG"' "windows: /flags reach the program unchanged"
+check '[[ "$(picked install firefox)" != winget* ]]' "Linux doesn't use winget"
+check '[[ "$(E_LANG=es wn picked instala firefox)" == "winget install --id Mozilla.Firefox -e"* ]]' "windows: install in Spanish"
+check '[[ "$(E_LANG=fr wn picked "ferme chrome")" == "taskkill /IM chrome.exe" ]]' "windows: close in French"
+printf '#!/bin/sh\ncat > "%s/wslclip"\n' "$SANDBOX" > "$WINB/clip.exe"; chmod +x "$WINB/clip.exe"; echo "from wsl" > "$SANDBOX/wsl.txt"
+(cd "$SANDBOX" && E_OS=wsl PATH="$WINB:$PATH" env -u WAYLAND_DISPLAY -u DISPLAY bash "$E" copy wsl.txt to clipboard </dev/null >/dev/null 2>&1)
+check '[[ "$(cat "$SANDBOX/wslclip" 2>/dev/null)" == "from wsl" ]]' "wsl: copy to the clipboard with clip.exe"
+check '[[ "$(XDG_CURRENT_DESKTOP=GNOME picked turn on dark mode)" == "gsettings set org.gnome.desktop.interface color-scheme prefer-dark" || -z "$(command -v gsettings)" ]]' "linux: dark mode on GNOME"
+check '[[ "$(said turn on dark mode)" != *"Essai"* ]]' "dark mode isn't read as French"
+
 # ── app names with a typo ────────────────────────────────────────────────────
 # an apt that knows every package except the misspelled ones
 TYB="$SANDBOX/typobin"; mkdir -p "$TYB"

@@ -7,7 +7,7 @@
 set -e
 umask 022
 
-E_VERSION="1.6"
+E_VERSION="1.7"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [ "${1:-}" = "--user" ]; then
@@ -64,6 +64,8 @@ if [ "$PREFIX" = "${HOME}/.local" ]; then
     *":${HOME}/.local/bin:"*) ;;
     *)
       added=""
+      # Git Bash on Windows starts with no ~/.bashrc
+      case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) [ -f "${HOME}/.bashrc" ] || : > "${HOME}/.bashrc" ;; esac
       for rc in "${HOME}/.bashrc" "${HOME}/.zshrc"; do
         [ -f "$rc" ] || continue
         grep -q "# added by e ultra" "$rc" 2>/dev/null && continue

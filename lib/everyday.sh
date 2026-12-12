@@ -468,7 +468,8 @@ _e_timer() {
   local s="$1" msg="${2:-}"
   [[ -n "$msg" ]] || msg=$(_t "Time's up!")
   ( sleep "$s"
-    if command -v notify-send &>/dev/null; then notify-send -u critical "e ultra" "$msg"
+    if declare -f _win_popup &>/dev/null && _e_on_windows; then _win_popup "$msg"
+    elif command -v notify-send &>/dev/null; then notify-send -u critical "e ultra" "$msg"
     elif _e_hypr; then hyprctl notify 1 10000 0 "$msg"
     else printf '\a\n  %s\n' "$msg" > /dev/tty 2>/dev/null; fi ) >/dev/null 2>&1 &
   disown 2>/dev/null || true
@@ -551,7 +552,8 @@ _e_binds() {
 # ── window commands: Hyprland, Sway, or wmctrl on X11 ────────────────────────
 # which backend moves windows here
 _e_wm() {
-  if _e_hypr; then echo hypr
+  if declare -f _e_on_windows &>/dev/null && _e_on_windows; then echo win
+  elif _e_hypr; then echo hypr
   elif _e_sway; then echo sway
   elif [[ -n "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]] && command -v wmctrl &>/dev/null; then echo x11
   else return 1; fi
@@ -572,6 +574,7 @@ _e_win_find() {
     hypr) while IFS= read -r c; do c="${c#*class: }"; [[ "${c,,}" == *"$want"* ]] && { echo "$c"; return 0; }; done < <(hyprctl clients | grep -E '^\s*class: ') ;;
     # Sway: "app_id=foot" for Wayland apps, "class=Firefox" for X11 ones
     sway) while IFS= read -r c; do [[ "${c#*=}" != null && "${c,,}" == *"$want"* ]] && { echo "$c"; return 0; }; done < <(swaymsg -t get_tree | grep -oE '"(app_id|class)": *"[^"]+"' | sed -E 's/"(app_id|class)": *"([^"]*)"/\1=\2/') ;;
+    win)  c=$(_win_exe "$1"); _w tasklist /FO CSV /NH 2>/dev/null | grep -qiF "\"$c\"" && { echo "${c%.[eE][xX][eE]}"; return 0; } ;;
     x11)  while read -r _ _ c _; do [[ "${c,,}" == *"$want"* ]] && { echo "${c#*.}"; return 0; }; done < <(wmctrl -lx) ;;
   esac
   return 1
@@ -607,6 +610,8 @@ _e_win_cmd() {
         left|right|up|down) echo "swaymsg 'move $act'" ;;
         ws:*)   echo "swaymsg '${sel}move container to workspace number ${act#ws:}'" ;;
       esac ;;
+    win)
+      case "$act" in fullscreen|maximize|focus|close) echo "_win_window $act${app:+ $(_q "$app")}" ;; *) return 1 ;; esac ;;
     x11)
       local r=":ACTIVE:" x=""; [[ -n "$app" ]] && { r="$app"; x=" -x"; }
       case "$act" in
@@ -645,15 +650,16 @@ _ev_win() {
     # "focus downloads" or "close the door window" may mean something else: let other rules try
     [[ "$act" == focus || "$act" == close ]] && return 1
     CMD="echo $(_q "$(_t 'No open window matches %s.' "$app")")"; INTENT="x"; _X 'Changes a window.'
-    case "$(_e_wm)" in hypr) X_SHOW="hyprctl clients" ;; sway) X_SHOW="swaymsg -t get_tree" ;; *) X_SHOW="wmctrl -lx" ;; esac
+    case "$(_e_wm)" in hypr) X_SHOW="hyprctl clients" ;; sway) X_SHOW="swaymsg -t get_tree" ;; win) X_SHOW="tasklist" ;; *) X_SHOW="wmctrl -lx" ;; esac
     return 0
   fi
   [[ "$act" == focus || "$act" == close ]] && [[ -z "$cls" ]] && return 1
   c=$(_e_win_cmd "$act" "$cls") || c=""
   if [[ -z "$c" ]]; then
-    CMD="echo $(_q "$(_t 'Floating, centering and moving windows one spot over only work on Hyprland and Sway.')")"; INTENT="x"; _X 'Changes a window.'; X_SHOW="wmctrl"; return 0
+    CMD="echo $(_q "$(_t 'Floating, centering and moving windows one spot over only work on Hyprland and Sway.')")"; INTENT="x"; _X 'Changes a window.'; X_SHOW="hyprctl or swaymsg"; return 0
   fi
   CMD="$c"; INTENT="x"
+  [[ "$c" == _win_window* ]] && X_SHOW=$(_win_window_show "$act" "$cls")
   local who; who="${cls#*=}"; [[ -n "$who" ]] || who=$(_t 'this window')
   case "$act" in
     fullscreen) _X 'Makes %s fullscreen, or back to normal if it already is.' "$who" ;;
@@ -720,6 +726,19 @@ _e_wallpaper() {
   _t 'Wallpaper set. To keep it after a restart, add it to your config too.'; echo
 }
 
+# dark or light mode: KDE color scheme, else the GNOME/GTK setting most apps follow
+_e_dark_show() {
+  local d=dark s=prefer-dark k=BreezeDark; [[ "$1" == off ]] && { d=light; s=default; k=BreezeLight; }
+  if _e_kde && command -v plasma-apply-colorscheme &>/dev/null; then echo "plasma-apply-colorscheme $k"
+  elif command -v gsettings &>/dev/null; then echo "gsettings set org.gnome.desktop.interface color-scheme $s"
+  else echo "-"; fi
+}
+_e_dark() {
+  local s=prefer-dark k=BreezeDark; [[ "$1" == off ]] && { s=default; k=BreezeLight; }
+  if _e_kde && command -v plasma-apply-colorscheme &>/dev/null; then plasma-apply-colorscheme "$k"
+  elif command -v gsettings &>/dev/null; then gsettings set org.gnome.desktop.interface color-scheme "$s"
+  else _t "This desktop has no dark mode switch e knows. Set it in your desktop's settings."; echo; return 1; fi
+}
 _e_night_show() {
   if [[ "$1" == off ]]; then
     if command -v hyprsunset &>/dev/null; then echo "pkill hyprsunset"; elif command -v wlsunset &>/dev/null; then echo "pkill wlsunset"
@@ -757,8 +776,10 @@ _e_pick_color() {
   else _t 'Picking a color needs hyprpicker. Get it with: e install hyprpicker'; echo; return 1; fi
 }
 
+_e_in_wsl() { [[ "${E_OS:-}" == wsl ]] || { [[ -z "${E_OS:-}" ]] && grep -qsi microsoft /proc/sys/kernel/osrelease; }; }
 _e_clip_show() {
   if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-copy &>/dev/null; then echo "wl-$1"
+  elif _e_in_wsl && command -v clip.exe &>/dev/null; then [[ "$1" == copy ]] && echo "clip.exe" || echo "powershell.exe Get-Clipboard"
   elif command -v xclip &>/dev/null; then [[ "$1" == copy ]] && echo "xclip -selection clipboard" || echo "xclip -selection clipboard -o"
   else echo "wl-$1"; fi
 }
@@ -768,6 +789,8 @@ _e_clip() {
     if [[ "$1" == copy ]]; then wl-copy < "$2"; else wl-paste -n 2>/dev/null; echo; fi
   elif [[ -n "${DISPLAY:-}" ]] && command -v xclip &>/dev/null; then
     if [[ "$1" == copy ]]; then xclip -selection clipboard < "$2"; else xclip -selection clipboard -o; echo; fi
+  elif _e_in_wsl && command -v clip.exe &>/dev/null; then
+    if [[ "$1" == copy ]]; then clip.exe < "$2"; else powershell.exe -NoProfile -Command Get-Clipboard | tr -d '\r'; fi
   else
     _t 'Using the clipboard needs wl-clipboard (Wayland) or xclip (X11). Get it with: e install wl-clipboard'; echo; return 1
   fi
@@ -1038,6 +1061,10 @@ _everyday() {
     if [[ "$i" =~ (^|${S})(off|disable|stop)($|${S}) ]]; then CMD="_e_night off"; X_SHOW=$(_e_night_show off); _X 'Turns night light off.'
     else CMD="_e_night on"; X_SHOW=$(_e_night_show on); _X 'Makes the screen warmer, easier on the eyes at night.'; fi
     INTENT="x"
+  elif [[ "$i" =~ ^(turn${S}(on|off)|enable|disable|switch${S}to|use|go)${S}(the${S})?(dark|light)${S}(mode|theme)$|^(dark|light)${S}(mode|theme)(${S}(on|off))?$ ]]; then
+    local d=on; [[ "$i" =~ light ]] && d=off; [[ "$i" =~ (^|${S})(off|disable)($|${S}) ]] && { [[ "$d" == on ]] && d=off || d=on; }
+    CMD="_e_dark $d"; X_SHOW=$(_e_dark_show "$d"); INTENT="x"
+    if [[ "$d" == on ]]; then _X 'Switches to dark mode.'; else _X 'Switches to light mode.'; fi
   elif [[ "$i" =~ ^(pick|grab|get)${S}(a${S})?colou?r(${S}from${S}(the${S})?screen)?$|^colou?r${S}picker$ ]]; then
     CMD="_e_pick_color"; X_SHOW="hyprpicker -a"; INTENT="x"; _X 'Click anywhere on the screen, and the color is copied as a hex code.'
   elif [[ "$INPUT" =~ ^copy${S}(the${S}(text|contents)${S}(of|in)${S})?(.+)${S}to${S}(the${S}|my${S})?clipboard$ ]]; then
@@ -1172,7 +1199,7 @@ _everyday() {
     elif [[ "$i" =~ ^remind${S}me${S}in${S}([0-9]+)${O}([a-z]+)(${S}to${S}(.+))?$ ]]; then n="${BASH_REMATCH[1]}"; u="${BASH_REMATCH[2]}"; msg="${BASH_REMATCH[4]}"
     elif [[ "$i" =~ ^remind${S}me${S}to${S}(.+)${S}in${S}([0-9]+)${O}([a-z]+)$ ]]; then msg="${BASH_REMATCH[1]}"; n="${BASH_REMATCH[2]}"; u="${BASH_REMATCH[3]}"; fi
     m="$n $u"
-    CMD="_e_timer $(_ev_secs "$n" "$u") $(_q "$msg")"; X_SHOW="sleep $(_ev_secs "$n" "$u"), then notify-send"; INTENT="x"
+    CMD="_e_timer $(_ev_secs "$n" "$u") $(_q "$msg")"; X_SHOW="sleep $(_ev_secs "$n" "$u"), then $(declare -f _e_on_windows &>/dev/null && _e_on_windows && echo "a Windows message box" || echo notify-send)"; INTENT="x"
     _X 'Pops up a reminder in %s. You can keep using the terminal.' "$m"
   else
     return 1
