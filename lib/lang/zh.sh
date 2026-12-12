@@ -463,6 +463,21 @@ TR=(
   ['Wallpaper set.']='壁纸已设置。'
   ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE 自带夜间模式：系统设置，然后显示，然后夜间颜色。'
   ['Lists the apps that have windows open.']='列出有打开窗口的应用。'
+  ['Your desktop (%s on Wayland) doesn'\''t let programs move other windows. Use its keyboard shortcuts, or Hyprland or Sway.']='你的桌面（Wayland 上的 %s）不允许程序移动别的窗口。请用它的快捷键，或者用 Hyprland 或 Sway。'
+  ['Moving windows needs wmctrl. Get it with: e install wmctrl']='移动窗口需要 wmctrl。安装：e install wmctrl'
+  ['Changes a window.']='调整一个窗口。'
+  ['this window']='这个窗口'
+  ['Makes %s fullscreen, or back to normal if it already is.']='把 %s 全屏，如果已经全屏就恢复。'
+  ['Maximizes %s, or puts it back if it already is.']='最大化 %s，如果已经最大化就恢复。'
+  ['Makes %s float above the others, or puts it back in the tiles.']='让 %s 浮在其他窗口上，或放回平铺。'
+  ['Keeps %s on top and on every workspace, or stops.']='让 %s 保持置顶并出现在每个工作区，或取消。'
+  ['Moves %s to the middle of the screen.']='把 %s 移到屏幕中间。'
+  ['Switches to the %s window.']='切换到 %s 窗口。'
+  ['Closes the %s window, the same as clicking its X.']='关闭 %s 窗口，和点它的 X 一样。'
+  ['Moves this window one spot over.']='把这个窗口挪一个位置。'
+  ['Moves %s to workspace %s.']='把 %s 移到工作区 %s。'
+  ['No open window matches %s.']='没有打开的窗口匹配 %s。'
+  ['Floating, centering and moving windows one spot over only work on Hyprland and Sway.']='浮动、居中和挪动窗口只在 Hyprland 和 Sway 上可用。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc
@@ -876,4 +891,11 @@ E_DICT=(
   ['拾色器']='pick a color'
   ['重新加载hyprland']='reload hyprland'
   ['重载hyprland']='reload hyprland'
+  ['全屏']='fullscreen'
+  ['最大化']='maximize'
+  ['窗口']='window'
+  ['这个窗口']='window'
+  ['浮动']='float'
+  ['置顶']='pin'
+  ['居中']='center'
 )

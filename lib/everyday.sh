@@ -548,6 +548,126 @@ _e_binds() {
   done < <(hyprctl binds; echo)
 }
 
+# ── window commands: Hyprland, Sway, or wmctrl on X11 ────────────────────────
+# which backend moves windows here
+_e_wm() {
+  if _e_hypr; then echo hypr
+  elif _e_sway; then echo sway
+  elif [[ -n "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]] && command -v wmctrl &>/dev/null; then echo x11
+  else return 1; fi
+}
+_e_wm_none() {
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+    _t "Your desktop (%s on Wayland) doesn't let programs move other windows. Use its keyboard shortcuts, or Hyprland or Sway." "${XDG_CURRENT_DESKTOP:-?}"
+  else
+    _t 'Moving windows needs wmctrl. Get it with: e install wmctrl'
+  fi
+  echo; return 1
+}
+# the window class (Hyprland, X11) or app_id (Sway) of a running app, matched loosely
+_e_win_find() {
+  local want="${1,,}" c
+  want="${want// /}"
+  case "$(_e_wm)" in
+    hypr) while IFS= read -r c; do c="${c#*class: }"; [[ "${c,,}" == *"$want"* ]] && { echo "$c"; return 0; }; done < <(hyprctl clients | grep -E '^\s*class: ') ;;
+    # Sway: "app_id=foot" for Wayland apps, "class=Firefox" for X11 ones
+    sway) while IFS= read -r c; do [[ "${c#*=}" != null && "${c,,}" == *"$want"* ]] && { echo "$c"; return 0; }; done < <(swaymsg -t get_tree | grep -oE '"(app_id|class)": *"[^"]+"' | sed -E 's/"(app_id|class)": *"([^"]*)"/\1=\2/') ;;
+    x11)  while read -r _ _ c _; do [[ "${c,,}" == *"$want"* ]] && { echo "${c#*.}"; return 0; }; done < <(wmctrl -lx) ;;
+  esac
+  return 1
+}
+# the command for a window action. ACTION: fullscreen maximize float pin center focus close left right up down ws:N
+_e_win_cmd() {
+  local act="$1" app="${2:-}" wm sel=""
+  wm=$(_e_wm) || { echo ""; return 1; }
+  case "$wm" in
+    hypr)
+      [[ -n "$app" ]] && sel="'class:^($app)\$'"
+      case "$act" in
+        fullscreen) echo "hyprctl dispatch ${sel:+focuswindow $sel && hyprctl dispatch }fullscreen 0" ;;
+        maximize)   echo "hyprctl dispatch ${sel:+focuswindow $sel && hyprctl dispatch }fullscreen 1" ;;
+        float)  echo "hyprctl dispatch togglefloating${sel:+ $sel}" ;;
+        pin)    echo "hyprctl dispatch ${sel:+focuswindow $sel && hyprctl dispatch }pin" ;;
+        center) echo "hyprctl dispatch ${sel:+focuswindow $sel && hyprctl dispatch }centerwindow" ;;
+        focus)  echo "hyprctl dispatch focuswindow $sel" ;;
+        close)  echo "hyprctl dispatch closewindow $sel" ;;
+        left|right|up|down) echo "hyprctl dispatch movewindow ${act:0:1}" ;;
+        ws:*)   echo "hyprctl dispatch movetoworkspacesilent ${act#ws:}${sel:+,$sel}" ;;
+      esac ;;
+    sway)
+      [[ -n "$app" ]] && sel="[${app%%=*}=\"^${app#*=}\$\"] "
+      case "$act" in
+        fullscreen) echo "swaymsg '${sel}fullscreen toggle'" ;;
+        maximize)   echo "swaymsg '${sel}fullscreen toggle'" ;;
+        float)  echo "swaymsg '${sel}floating toggle'" ;;
+        pin)    echo "swaymsg '${sel}sticky toggle'" ;;
+        center) echo "swaymsg '${sel}move position center'" ;;
+        focus)  echo "swaymsg '${sel}focus'" ;;
+        close)  echo "swaymsg '${sel}kill'" ;;
+        left|right|up|down) echo "swaymsg 'move $act'" ;;
+        ws:*)   echo "swaymsg '${sel}move container to workspace number ${act#ws:}'" ;;
+      esac ;;
+    x11)
+      local r=":ACTIVE:" x=""; [[ -n "$app" ]] && { r="$app"; x=" -x"; }
+      case "$act" in
+        fullscreen) echo "wmctrl$x -r $r -b toggle,fullscreen" ;;
+        maximize)   echo "wmctrl$x -r $r -b toggle,maximized_vert,maximized_horz" ;;
+        pin)    echo "wmctrl$x -r $r -b toggle,above,sticky" ;;
+        focus)  echo "wmctrl -x -a $app" ;;
+        close)  echo "wmctrl -x -c $app" ;;
+        ws:*)   echo "wmctrl$x -r $r -t $(( ${act#ws:} - 1 ))" ;;
+        *)      return 1 ;;
+      esac ;;
+  esac
+}
+# what is left of a window request once the action words are gone: the app, if any
+_ev_win_app() {
+  local w out=""
+  for w in $1; do
+    case "$w" in
+      make|put|set|toggle|turn|go|this|the|my|a|window|app|in|into|to|it|please|mode|on|off|full|screen|fullscreen|maximize|maximise|maximized|maximised|float|floating|unfloat|tile|tiled|pin|always|top|keep|stay|be|of|center|centre|middle|focus|switch|bring|up|show|me|close|move|send|workspace|left|right|down|[0-9]|[0-9][0-9]) ;;
+      해줘|해|줘) ;;   # Korean "do it", left after translating
+      *) out+="${out:+ }$w" ;;
+    esac
+  done
+  echo "$out"
+}
+# _ev_win ACTION "input": sets CMD for a window request, or returns 1 when it isn't one
+_ev_win() {
+  local act="$1" app cls="" c
+  app=$(_ev_win_app "$2")
+  if ! _e_wm >/dev/null; then
+    # focusing or closing an app by name means something else without a window manager
+    [[ "$act" == focus || "$act" == close || -n "$app" && "$act" == ws:* ]] && return 1
+    CMD="_e_wm_none"; INTENT="x"; X_SHOW="hyprctl, swaymsg or wmctrl"; _X 'Changes a window.'; return 0
+  fi
+  if [[ -n "$app" ]] && ! cls=$(_e_win_find "$app"); then
+    # "focus downloads" or "close the door window" may mean something else: let other rules try
+    [[ "$act" == focus || "$act" == close ]] && return 1
+    CMD="echo $(_q "$(_t 'No open window matches %s.' "$app")")"; INTENT="x"; _X 'Changes a window.'
+    case "$(_e_wm)" in hypr) X_SHOW="hyprctl clients" ;; sway) X_SHOW="swaymsg -t get_tree" ;; *) X_SHOW="wmctrl -lx" ;; esac
+    return 0
+  fi
+  [[ "$act" == focus || "$act" == close ]] && [[ -z "$cls" ]] && return 1
+  c=$(_e_win_cmd "$act" "$cls") || c=""
+  if [[ -z "$c" ]]; then
+    CMD="echo $(_q "$(_t 'Floating, centering and moving windows one spot over only work on Hyprland and Sway.')")"; INTENT="x"; _X 'Changes a window.'; X_SHOW="wmctrl"; return 0
+  fi
+  CMD="$c"; INTENT="x"
+  local who; who="${cls#*=}"; [[ -n "$who" ]] || who=$(_t 'this window')
+  case "$act" in
+    fullscreen) _X 'Makes %s fullscreen, or back to normal if it already is.' "$who" ;;
+    maximize)   _X 'Maximizes %s, or puts it back if it already is.' "$who" ;;
+    float)      _X 'Makes %s float above the others, or puts it back in the tiles.' "$who" ;;
+    pin)        _X 'Keeps %s on top and on every workspace, or stops.' "$who" ;;
+    center)     _X 'Moves %s to the middle of the screen.' "$who" ;;
+    focus)      _X 'Switches to the %s window.' "$who" ;;
+    close)      _X 'Closes the %s window, the same as clicking its X.' "$who" ;;
+    left|right|up|down) _X 'Moves this window one spot over.' ;;
+    ws:*)       _X 'Moves %s to workspace %s.' "$who" "${act#ws:}" ;;
+  esac
+}
+
 _e_shot_show() {
   # shellcheck disable=SC2088  # shown to people, not expanded
   case "$1" in
@@ -874,6 +994,17 @@ _everyday() {
     CMD='echo "${SHELL:-?}"'; INTENT="x"; _X 'Shows your login shell.'
   elif [[ "$i" =~ (screen|display|monitor)${S}(resolution|size)|^(what.?s${S})?(my${S}|the${S})?resolution ]]; then
     CMD="_e_resolution"; X_SHOW="/sys/class/drm/*/modes"; _e_hypr && X_SHOW="hyprctl monitors"; INTENT="x"; _X 'Shows the resolution of each screen.'
+  # window commands
+  elif [[ "$i" =~ (^|${S})full${O}screen($|${S}) && ! "$i" =~ ^(what|how|why|is|does|can) ]] && _ev_win fullscreen "$i"; then :
+  elif [[ "$i" =~ (^|${S})maximi[sz]ed?($|${S}) && ! "$i" =~ ^(what|how|why|is|does|can) ]] && _ev_win maximize "$i"; then :
+  elif [[ "$i" =~ ^((make|let|toggle)${S})?(this${S}|the${S}|my${S})?([^[:space:]]+${S})?(window${S})?(float|floating|unfloat|tile|tiled)$|^(float|unfloat|tile)${S}(this${S}|the${S}|my${S})?[^[:space:]]+(${S}window)?$|^(toggle${S})?floating$ ]] && _ev_win float "$i"; then :
+  elif [[ "$i" =~ ^pin(${S}(this|the|my))?(${S}[^[:space:]]+)?(${S}window)?$|^(keep|make|put)${S}(this${S}|the${S}|my${S})?([^[:space:]]+${S})?(window${S})?(always${S})?on${S}top$ ]] && _ev_win pin "$i"; then :
+  elif [[ "$i" =~ ^(center|centre)(${S}(this|the|my))?(${S}[^[:space:]]+)?(${S}window)?$|^move${S}(this${S}|the${S})?window${S}to${S}the${S}(center|centre|middle)$ ]] && _ev_win center "$i"; then :
+  elif [[ "$i" =~ ^move${S}(this${S}|the${S}|my${S})?window${S}(to${S}the${S}|one${S}spot${S})?(left|right|up|down)$ ]] && _ev_win "${BASH_REMATCH[3]}" "$i"; then :
+  elif [[ "$i" =~ ^(move|send|put)${S}([a-z0-9._-]+)(${S}window)?${S}to${S}workspace${S}([0-9]{1,2})$ ]] && w="${BASH_REMATCH[2]}" m="${BASH_REMATCH[4]}" \
+       && [[ ! "$w" =~ ^(this|the|my|window|terminal|app)$ ]] && _ev_win "ws:$m" "$i"; then :
+  elif [[ "$i" =~ ^(focus|switch${S}to|go${S}to|bring${S}up|show(${S}me)?)${S}(the${S}|my${S})?([a-z0-9._-]+)(${S}window)?$ ]] && _ev_win focus "$i"; then :
+  elif [[ "$i" =~ ^close${S}(the${S}|my${S})?([a-z0-9._-]+)${S}window$ ]] && _ev_win close "$i"; then :
   # Hyprland, Sway and other Wayland desktops
   elif [[ "$i" =~ ^((go|switch)${S}to${S}|show${S}(me${S})?|open${S}|go${S}|move${S})?workspace${S}([0-9]{1,2})(-[^[:space:]]+|${S}@to)?$ ]]; then
     m="${BASH_REMATCH[4]}"

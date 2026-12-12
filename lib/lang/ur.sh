@@ -463,6 +463,21 @@ TR=(
   ['Wallpaper set.']='وال پیپر لگ گیا۔'
   ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE میں نائٹ لائٹ پہلے سے ہے: System Settings، پھر Display، پھر Night Light.'
   ['Lists the apps that have windows open.']='جن ایپس کی ونڈوز کھلی ہیں، انہیں دکھاتا ہے۔'
+  ['Your desktop (%s on Wayland) doesn'\''t let programs move other windows. Use its keyboard shortcuts, or Hyprland or Sway.']='آپ کا ڈیسک ٹاپ (Wayland پر %s) پروگراموں کو دوسری ونڈوز ہلانے نہیں دیتا۔ اس کے کی بورڈ شارٹ کٹ استعمال کریں، یا Hyprland یا Sway۔'
+  ['Moving windows needs wmctrl. Get it with: e install wmctrl']='ونڈوز ہلانے کے لیے wmctrl چاہیے۔ یوں لیں: e install wmctrl'
+  ['Changes a window.']='ایک ونڈو بدلتا ہے۔'
+  ['this window']='یہ ونڈو'
+  ['Makes %s fullscreen, or back to normal if it already is.']='%s کو فل اسکرین کرتا ہے، یا پہلے سے ہو تو واپس عام۔'
+  ['Maximizes %s, or puts it back if it already is.']='%s کو بڑا کرتا ہے، یا پہلے سے ہو تو واپس۔'
+  ['Makes %s float above the others, or puts it back in the tiles.']='%s کو باقی ونڈوز کے اوپر تیراتا ہے، یا واپس ٹائل میں رکھتا ہے۔'
+  ['Keeps %s on top and on every workspace, or stops.']='%s کو سب سے اوپر اور ہر ورک اسپیس پر رکھتا ہے، یا بند کرتا ہے۔'
+  ['Moves %s to the middle of the screen.']='%s کو اسکرین کے بیچ میں لے جاتا ہے۔'
+  ['Switches to the %s window.']='%s کی ونڈو پر لے جاتا ہے۔'
+  ['Closes the %s window, the same as clicking its X.']='%s کی ونڈو بند کرتا ہے، جیسے اس کا X دبانا۔'
+  ['Moves this window one spot over.']='اس ونڈو کو ایک جگہ کھسکاتا ہے۔'
+  ['Moves %s to workspace %s.']='%s کو ورک اسپیس %s پر لے جاتا ہے۔'
+  ['No open window matches %s.']='%s سے ملتی کوئی کھلی ونڈو نہیں۔'
+  ['Floating, centering and moving windows one spot over only work on Hyprland and Sway.']='ونڈو تیرانا، بیچ میں کرنا اور کھسکانا صرف Hyprland اور Sway پر چلتا ہے۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے
@@ -820,4 +835,9 @@ E_DICT=(
   ['کلپ بورڈ دکھاؤ']='what'\''s in my clipboard'
   ['رنگ چنو']='pick a color'
   ['پر جاؤ']='!go to'
+  ['فل اسکرین کرو']='!fullscreen'
+  ['پوری اسکرین پر کرو']='!fullscreen'
+  ['بڑا کرو']='!maximize'
+  ['ونڈو']='window'
+  ['یہ ونڈو']='window'
 )

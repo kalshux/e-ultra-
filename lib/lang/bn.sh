@@ -463,6 +463,21 @@ TR=(
   ['Wallpaper set.']='ওয়ালপেপার সেট হয়েছে।'
   ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE-তে নাইট লাইট আগে থেকেই আছে: System Settings, তারপর Display, তারপর Night Light.'
   ['Lists the apps that have windows open.']='যেসব অ্যাপের উইন্ডো খোলা, সেগুলো দেখায়।'
+  ['Your desktop (%s on Wayland) doesn'\''t let programs move other windows. Use its keyboard shortcuts, or Hyprland or Sway.']='আপনার ডেস্কটপ (Wayland-এ %s) প্রোগ্রামকে অন্য উইন্ডো সরাতে দেয় না। এর কিবোর্ড শর্টকাট ব্যবহার করুন, অথবা Hyprland বা Sway।'
+  ['Moving windows needs wmctrl. Get it with: e install wmctrl']='উইন্ডো সরাতে wmctrl লাগবে। এভাবে নিন: e install wmctrl'
+  ['Changes a window.']='একটা উইন্ডো বদলায়।'
+  ['this window']='এই উইন্ডো'
+  ['Makes %s fullscreen, or back to normal if it already is.']='%s ফুলস্ক্রিন করে, আগে থেকে থাকলে স্বাভাবিক করে।'
+  ['Maximizes %s, or puts it back if it already is.']='%s বড় করে, আগে থেকে থাকলে ফিরিয়ে দেয়।'
+  ['Makes %s float above the others, or puts it back in the tiles.']='%s অন্যগুলোর উপরে ভাসায়, বা আবার টাইলে বসায়।'
+  ['Keeps %s on top and on every workspace, or stops.']='%s সবার উপরে আর প্রতিটা ওয়ার্কস্পেসে রাখে, বা বন্ধ করে।'
+  ['Moves %s to the middle of the screen.']='%s স্ক্রিনের মাঝখানে নিয়ে যায়।'
+  ['Switches to the %s window.']='%s-এর উইন্ডোতে যায়।'
+  ['Closes the %s window, the same as clicking its X.']='%s-এর উইন্ডো বন্ধ করে, X-এ ক্লিক করার মতো।'
+  ['Moves this window one spot over.']='এই উইন্ডোটা এক জায়গা সরায়।'
+  ['Moves %s to workspace %s.']='%s ওয়ার্কস্পেস %s-এ নিয়ে যায়।'
+  ['No open window matches %s.']='%s-এর সাথে মেলে এমন কোনো খোলা উইন্ডো নেই।'
+  ['Floating, centering and moving windows one spot over only work on Hyprland and Sway.']='উইন্ডো ভাসানো, মাঝে আনা আর সরানো শুধু Hyprland আর Sway-তে চলে।'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো
@@ -808,4 +823,9 @@ E_DICT=(
   ['ক্লিপবোর্ড দেখাও']='what'\''s in my clipboard'
   ['রং বাছো']='pick a color'
   ['যাও']='!go to'
+  ['ফুলস্ক্রিন করো']='!fullscreen'
+  ['পুরো স্ক্রিনে করো']='!fullscreen'
+  ['বড় করো']='!maximize'
+  ['উইন্ডো']='window'
+  ['এই উইন্ডো']='window'
 )

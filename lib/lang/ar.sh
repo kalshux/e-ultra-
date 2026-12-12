@@ -463,6 +463,21 @@ TR=(
   ['Wallpaper set.']='تم تعيين الخلفية.'
   ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE فيه إضاءة ليلية مدمجة: إعدادات النظام، ثم العرض، ثم الإضاءة الليلية.'
   ['Lists the apps that have windows open.']='يعرض التطبيقات التي لها نوافذ مفتوحة.'
+  ['Your desktop (%s on Wayland) doesn'\''t let programs move other windows. Use its keyboard shortcuts, or Hyprland or Sway.']='سطح مكتبك (%s على Wayland) لا يسمح للبرامج بتحريك نوافذ أخرى. استخدم اختصاراته، أو Hyprland أو Sway.'
+  ['Moving windows needs wmctrl. Get it with: e install wmctrl']='تحريك النوافذ يحتاج wmctrl. ثبّته بـ: e install wmctrl'
+  ['Changes a window.']='يغيّر نافذة.'
+  ['this window']='هذه النافذة'
+  ['Makes %s fullscreen, or back to normal if it already is.']='يجعل %s بملء الشاشة، أو يعيده عاديًا إن كان كذلك.'
+  ['Maximizes %s, or puts it back if it already is.']='يكبّر %s، أو يعيده إن كان مكبّرًا.'
+  ['Makes %s float above the others, or puts it back in the tiles.']='يجعل %s تطفو فوق غيرها، أو يعيدها إلى الترتيب.'
+  ['Keeps %s on top and on every workspace, or stops.']='يُبقي %s في الأعلى وعلى كل مساحات العمل، أو يتوقف.'
+  ['Moves %s to the middle of the screen.']='ينقل %s إلى منتصف الشاشة.'
+  ['Switches to the %s window.']='ينتقل إلى نافذة %s.'
+  ['Closes the %s window, the same as clicking its X.']='يغلق نافذة %s، مثل النقر على X.'
+  ['Moves this window one spot over.']='يحرّك هذه النافذة مكانًا واحدًا.'
+  ['Moves %s to workspace %s.']='ينقل %s إلى مساحة العمل %s.'
+  ['No open window matches %s.']='لا توجد نافذة مفتوحة تطابق %s.'
+  ['Floating, centering and moving windows one spot over only work on Hyprland and Sway.']='التعويم والتوسيط وتحريك النوافذ يعمل فقط على Hyprland و Sway.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة
@@ -863,4 +878,11 @@ E_DICT=(
   ['اعرض الحافظة']='what'\''s in my clipboard'
   ['اختر لونًا']='pick a color'
   ['اختر لون']='pick a color'
+  ['ملء الشاشة']='fullscreen'
+  ['بملء الشاشة']='fullscreen'
+  ['كبّر']='maximize'
+  ['كبر']='maximize'
+  ['النافذة']='window'
+  ['هذه النافذة']='window'
+  ['اجعل']='make'
 )

@@ -166,6 +166,17 @@ $ e show my keybinds
 
 Locking uses `hyprlock`, night light uses `hyprsunset`, the color picker is `hyprpicker`, and area screenshots use `grim` and `slurp`. Wallpapers go through `swww` or `hyprpaper`, whichever you run. If a tool is missing, `e` names the package to install. Workspaces, windows and keybinds also work on Sway. Setting the wallpaper also works on GNOME and KDE, night light on GNOME (on KDE, `e` tells you where its own Night Light setting is), and the clipboard anywhere `wl-clipboard` or `xclip` is installed. `e edit hyprland config` opens `hyprland.conf`, and `hyprlock`, `hypridle`, `hyprpaper`, `waybar`, `wofi`, `rofi`, `mako` and `dunst` configs work the same way.
 
+## Moving windows
+
+```
+e make firefox fullscreen         e maximize this window
+e float firefox                   e pin firefox
+e focus firefox                   e move firefox to workspace 2
+e center this window              e close the firefox window
+```
+
+On Hyprland and Sway these use `hyprctl` and `swaymsg`. On other desktops running X11 (GNOME or KDE on X11, XFCE, Cinnamon, MATE) they use `wmctrl`, which can do fullscreen, maximize, pin, focus, close and workspaces. GNOME and KDE on Wayland don't let programs move other windows, so there `e` says so and you use their keyboard shortcuts.
+
 ## Writing an ISO to a USB drive
 
 You don't need Etcher or Rufus to make a bootable USB drive:

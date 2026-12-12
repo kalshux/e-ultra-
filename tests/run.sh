@@ -909,6 +909,45 @@ pt|liga a luz noturna|hyprsunset -t 4000
 ur|نائٹ لائٹ چالو کرو|hyprsunset -t 4000
 HYPR
 
+# ── window commands ──────────────────────────────────────────────────────────
+expect_hy "hyprctl dispatch fullscreen 0"                    fullscreen
+expect_hy "hyprctl dispatch focuswindow 'class:^(firefox)\$' && hyprctl dispatch fullscreen 0"  make firefox fullscreen
+expect_hy "hyprctl dispatch fullscreen 1"                    maximize this window
+expect_hy "hyprctl dispatch togglefloating 'class:^(firefox)\$'"   float firefox
+expect_hy "hyprctl dispatch focuswindow 'class:^(firefox)\$'"      focus firefox
+expect_hy "hyprctl dispatch focuswindow 'class:^(firefox)\$'"      switch to firefox
+expect_hy "hyprctl dispatch movetoworkspacesilent 4,'class:^(firefox)\$'"  move firefox to workspace 4
+expect_hy "hyprctl dispatch movewindow l"                    move this window left
+expect_hy "hyprctl dispatch closewindow 'class:^(firefox)\$'"      close the firefox window
+expect_hy "hyprctl dispatch centerwindow"                    center this window
+check '[[ "$(hy run make chrome fullscreen)" == *"No open window matches chrome"* ]]' "a window that isn't open says so"
+: > "$HYLOG"; hy run make firefox fullscreen >/dev/null
+check 'grep -qxF "hyprctl dispatch focuswindow class:^(firefox)\$" "$HYLOG" && grep -qxF "hyprctl dispatch fullscreen 0" "$HYLOG"' "fullscreen for an app focuses it first"
+WMB="$SANDBOX/wmbin"; mkdir -p "$WMB"
+printf '#!/bin/sh\n[ "$1" = "-t" ] && printf %s\nexit 0\n' "'{\"app_id\": \"foot\"}, {\"app_id\": null, \"window_properties\": {\"class\": \"Firefox\"}}'" > "$WMB/swaymsg"
+printf '#!/bin/sh\n[ "$1" = "-lx" ] && printf "0x0400000a  0 Navigator.firefox  host  Firefox\\n"\nexit 0\n' > "$WMB/wmctrl"; chmod +x "$WMB"/*
+sw() { SWAYSOCK=x WAYLAND_DISPLAY=wayland-1 PATH="$WMB:$PATH" picked "$@"; }
+x11() { env -u WAYLAND_DISPLAY DISPLAY=:0 PATH="$WMB:$PATH" bash "$E" -n "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -m1 '→' | sed 's/^ *→ //'; }
+check '[[ "$(sw make firefox fullscreen)" == "swaymsg '"'"'[class=\"^Firefox\$\"] fullscreen toggle'"'"'" ]]' "sway: X11 apps are matched by class"
+check '[[ "$(sw float foot)" == "swaymsg '"'"'[app_id=\"^foot\$\"] floating toggle'"'"'" ]]' "sway: Wayland apps by app_id"
+check '[[ "$(x11 maximize firefox)" == "wmctrl -x -r firefox -b toggle,maximized_vert,maximized_horz" ]]' "x11: maximize with wmctrl"
+check '[[ "$(x11 move firefox to workspace 2)" == "wmctrl -x -r firefox -t 1" ]]' "x11: workspaces count from 1"
+check '[[ "$(env -u DISPLAY WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=GNOME bash "$E" fullscreen </dev/null 2>&1)" == *"GNOME on Wayland"* ]]' "GNOME on Wayland says why it can't"
+check '[[ "$(picked go to downloads)" != *hyprctl* && "$(picked go to downloads)" != *wmctrl* ]]' "go to X isn't a window request when X isn't a window"
+while IFS='|' read -r wl wq ww; do
+  : "$ww"
+  check '[[ "$(E_LANG=$wl hy picked "$wq")" == "$ww" ]]' "window in $wl: $wq"
+done <<'WIN'
+es|pon firefox en pantalla completa|hyprctl dispatch focuswindow 'class:^(firefox)$' && hyprctl dispatch fullscreen 0
+fr|plein écran|hyprctl dispatch fullscreen 0
+ru|разверни окно|hyprctl dispatch fullscreen 1
+zh|全屏|hyprctl dispatch fullscreen 0
+hi|firefox को फ़ुलस्क्रीन करो|hyprctl dispatch focuswindow 'class:^(firefox)$' && hyprctl dispatch fullscreen 0
+ko|firefox 전체 화면으로 해줘|hyprctl dispatch focuswindow 'class:^(firefox)$' && hyprctl dispatch fullscreen 0
+pt|coloca firefox em tela cheia|hyprctl dispatch focuswindow 'class:^(firefox)$' && hyprctl dispatch fullscreen 0
+ar|اجعل firefox بملء الشاشة|hyprctl dispatch focuswindow 'class:^(firefox)$' && hyprctl dispatch fullscreen 0
+WIN
+
 # ── app names with a typo ────────────────────────────────────────────────────
 # an apt that knows every package except the misspelled ones
 TYB="$SANDBOX/typobin"; mkdir -p "$TYB"

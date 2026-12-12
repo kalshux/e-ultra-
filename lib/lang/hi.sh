@@ -463,6 +463,21 @@ TR=(
   ['Wallpaper set.']='वॉलपेपर लग गया।'
   ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE में नाइट लाइट पहले से है: System Settings, फिर Display, फिर Night Light.'
   ['Lists the apps that have windows open.']='जिन ऐप की विंडो खुली हैं, उन्हें दिखाता है।'
+  ['Your desktop (%s on Wayland) doesn'\''t let programs move other windows. Use its keyboard shortcuts, or Hyprland or Sway.']='आपका डेस्कटॉप (Wayland पर %s) प्रोग्राम को दूसरी विंडो हिलाने नहीं देता। उसके कीबोर्ड शॉर्टकट इस्तेमाल करें, या Hyprland या Sway।'
+  ['Moving windows needs wmctrl. Get it with: e install wmctrl']='विंडो हिलाने के लिए wmctrl चाहिए। ऐसे लें: e install wmctrl'
+  ['Changes a window.']='एक विंडो बदलता है।'
+  ['this window']='यह विंडो'
+  ['Makes %s fullscreen, or back to normal if it already is.']='%s को फ़ुलस्क्रीन करता है, या पहले से हो तो वापस सामान्य।'
+  ['Maximizes %s, or puts it back if it already is.']='%s को बड़ा करता है, या पहले से हो तो वापस।'
+  ['Makes %s float above the others, or puts it back in the tiles.']='%s को बाकी विंडो के ऊपर तैराता है, या वापस टाइल में रखता है।'
+  ['Keeps %s on top and on every workspace, or stops.']='%s को सबसे ऊपर और हर वर्कस्पेस पर रखता है, या बंद करता है।'
+  ['Moves %s to the middle of the screen.']='%s को स्क्रीन के बीच में ले जाता है।'
+  ['Switches to the %s window.']='%s की विंडो पर ले जाता है।'
+  ['Closes the %s window, the same as clicking its X.']='%s की विंडो बंद करता है, जैसे उसका X दबाना।'
+  ['Moves this window one spot over.']='इस विंडो को एक जगह खिसकाता है।'
+  ['Moves %s to workspace %s.']='%s को वर्कस्पेस %s पर ले जाता है।'
+  ['No open window matches %s.']='%s से मिलती कोई खुली विंडो नहीं है।'
+  ['Floating, centering and moving windows one spot over only work on Hyprland and Sway.']='विंडो तैराना, बीच में करना और खिसकाना सिर्फ़ Hyprland और Sway पर चलता है।'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो
@@ -892,4 +907,11 @@ E_DICT=(
   ['क्लिपबोर्ड दिखाओ']='what'\''s in my clipboard'
   ['रंग चुनो']='pick a color'
   ['पर जाओ']='!go to'
+  ['फ़ुलस्क्रीन करो']='!fullscreen'
+  ['फुलस्क्रीन करो']='!fullscreen'
+  ['पूरी स्क्रीन पर करो']='!fullscreen'
+  ['बड़ा करो']='!maximize'
+  ['मैक्सिमाइज़ करो']='!maximize'
+  ['विंडो']='window'
+  ['यह विंडो']='window'
 )
