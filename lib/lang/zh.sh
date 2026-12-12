@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='列出有更新的应用。安装更新：e update everything'
   ['Opens %s. Windows only lets you switch it there.']='打开 %s。Windows 只允许在那里切换。'
   ['Installs all updates, then turns the computer off.']='安装所有更新，然后关机。'
+  ['Run sudo commands without my password']='运行 sudo 命令时不要密码'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='以你身份运行的任何程序都能以 root 安装软件包，所以只有这个账户只有你一个人用时才打开它。'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='找不到 visudo，它会在保存前检查规则。'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='完成。e 运行这些时不再问你密码。关闭：e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='完成。sudo 会再次询问密码。'
+  ['No package manager found to allow.']='没有找到可允许的包管理器。'
+  ['This needs sudo, and it is not installed.']='这需要 sudo，但它没有安装。'
+  ['Turn it on?']='要打开吗？'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='Windows 没有 sudo，所以没什么可打开的。'
+  ['You'\''re root, so e never needs a password.']='你是 root，所以 e 从不需要密码。'
+  ['Your username has characters sudo rules can'\''t use safely.']='你的用户名里有 sudo 规则无法安全使用的字符。'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e 从不保存你的密码。它会添加一条 sudo 规则，让这些命令无需密码运行：'
+  ['sudo asks for your password one last time:']='sudo 最后一次询问你的密码：'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo 不接受这条规则，所以什么都没改。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

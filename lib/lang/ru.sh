@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='Показывает приложения, для которых есть обновления. Установить: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='Открывает %s. Windows позволяет переключить это только там.'
   ['Installs all updates, then turns the computer off.']='Устанавливает все обновления, затем выключает компьютер.'
+  ['Run sudo commands without my password']='Запускать sudo без моего пароля'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='Любая программа, запущенная от вашего имени, сможет ставить пакеты от root, поэтому включайте это, только если этой учётной записью пользуетесь только вы.'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='Не найден visudo, который проверяет правило перед сохранением.'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='Готово. e запускает это без пароля. Выключить: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='Готово. sudo снова спрашивает пароль.'
+  ['No package manager found to allow.']='Не найден менеджер пакетов, который можно разрешить.'
+  ['This needs sudo, and it is not installed.']='Для этого нужен sudo, а он не установлен.'
+  ['Turn it on?']='Включить?'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='В Windows нет sudo, так что включать нечего.'
+  ['You'\''re root, so e never needs a password.']='Вы root, так что e пароль не нужен.'
+  ['Your username has characters sudo rules can'\''t use safely.']='В имени пользователя есть символы, которые правила sudo не могут безопасно использовать.'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e никогда не сохраняет пароль. Вместо этого добавляется правило sudo, чтобы это запускалось без него:'
+  ['sudo asks for your password one last time:']='sudo спросит пароль в последний раз:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo не принял правило, поэтому ничего не изменилось.'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

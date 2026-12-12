@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='جن ایپس کی اپڈیٹس ہیں انہیں دکھاتا ہے۔ انسٹال کریں: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='%s کھولتا ہے۔ Windows اسے صرف وہیں بدلنے دیتا ہے۔'
   ['Installs all updates, then turns the computer off.']='سارے اپڈیٹس انسٹال کرتا ہے، پھر کمپیوٹر بند کر دیتا ہے۔'
+  ['Run sudo commands without my password']='میرے پاس ورڈ کے بغیر sudo کمانڈز چلائیں'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='آپ کے نام سے چلنے والا کوئی بھی پروگرام تب root کے طور پر پیکجز انسٹال کر سکے گا، اس لیے اسے تبھی آن کریں جب اس اکاؤنٹ کو صرف آپ استعمال کرتے ہوں۔'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='visudo نہیں ملا، جو محفوظ کرنے سے پہلے اصول جانچتا ہے۔'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='ہو گیا۔ e انہیں آپ کا پاس ورڈ پوچھے بغیر چلاتا ہے۔ بند کریں: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='ہو گیا۔ sudo پھر سے آپ کا پاس ورڈ پوچھے گا۔'
+  ['No package manager found to allow.']='اجازت دینے کے لیے کوئی پیکج مینیجر نہیں ملا۔'
+  ['This needs sudo, and it is not installed.']='اس کے لیے sudo چاہیے، اور وہ انسٹال نہیں ہے۔'
+  ['Turn it on?']='آن کریں؟'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='Windows میں sudo نہیں ہے، اس لیے آن کرنے کو کچھ نہیں۔'
+  ['You'\''re root, so e never needs a password.']='آپ root ہیں، اس لیے e کو کبھی پاس ورڈ نہیں چاہیے۔'
+  ['Your username has characters sudo rules can'\''t use safely.']='آپ کے یوزر نیم میں ایسے حروف ہیں جنہیں sudo اصول محفوظ طریقے سے استعمال نہیں کر سکتے۔'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e کبھی آپ کا پاس ورڈ محفوظ نہیں کرتا۔ اس کے بجائے یہ ایک sudo اصول جوڑتا ہے تاکہ یہ بغیر پاس ورڈ چلیں:'
+  ['sudo asks for your password one last time:']='sudo آخری بار آپ کا پاس ورڈ پوچھے گا:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo نے اصول نہیں مانا، اس لیے کچھ نہیں بدلا۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

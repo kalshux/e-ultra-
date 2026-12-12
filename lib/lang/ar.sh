@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='يعرض التطبيقات التي لها تحديثات. ثبّتها بـ: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='يفتح %s. لا يسمح Windows بتغييره إلا من هناك.'
   ['Installs all updates, then turns the computer off.']='يثبّت كل التحديثات، ثم يطفئ الكمبيوتر.'
+  ['Run sudo commands without my password']='تشغيل أوامر sudo بدون كلمة مروري'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='أي برنامج يعمل باسمك سيتمكن عندها من تثبيت الحزم بصلاحيات root، لذا فعّل هذا فقط إن كنت الوحيد الذي يستخدم هذا الحساب.'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='لا أجد visudo، الذي يفحص القاعدة قبل حفظها.'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='تم. يشغّل e هذه دون أن يطلب كلمة مرورك. أوقفه بـ: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='تم. سيطلب sudo كلمة مرورك مجددًا.'
+  ['No package manager found to allow.']='لم أجد مدير حزم للسماح به.'
+  ['This needs sudo, and it is not installed.']='هذا يحتاج sudo، وهو غير مثبّت.'
+  ['Turn it on?']='تفعيله؟'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='لا يوجد sudo في Windows، فلا شيء لتفعيله.'
+  ['You'\''re root, so e never needs a password.']='أنت root، لذا لا يحتاج e إلى كلمة مرور أبدًا.'
+  ['Your username has characters sudo rules can'\''t use safely.']='اسم المستخدم فيه أحرف لا تستطيع قواعد sudo استخدامها بأمان.'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='لا يحفظ e كلمة مرورك أبدًا. بدلًا من ذلك يضيف قاعدة sudo لتعمل هذه دونها:'
+  ['sudo asks for your password one last time:']='سيطلب sudo كلمة مرورك للمرة الأخيرة:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='لم يقبل sudo القاعدة، فلم يتغير شيء.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

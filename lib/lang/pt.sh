@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='Lista os apps que têm atualizações. Instale com: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='Abre %s. O Windows só deixa mudar isso lá.'
   ['Installs all updates, then turns the computer off.']='Instala todas as atualizações e depois desliga o computador.'
+  ['Run sudo commands without my password']='Rodar comandos sudo sem minha senha'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='Qualquer programa rodando como você poderia instalar pacotes como root, então só ative se você for o único usando esta conta.'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='Não encontrei o visudo, que confere a regra antes de salvar.'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='Pronto. O e roda isso sem pedir sua senha. Desative com: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='Pronto. O sudo volta a pedir sua senha.'
+  ['No package manager found to allow.']='Nenhum gerenciador de pacotes encontrado para liberar.'
+  ['This needs sudo, and it is not installed.']='Isso precisa do sudo, e ele não está instalado.'
+  ['Turn it on?']='Ativar?'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='O Windows não tem sudo, então não há nada para ativar.'
+  ['You'\''re root, so e never needs a password.']='Você é root, então o e nunca precisa de senha.'
+  ['Your username has characters sudo rules can'\''t use safely.']='Seu nome de usuário tem caracteres que regras do sudo não podem usar com segurança.'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='O e nunca salva sua senha. Em vez disso, isto adiciona uma regra do sudo para que estes rodem sem ela:'
+  ['sudo asks for your password one last time:']='O sudo pede sua senha uma última vez:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='O sudo não aceitou a regra, então nada foi alterado.'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

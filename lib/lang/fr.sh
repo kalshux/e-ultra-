@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='Liste les applis qui ont des mises à jour. Installez-les avec : e update everything'
   ['Opens %s. Windows only lets you switch it there.']='Ouvre %s. Windows ne laisse le changer que là.'
   ['Installs all updates, then turns the computer off.']='Installe toutes les mises à jour, puis éteint l'\''ordinateur.'
+  ['Run sudo commands without my password']='Lancer les commandes sudo sans mon mot de passe'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='Tout ce qui tourne sous votre nom pourrait alors installer des paquets en root, alors activez ceci seulement si vous êtes seul à utiliser ce compte.'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='Impossible de trouver visudo, qui vérifie la règle avant de l'\''enregistrer.'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='C'\''est fait. e lance ces commandes sans demander votre mot de passe. Désactivez avec : e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='C'\''est fait. sudo redemande votre mot de passe.'
+  ['No package manager found to allow.']='Aucun gestionnaire de paquets trouvé à autoriser.'
+  ['This needs sudo, and it is not installed.']='Il faut sudo, et il n'\''est pas installé.'
+  ['Turn it on?']='L'\''activer ?'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='Windows n'\''a pas sudo, donc il n'\''y a rien à activer.'
+  ['You'\''re root, so e never needs a password.']='Vous êtes root, donc e n'\''a jamais besoin de mot de passe.'
+  ['Your username has characters sudo rules can'\''t use safely.']='Votre nom d'\''utilisateur contient des caractères que les règles sudo ne peuvent pas utiliser sans risque.'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e n'\''enregistre jamais votre mot de passe. À la place, ceci ajoute une règle sudo pour que ces commandes se lancent sans :'
+  ['sudo asks for your password one last time:']='sudo demande votre mot de passe une dernière fois :'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo n'\''a pas accepté la règle, donc rien n'\''a changé.'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc

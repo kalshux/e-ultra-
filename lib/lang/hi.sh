@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='जिन ऐप्स के अपडेट हैं उन्हें दिखाता है। इंस्टॉल करें: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='%s खोलता है। Windows इसे सिर्फ़ वहीं बदलने देता है।'
   ['Installs all updates, then turns the computer off.']='सारे अपडेट इंस्टॉल करता है, फिर कंप्यूटर बंद कर देता है।'
+  ['Run sudo commands without my password']='मेरे पासवर्ड के बिना sudo कमांड चलाएँ'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='आपके नाम से चलने वाला कोई भी प्रोग्राम तब root के रूप में पैकेज इंस्टॉल कर सकेगा, इसलिए इसे तभी चालू करें जब इस अकाउंट को सिर्फ़ आप इस्तेमाल करते हों।'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='visudo नहीं मिला, जो सेव करने से पहले नियम जाँचता है।'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='हो गया। e इन्हें आपका पासवर्ड पूछे बिना चलाता है। बंद करें: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='हो गया। sudo फिर से आपका पासवर्ड पूछेगा।'
+  ['No package manager found to allow.']='अनुमति देने के लिए कोई पैकेज मैनेजर नहीं मिला।'
+  ['This needs sudo, and it is not installed.']='इसके लिए sudo चाहिए, और वह इंस्टॉल नहीं है।'
+  ['Turn it on?']='चालू करें?'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='Windows में sudo नहीं है, इसलिए चालू करने को कुछ नहीं है।'
+  ['You'\''re root, so e never needs a password.']='आप root हैं, इसलिए e को कभी पासवर्ड नहीं चाहिए।'
+  ['Your username has characters sudo rules can'\''t use safely.']='आपके यूज़रनेम में ऐसे अक्षर हैं जिन्हें sudo नियम सुरक्षित रूप से नहीं ले सकते।'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e कभी आपका पासवर्ड सेव नहीं करता। इसके बजाय यह एक sudo नियम जोड़ता है ताकि ये बिना पासवर्ड चलें:'
+  ['sudo asks for your password one last time:']='sudo आख़िरी बार आपका पासवर्ड पूछेगा:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo ने नियम नहीं माना, इसलिए कुछ नहीं बदला।'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

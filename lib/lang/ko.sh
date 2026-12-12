@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='업데이트가 있는 앱을 보여줘요. 설치하려면: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='%s을(를) 열어요. Windows에서는 거기서만 바꿀 수 있어요.'
   ['Installs all updates, then turns the computer off.']='업데이트를 모두 설치한 뒤 컴퓨터를 꺼요.'
+  ['Run sudo commands without my password']='비밀번호 없이 sudo 명령 실행'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='당신 이름으로 실행되는 프로그램은 무엇이든 root로 패키지를 설치할 수 있게 돼요. 이 계정을 혼자 쓸 때만 켜세요.'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='저장 전에 규칙을 확인하는 visudo를 찾을 수 없어요.'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='완료. e가 이제 비밀번호 없이 실행해요. 끄려면: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='완료. sudo가 다시 비밀번호를 물어요.'
+  ['No package manager found to allow.']='허용할 패키지 관리자를 찾지 못했어요.'
+  ['This needs sudo, and it is not installed.']='sudo가 필요한데 설치되어 있지 않아요.'
+  ['Turn it on?']='켤까요?'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='Windows에는 sudo가 없어서 켤 게 없어요.'
+  ['You'\''re root, so e never needs a password.']='root라서 e는 비밀번호가 필요 없어요.'
+  ['Your username has characters sudo rules can'\''t use safely.']='사용자 이름에 sudo 규칙이 안전하게 쓸 수 없는 문자가 있어요.'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e는 비밀번호를 절대 저장하지 않아요. 대신 sudo 규칙을 추가해서 이것들이 비밀번호 없이 실행되게 해요:'
+  ['sudo asks for your password one last time:']='sudo가 마지막으로 비밀번호를 물어요:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo가 규칙을 받아들이지 않아서 아무것도 바뀌지 않았어요.'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘

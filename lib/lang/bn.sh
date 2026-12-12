@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='যেসব অ্যাপের আপডেট আছে সেগুলো দেখায়। ইনস্টল করুন: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='%s খোলে। Windows শুধু সেখানেই এটা বদলাতে দেয়।'
   ['Installs all updates, then turns the computer off.']='সব আপডেট ইনস্টল করে, তারপর কম্পিউটার বন্ধ করে।'
+  ['Run sudo commands without my password']='আমার পাসওয়ার্ড ছাড়া sudo কমান্ড চালাও'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='আপনার নামে চলা যেকোনো প্রোগ্রাম তখন root হিসেবে প্যাকেজ ইনস্টল করতে পারবে, তাই শুধু এই অ্যাকাউন্ট আপনি একাই ব্যবহার করলে এটা চালু করুন।'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='visudo পাওয়া যায়নি, যেটা সেভ করার আগে নিয়মটা যাচাই করে।'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='হয়ে গেছে। e এগুলো আপনার পাসওয়ার্ড না চেয়েই চালায়। বন্ধ করুন: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='হয়ে গেছে। sudo আবার আপনার পাসওয়ার্ড চাইবে।'
+  ['No package manager found to allow.']='অনুমতি দেওয়ার মতো কোনো প্যাকেজ ম্যানেজার পাওয়া যায়নি।'
+  ['This needs sudo, and it is not installed.']='এর জন্য sudo লাগে, আর সেটা ইনস্টল করা নেই।'
+  ['Turn it on?']='চালু করবেন?'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='Windows-এ sudo নেই, তাই চালু করার কিছু নেই।'
+  ['You'\''re root, so e never needs a password.']='আপনি root, তাই e-র কখনো পাসওয়ার্ড লাগে না।'
+  ['Your username has characters sudo rules can'\''t use safely.']='আপনার ইউজারনেমে এমন অক্ষর আছে যা sudo নিয়মে নিরাপদে ব্যবহার করা যায় না।'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e কখনো আপনার পাসওয়ার্ড সেভ করে না। বরং এটা একটা sudo নিয়ম যোগ করে, যাতে এগুলো পাসওয়ার্ড ছাড়া চলে:'
+  ['sudo asks for your password one last time:']='sudo শেষবারের মতো আপনার পাসওয়ার্ড চাইবে:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo নিয়মটা মানেনি, তাই কিছুই বদলায়নি।'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো

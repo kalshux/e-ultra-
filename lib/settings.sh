@@ -4,10 +4,11 @@
 
 E_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/e-ultra/config"
 
-E_SETTING_KEYS=(lang confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git confirm_config simplify explain trash ai_model)
+E_SETTING_KEYS=(lang no_password confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git confirm_config simplify explain trash ai_model)
 
 declare -A E_SET=(
   [lang]=auto
+  [no_password]=no
   [confirm_install]=yes
   [confirm_delete]=yes
   [confirm_close]=yes
@@ -25,6 +26,7 @@ declare -A E_SET=(
 
 declare -A E_SET_LABEL=(
   [lang]="Language"
+  [no_password]="Run sudo commands without my password"
   [confirm_install]="Ask before install/remove"
   [confirm_delete]="Ask before deleting"
   [confirm_close]="Ask before closing apps"
@@ -55,6 +57,66 @@ _set_text_ok() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]*$ ]]; }
 
 # only show the NixOS setting on NixOS
 declare -f _e_is_nixos &>/dev/null && _e_is_nixos && E_SETTING_KEYS+=(nix_installs)
+
+# ── no password for e's sudo commands ───────────────────────────────────────
+# e never stores your password. Turning this on adds a sudo rule
+# (/etc/sudoers.d/e-ultra) that lets you run the package manager, reboot and
+# poweroff without typing it. Turning it off deletes the rule.
+_np_file() { echo "${E_SUDOERS_FILE:-/etc/sudoers.d/e-ultra}"; }
+# the programs the rule covers: whichever of these this system has
+_np_cmds() {
+  local c p
+  for c in pacman apt-get apt dnf zypper xbps-install xbps-remove apk nixos-rebuild; do
+    p=$(command -v "$c" 2>/dev/null) && [[ "$p" == /* ]] && echo "$p"
+  done
+  # with "" sudo allows them only with no arguments: reboot and poweroff are
+  # links to systemctl, so without it the rule would cover all of systemctl
+  for c in reboot poweroff; do
+    p=$(command -v "$c" 2>/dev/null) && [[ "$p" == /* ]] && echo "$p \"\""
+  done
+}
+_np_rule() {
+  local u="$1" list
+  list=$(_np_cmds | paste -sd, - | sed 's/,/, /g')
+  [[ -n "$list" ]] || return 1
+  echo "# Added by e ultra. It lets $u run these without a password."
+  echo "# Turn it off with: e ultra set no_password off"
+  echo "$u ALL=(root) NOPASSWD: $list"
+}
+_np_visudo() { command -v visudo 2>/dev/null || { [[ -x /usr/sbin/visudo ]] && echo /usr/sbin/visudo; }; }
+# turn it on (asks first) or off; returns 1 when nothing changed
+_np_set() {
+  local want="$1" f u tmp v; f=$(_np_file)
+  if [[ "$want" == no ]]; then
+    sudo rm -f "$f" || return 1
+    _t 'Done. sudo asks for your password again.'; echo; return 0
+  fi
+  if declare -f _e_on_windows &>/dev/null && _e_on_windows; then
+    _t "Windows has no sudo, so there's nothing to turn on."; echo; return 1
+  fi
+  if (( EUID == 0 )); then _t "You're root, so e never needs a password."; echo; return 1; fi
+  command -v sudo &>/dev/null || { _t 'This needs sudo, and it is not installed.'; echo; return 1; }
+  v=$(_np_visudo) || { _t "Can't find visudo, which checks the rule before it's saved."; echo; return 1; }
+  u=$(id -un)
+  [[ "$u" =~ ^[a-z_][a-z0-9_.-]*$ ]] || { _t "Your username has characters sudo rules can't use safely."; echo; return 1; }
+  tmp=$(mktemp) || return 1
+  _np_rule "$u" > "$tmp" || { rm -f "$tmp"; _t 'No package manager found to allow.'; echo; return 1; }
+  echo
+  _t 'e never saves your password. Instead, this adds a sudo rule so these run without one:'; echo
+  sed -n '3s/^.*NOPASSWD: //p' "$tmp" | tr ',' '\n' | sed 's/^ */    /'
+  echo
+  _t 'Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.'; echo
+  printf '  %s %s ' "$(_t 'Turn it on?')" "$(_t '[y/N]')"
+  _tty_read REPLY "n"
+  _is_yes "$REPLY" || { rm -f "$tmp"; echo "  $(_t 'Cancelled. Nothing was changed.')"; return 1; }
+  if ! "$v" -cqf "$tmp" >/dev/null 2>&1; then
+    rm -f "$tmp"; _t "sudo didn't accept the rule, so nothing was changed."; echo; return 1
+  fi
+  _t 'sudo asks for your password one last time:'; echo
+  if ! sudo install -m 0440 "$tmp" "$f"; then rm -f "$tmp"; return 1; fi
+  rm -f "$tmp"
+  _t 'Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off'; echo
+}
 
 SIMPLIFY_NAMES=("0 full" "1 simple" "2 simplest")
 
@@ -152,6 +214,7 @@ settings_set() {
     else echo -e "  ${CR}e:${C0} $(_t '%s takes on or off' "$k")"; fi
     return 1
   fi
+  if [[ "$k" == no_password ]]; then _np_set "$v" || return 1; fi
   E_SET[$k]="$v"
   settings_save
   [[ "$k" == lang ]] && { local u="$v"; [[ "$u" == auto ]] && u=$(_lang_from_env); _lang_load "$u" || true; }
@@ -189,6 +252,9 @@ settings_menu() {
         local c nc=0
         for c in "${!ch[@]}"; do [[ "${ch[$c]}" == "${E_SET[$k]}" ]] && nc=$(( (c + 1) % ${#ch[@]} )); done
         E_SET[$k]="${ch[$nc]}"
+      elif [[ "$k" == no_password ]]; then
+        local nv=yes; [[ "${E_SET[$k]}" == yes ]] && nv=no
+        _np_set "$nv" && E_SET[$k]="$nv"
       elif [[ "${E_SET[$k]}" == yes ]]; then
         E_SET[$k]=no
       else

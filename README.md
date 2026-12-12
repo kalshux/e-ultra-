@@ -330,22 +330,25 @@ Run `e ultra` to open the settings. That's where you choose what `e` asks about,
 
 ```
 $ e ultra
-  1) Language                          [auto]
-  2) Ask before install/remove           [on]
-  3) Ask before deleting                 [on]
-  4) Ask before closing apps             [on]
-  5) Ask before service changes          [on]
-  6) Ask before restart/shutdown         [on]
-  7) Ask before move/copy               [off]
-  8) Ask before git push                 [on]
-  9) Ask before changing config files    [on]
-  10) Simplify level                 [0 full]
-  11) Explain each command               [on]
-  12) Delete to trash if possible        [on]
-  13) Local AI model (Ollama)  [qwen2.5-coder]
+  1) Language                               [auto]
+  2) Run sudo commands without my password  [off]
+  3) Ask before install/remove              [on]
+  4) Ask before deleting                    [on]
+  5) Ask before closing apps                [on]
+  6) Ask before service changes             [on]
+  7) Ask before restart/shutdown            [on]
+  8) Ask before move/copy                   [off]
+  9) Ask before git push                    [on]
+  10) Ask before changing config files       [on]
+  11) Simplify level                         [0 full]
+  12) Explain each command                   [on]
+  13) Delete to trash if possible            [on]
+  14) Local AI model (Ollama)                [qwen2.5-coder]
 ```
 
 On NixOS there's one more: whether apps go in `configuration.nix` or through `nix-env`.
+
+**Run sudo commands without my password.** `e` never saves your password. Turning this on adds a sudo rule, `/etc/sudoers.d/e-ultra`, that lets you run your package manager, `reboot` and `poweroff` without typing it. `e` shows exactly what it allows, asks first, and checks the rule with `visudo` before saving it. Everything else still asks for your password. Keep in mind that any program running as you could then install packages as root, so only turn it on if you're the only one using your account. Turn it off and the rule is deleted: `e ultra set no_password off`.
 
 Pick a number to switch it. Changes are saved straight away to `~/.config/e-ultra/config`.
 

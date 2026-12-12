@@ -497,6 +497,20 @@ TR=(
   ['Lists the apps that have updates. Install them with: e update everything']='Muestra las apps que tienen actualizaciones. Instálalas con: e update everything'
   ['Opens %s. Windows only lets you switch it there.']='Abre %s. Windows solo deja cambiarlo ahí.'
   ['Installs all updates, then turns the computer off.']='Instala todas las actualizaciones y luego apaga el equipo.'
+  ['Run sudo commands without my password']='Ejecutar comandos sudo sin mi contraseña'
+  ['Anything running as you could then install packages as root, so only turn this on if you are the only one using this account.']='Cualquier programa que se ejecute como tú podría instalar paquetes como root, así que actívalo solo si eres el único que usa esta cuenta.'
+  ['Can'\''t find visudo, which checks the rule before it'\''s saved.']='No encuentro visudo, que revisa la regla antes de guardarla.'
+  ['Done. e runs these without asking for your password. Turn it off with: e ultra set no_password off']='Listo. e ejecuta esto sin pedir tu contraseña. Desactívalo con: e ultra set no_password off'
+  ['Done. sudo asks for your password again.']='Listo. sudo vuelve a pedir tu contraseña.'
+  ['No package manager found to allow.']='No encontré ningún gestor de paquetes para permitir.'
+  ['This needs sudo, and it is not installed.']='Esto necesita sudo, y no está instalado.'
+  ['Turn it on?']='¿Activarlo?'
+  ['Windows has no sudo, so there'\''s nothing to turn on.']='Windows no tiene sudo, así que no hay nada que activar.'
+  ['You'\''re root, so e never needs a password.']='Eres root, así que e nunca necesita contraseña.'
+  ['Your username has characters sudo rules can'\''t use safely.']='Tu nombre de usuario tiene caracteres que las reglas de sudo no pueden usar con seguridad.'
+  ['e never saves your password. Instead, this adds a sudo rule so these run without one:']='e nunca guarda tu contraseña. En su lugar, esto añade una regla de sudo para que esto se ejecute sin ella:'
+  ['sudo asks for your password one last time:']='sudo te pide la contraseña una última vez:'
+  ['sudo didn'\''t accept the rule, so nothing was changed.']='sudo no aceptó la regla, así que no se cambió nada.'
   [__help__]='e {v}: di lo que quieres y e encuentra el comando.
 
   e qué está usando mi ram        e instala vlc

@@ -1033,6 +1033,31 @@ check '[[ "$(cat "$SANDBOX/wslclip" 2>/dev/null)" == "from wsl" ]]' "wsl: copy t
 check '[[ "$(XDG_CURRENT_DESKTOP=GNOME picked turn on dark mode)" == "gsettings set org.gnome.desktop.interface color-scheme prefer-dark" || -z "$(command -v gsettings)" ]]' "linux: dark mode on GNOME"
 check '[[ "$(said turn on dark mode)" != *"Essai"* ]]' "dark mode isn't read as French"
 
+# ── no password for e's sudo commands: a sudo rule, never a stored password ──
+npr() { bash -c '_t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$1/lib/settings.sh" 2>/dev/null; shift; "$@"' _ "$ROOT" "$@"; }
+NPB="$SANDBOX/npbin"; mkdir -p "$NPB"
+for t in pacman reboot poweroff; do printf '#!/bin/sh\nexit 0\n' > "$NPB/$t"; done; chmod +x "$NPB"/*
+NPRULE=$(PATH="$NPB:$PATH" npr _np_rule kal)
+check '[[ "$NPRULE" == *"kal ALL=(root) NOPASSWD: $NPB/pacman, "*"$NPB/reboot \"\", $NPB/poweroff \"\""* ]]' "the rule names the package manager, and reboot and poweroff with no arguments"
+VISUDO=$(command -v visudo || { [ -x /usr/sbin/visudo ] && echo /usr/sbin/visudo; })
+: "$NPRULE" "$VISUDO"   # used inside the checks below
+check '[[ -z "$VISUDO" ]] || { printf "%s\n" "$NPRULE" > "$SANDBOX/rule"; "$VISUDO" -cqf "$SANDBOX/rule"; }' "sudo accepts the rule"
+check '[[ -z "$(cat "$XDG_CONFIG_HOME"/e-ultra/* 2>/dev/null | grep -i pass | grep -vxE "no_password=(yes|no)")" ]]' "no password is ever saved in the config"
+if (( EUID == 0 )); then
+  check '[[ "$(run ultra set no_password on)" == *"You'"'"'re root"* && "$(run ultra show)" == *"without my password"*off* ]]' "as root: nothing to turn on"
+else
+  printf '#!/bin/sh\n"$@"\n' > "$NPB/sudo"; chmod +x "$NPB/sudo"
+  printf '#!/bin/sh\nexit 0\n' > "$NPB/visudo"; chmod +x "$NPB/visudo"
+  nps() { E_SUDOERS_FILE="$SANDBOX/e-ultra.sudoers" PATH="$NPB:$PATH" bash "$E" ultra set no_password "$@" 2>&1; }
+  echo n | nps on >/dev/null
+  check '[[ ! -e "$SANDBOX/e-ultra.sudoers" ]]' "saying no writes nothing"
+  echo y | nps on >/dev/null
+  check 'grep -q "NOPASSWD: $NPB/pacman" "$SANDBOX/e-ultra.sudoers" && [[ "$(run ultra show)" == *"without my password"*on* ]]' "saying yes adds the rule"
+  nps off >/dev/null
+  check '[[ ! -e "$SANDBOX/e-ultra.sudoers" && "$(run ultra show)" == *"without my password"*off* ]]' "off removes the rule"
+fi
+check '[[ "$(E_OS=windows run ultra set no_password on)" == *"no sudo"* ]]' "windows: says there's no sudo"
+
 # ── app names with a typo ────────────────────────────────────────────────────
 # an apt that knows every package except the misspelled ones
 TYB="$SANDBOX/typobin"; mkdir -p "$TYB"
