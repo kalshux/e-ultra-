@@ -814,6 +814,7 @@ burn_says() { E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" said "$@"; }
 check '[[ "$(burn burn downloads/nixos.iso to usb)" == "dd if=$HOME/Downloads/nixos.iso of=/dev/sdb bs=4M status=progress conv=fsync oflag=direct" ]]' "burn picks the only USB drive"
 check '[[ "$(burn_says flash downloads/nixos.iso to a usb drive)" == *"SanDisk Ultra"*"32"* ]]' "burn names the drive it will erase"
 check '[[ "$(burn make a bootable usb from downloads/nixos.iso)" == *"of=/dev/sdb"* ]]' "make a bootable usb"
+check '[[ "$(burn_says burn downloads/nixos.iso to usb)" != *"No such file"* ]]' "a drive without a vendor file prints no error"
 check '[[ "$(burn write downloads/nixos.iso to /dev/sdb)" == *"of=/dev/sdb"* ]]' "write to a named drive"
 check '[[ "$(burn_says burn downloads/nixos.iso to /dev/sda)" == *"not a USB drive"* ]]' "refuses a drive that isn't removable"
 check '[[ "$(burn_says burn downloads/missing.iso to usb)" == *"find"*"missing.iso"* ]]' "says when the ISO isn't there"

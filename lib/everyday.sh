@@ -65,7 +65,7 @@ _e_temp() {
   local z t n found=0
   for z in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp1_input; do
     [[ -r "$z" ]] || continue
-    read -r t < "$z" 2>/dev/null || continue
+    { read -r t < "$z"; } 2>/dev/null || continue
     [[ "$t" =~ ^[0-9]+$ ]] || continue
     n=$(cat "${z%/*}/type" 2>/dev/null || cat "${z%/*}/name" 2>/dev/null)
     printf '%-16s %d.%d°C\n' "${n:-sensor}" $(( t / 1000 )) $(( t % 1000 / 100 ))
@@ -153,13 +153,13 @@ _e_top_proc() {
     local -A a=()
     local -a f
     for p in /proc/[0-9]*; do
-      read -ra f < "$p/stat" 2>/dev/null || continue
+      { read -ra f < "$p/stat"; } 2>/dev/null || continue
       a[${p#/proc/}]=$(( f[13] + f[14] ))
     done
     sleep 1
     local hz; hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
     for p in /proc/[0-9]*; do
-      read -ra f < "$p/stat" 2>/dev/null || continue
+      { read -ra f < "$p/stat"; } 2>/dev/null || continue
       [[ -n "${a[${p#/proc/}]:-}" ]] || continue
       name="${f[1]#(}"; name="${name%)}"
       v=$(( f[13] + f[14] - a[${p#/proc/}] ))
@@ -200,7 +200,7 @@ _e_resolution() {
   if _e_hypr; then _e_monitors; return; fi
   for d in /sys/class/drm/*-*; do
     [[ "$(cat "$d/status" 2>/dev/null)" == connected ]] || continue
-    read -r m < "$d/modes" 2>/dev/null || continue
+    { read -r m < "$d/modes"; } 2>/dev/null || continue
     echo "${d##*/card[0-9]-}: $m"; found=1
   done
   (( found )) && return
@@ -365,9 +365,9 @@ _e_usb_drives() {
 # "SanDisk Ultra, 32 GB"
 _e_drive_info() {
   local d="${E_SYS_BLOCK:-/sys/block}/$1" model="" vendor="" sz=0
-  read -r model < "$d/device/model" 2>/dev/null || true
-  read -r vendor < "$d/device/vendor" 2>/dev/null || true
-  read -r sz < "$d/size" 2>/dev/null || true
+  { read -r model < "$d/device/model"; } 2>/dev/null || true
+  { read -r vendor < "$d/device/vendor"; } 2>/dev/null || true
+  { read -r sz < "$d/size"; } 2>/dev/null || true
   model="${model%"${model##*[![:space:]]}"}"; vendor="${vendor%"${vendor##*[![:space:]]}"}"
   [[ -n "$model" ]] || model="${vendor:-USB drive}"
   echo "$model, $(( sz * 512 / 1000000000 )) GB"
