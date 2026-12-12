@@ -576,6 +576,8 @@ declare -f _plugins_run &>/dev/null && _plugins_run
 X_SHOW=""; X_DIR="."
 _E_WIN=false; declare -f _e_on_windows &>/dev/null && _e_on_windows && _E_WIN=true
 [[ -z "$CMD" ]] && $_E_WIN && { _windows_match || true; }
+# installs, removals, closing apps and power: ask first, like on Linux
+$_E_WIN && case "$INTENT" in power-cancel) ;; package-install|package-remove|x-install|kill|restart-app|x-delete|power-*|x-power) IS_DESTRUCTIVE=true ;; esac
 
 # ── ALIASES / SHORT FORMS ─────────────────────────────────────────────────────
 if [[ -z "$CMD" ]]; then

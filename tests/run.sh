@@ -1000,6 +1000,9 @@ check '[[ "$(E_OPEN_CMD= wn picked open google.com)" == "start https://google.co
 check '[[ "$(picked open google.com)" == "xdg-open https://google.com >/dev/null 2>&1 &" ]]' "open a site without https://"
 # "${S}?" ("+?") works with glibc but is an error in Git Bash's regex library
 check '! grep -qF "{S}?" "$ROOT"/e "$ROOT"/lib/*.sh && ! grep -qF "{S}*" "$ROOT"/e "$ROOT"/lib/*.sh' "no lazy repeats in patterns (Windows can't read them)"
+for q in "install obs studio" "uninstall discord" "update everything" "close chrome" "restart explorer" "empty the trash" "burn linux.iso to usb"; do
+  check '[[ "$(echo n | wn bash "$E" $q 2>&1)" == *"Cancelled. Nothing was changed."* ]]' "windows: asks before: $q"
+done
 check '[[ "$(wn said show temperature)" == *"doesn'"'"'t do this on Windows yet"* ]]' "windows: a Linux-only request says so"
 check '[[ "$(wn said turn on dark mode)" == *"Switches to dark mode."* ]]' "windows: dark mode"
 check '[[ "$(wn said close chrome)" == *"the same as clicking its X"* && "$(wn said force kill chrome)" == *"Unsaved work is lost"* ]]' "windows: close and force-close are explained"
