@@ -17,7 +17,8 @@ sudo apt install ./e-ultra_1.7-1_all.deb
 sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra-1.7-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-sudo pacman -U https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra-1.7-1-any.pkg.tar.zst
+curl -LO https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra-1.7-1-any.pkg.tar.zst
+sudo pacman -U ./e-ultra-1.7-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).

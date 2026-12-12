@@ -135,7 +135,10 @@ _e_self_update() {
   _t 'Updating e ultra %s to %s...' "$VERSION" "$latest"; echo
   case "$kind" in
     git)    git -C "$d" pull --ff-only || return 1 ;;
-    pacman) _e_sudo pacman -U --noconfirm "$E_UPDATE_DL/v$latest/e-ultra-$latest-1-any.pkg.tar.zst" || return 1 ;;
+    # pacman -U with a link also wants a .sig file; a downloaded file doesn't
+    pacman) f=$(_e_update_pkgfile "e-ultra-$latest-1-any.pkg.tar.zst" "$latest") || return 1
+            _e_sudo pacman -U --noconfirm "$f" || { rm -rf "$(dirname "$f")"; return 1; }
+            rm -rf "$(dirname "$f")" ;;
     dpkg)   f=$(_e_update_pkgfile "e-ultra_${latest}-1_all.deb" "$latest") || return 1
             _e_sudo apt-get install -y "$f" || { rm -rf "$(dirname "$f")"; return 1; }
             rm -rf "$(dirname "$f")" ;;

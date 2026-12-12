@@ -674,6 +674,11 @@ run ultra set confirm_install yes >/dev/null
 su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="${LIBDIR:-$ROOT/lib}"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
 check '[[ "$(E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" == *"9.9 is out"* ]]' "after a system update, e mentions its own update"
 check '[[ -z "$(V=9.9 E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" ]]' "no notice when e is up to date"
+# pacman wants a .sig next to a package it downloads itself, so e downloads it first
+mkdir -p "$REL/v9.9" "$SANDBOX/pacupd"; echo pkg > "$REL/v9.9/e-ultra-9.9-1-any.pkg.tar.zst"
+printf '#!/bin/sh\necho "$@" > "%s/pacupd/args"; [ -f "$3" ]\n' "$SANDBOX" > "$SANDBOX/pacupd/pacman"; chmod +x "$SANDBOX/pacupd/pacman"
+PATH="$SANDBOX/pacupd:$PATH" E_UPDATE_API="file://$REL/latest.json" E_UPDATE_DL="file://$REL" su9 eval '_e_install_kind() { echo pacman; }; _e_sudo() { "$@"; }; _e_self_update' >/dev/null
+check '[[ "$(cat "$SANDBOX/pacupd/args" 2>/dev/null)" == "-U --noconfirm /"*"/e-ultra-9.9-1-any.pkg.tar.zst" ]]' "arch: update installs a downloaded file, not a URL"
 mkdir -p "$SANDBOX/clone/.git" "$SANDBOX/clone/lib"
 check '[[ "$(LIBDIR="$SANDBOX/clone/lib" su9 _e_install_kind)" == git ]]' "a git checkout updates with git"
 check '[[ "$(LIBDIR="$SANDBOX/prefix/share/e-ultra/lib" su9 _e_install_kind)" == copy ]]' "an install.sh copy updates from the release download"
