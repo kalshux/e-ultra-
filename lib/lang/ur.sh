@@ -457,6 +457,12 @@ TR=(
   ['Shows what you last copied.']='آپ نے آخری بار جو کاپی کیا، وہ دکھاتا ہے۔'
   ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='%s کو configuration.nix میں شامل کرتا ہے اور سسٹم دوبارہ بناتا ہے، تاکہ یہ انسٹال رہے۔'
   ['Takes %s out of configuration.nix and rebuilds the system.']='%s کو configuration.nix سے ہٹاتا ہے اور سسٹم دوبارہ بناتا ہے۔'
+  ['Which USB drive should %s go on?']='%s کس USB ڈرائیو پر جائے؟'
+  ['Which file should go on the USB drive?']='USB ڈرائیو پر کون سی فائل جائے؟'
+  ['No ISO files in Downloads or this folder. Say which one, like: e burn ~/linux.iso to usb']='Downloads یا اس فولڈر میں کوئی ISO فائل نہیں۔ بتائیں کون سی، جیسے: e burn ~/linux.iso to usb'
+  ['Wallpaper set.']='وال پیپر لگ گیا۔'
+  ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE میں نائٹ لائٹ پہلے سے ہے: System Settings، پھر Display، پھر Night Light.'
+  ['Lists the apps that have windows open.']='جن ایپس کی ونڈوز کھلی ہیں، انہیں دکھاتا ہے۔'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے

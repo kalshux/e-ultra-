@@ -164,20 +164,36 @@ $ e show my keybinds
   SUPER + SHIFT + 3        movetoworkspace 3
 ```
 
-Locking uses `hyprlock`, night light uses `hyprsunset`, the color picker is `hyprpicker`, and area screenshots use `grim` and `slurp`. Wallpapers go through `swww` or `hyprpaper`, whichever you run. If a tool is missing, `e` names the package to install. Workspaces, windows and keybinds also work on Sway. `e edit hyprland config` opens `hyprland.conf`, and `hyprlock`, `hypridle`, `hyprpaper`, `waybar`, `wofi`, `rofi`, `mako` and `dunst` configs work the same way.
+Locking uses `hyprlock`, night light uses `hyprsunset`, the color picker is `hyprpicker`, and area screenshots use `grim` and `slurp`. Wallpapers go through `swww` or `hyprpaper`, whichever you run. If a tool is missing, `e` names the package to install. Workspaces, windows and keybinds also work on Sway. Setting the wallpaper also works on GNOME and KDE, night light on GNOME (on KDE, `e` tells you where its own Night Light setting is), and the clipboard anywhere `wl-clipboard` or `xclip` is installed. `e edit hyprland config` opens `hyprland.conf`, and `hyprlock`, `hypridle`, `hyprpaper`, `waybar`, `wofi`, `rofi`, `mako` and `dunst` configs work the same way.
 
 ## Writing an ISO to a USB drive
 
 You don't need Etcher or Rufus to make a bootable USB drive:
 
 ```
-$ e burn nixos.iso to usb
+$ e burn downloads/nixos.iso to usb
    → sudo dd if=/home/sam/Downloads/nixos.iso of=/dev/sdb bs=4M status=progress conv=fsync oflag=direct
      Writes nixos.iso to SanDisk Ultra, 32 GB (/dev/sdb). Everything on that drive is erased.
    Run it? [y/N]
 ```
 
-`e` only writes to USB drives. It refuses a disk that isn't removable and the drive your system runs from, and when more than one USB drive is plugged in it lists them and asks you to name one (`e burn nixos.iso to /dev/sdc`). It always asks before writing, even if you turned off the other questions. "flash", "write" and "make a bootable usb from nixos.iso" work too.
+When more than one USB drive is plugged in, `e` asks which one in a menu:
+
+```
+  ╭──────────────────────────────────────────────────╮
+  │  e: burn                                         │
+  ├──────────────────────────────────────────────────┤
+  │  Which USB drive should nixos.iso go on?         │
+  ├──────────────────────────────────────────────────┤
+  │  1)  /dev/sdb   SanDisk Ultra, 32 GB             │
+  │  2)  /dev/sdc   Kingston DataTraveler, 16 GB     │
+  │  q)  cancel                                      │
+  ╰──────────────────────────────────────────────────╯
+```
+
+`e burn` on its own does the same for the file: it lists the ISO and IMG files in your Downloads folder and the folder you're in. You can also name the drive yourself (`e burn nixos.iso to /dev/sdc`).
+
+`e` only writes to USB drives. It refuses a disk that isn't removable and the drive your system runs from. It always asks before writing, even if you turned off the other questions. "flash", "write" and "make a bootable usb from nixos.iso" work too.
 
 ## Android apps
 

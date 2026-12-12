@@ -43,7 +43,7 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %changelog
 * Sat Dec 12 2026 kalshux <kalshux@users.noreply.github.com> - 1.6-1
 - Hyprland: workspaces, windows, keybinds, area screenshots, wallpaper, night light, color picker
-- New: e burn file.iso to usb writes an ISO to a USB drive
+- New: e burn file.iso to usb writes an ISO to a USB drive, with a menu to pick the drive
 - Installs on NixOS use the right channel, and there's a Nix package and flake
 - Two-word app names with a typo are corrected instead of split
 

@@ -457,6 +457,12 @@ TR=(
   ['Shows what you last copied.']='마지막으로 복사한 걸 보여줘요.'
   ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='%s을(를) configuration.nix에 넣고 시스템을 다시 빌드해요. 계속 설치된 채로 남아요.'
   ['Takes %s out of configuration.nix and rebuilds the system.']='%s을(를) configuration.nix에서 빼고 시스템을 다시 빌드해요.'
+  ['Which USB drive should %s go on?']='%s을(를) 어느 USB 드라이브에 쓸까요?'
+  ['Which file should go on the USB drive?']='어떤 파일을 USB 드라이브에 쓸까요?'
+  ['No ISO files in Downloads or this folder. Say which one, like: e burn ~/linux.iso to usb']='다운로드 폴더나 이 폴더에 ISO 파일이 없어요. 파일을 알려 주세요. 예: e burn ~/linux.iso to usb'
+  ['Wallpaper set.']='배경화면을 바꿨어요.'
+  ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE에는 야간 모드가 들어 있어요: 시스템 설정, 디스플레이, 야간 색상 순서로 가세요.'
+  ['Lists the apps that have windows open.']='창이 열려 있는 앱을 보여줘요.'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘

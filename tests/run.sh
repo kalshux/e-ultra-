@@ -451,8 +451,8 @@ pk expect "_e_android_app fdroid"                     "install f droid"
 pk expect "_e_android_app fdroid"                     "install the fdroid app"
 pk expect_says "Can't find zzqx"                      "install zzqx"
 pk expect_says "vlc-plugins-all"                      "install vl"
-pk expect "_src_install aur google-chrome"            "install chrome"
-E_PKG_MGR=apt expect "_src_install flathub com.spotify.Client" "install spotify"
+pk expect "-S --needed google-chrome"            "install chrome"
+E_PKG_MGR=apt expect "flatpak install --user flathub com.spotify.Client" "install spotify"
 E_PKG_MGR=brew expect "brew install zzqx"             "install zzqx"
 
 # NixOS: install by editing configuration.nix, and leave files e can't understand alone
@@ -552,16 +552,16 @@ check '[[ "$(PATH="$NOWD" E_PKG_MGR=xyz ad _e_android_app)" == *"docs.waydro.id"
 
 
 # install from other sources: the AUR, Flathub, or another distro in a box
-expect "_src_install flathub org.videolan.VLC"        "install vlc from flathub"
-expect "_src_install flathub com.visualstudio.code"   "install vs code from flatpak"
+expect "flatpak install --user flathub org.videolan.VLC"        "install vlc from flathub"
+expect "flatpak install --user flathub com.visualstudio.code"   "install vs code from flatpak"
 expect_not "apt-get install"                          "install vs code from flatpak"
-expect "_src_install flathub htop"                    "install htop from flathub"
-expect "_src_install ubuntu htop"                     "install htop from ubuntu"
-expect "_src_install debian vlc && _src_install debian gimp" "install vlc and gimp from debian"
-expect "_src_remove fedora htop"                      "remove htop from fedora"
-expect "_src_remove flathub org.videolan.VLC"         "uninstall vlc from flathub"
-expect "_src_install aur yay"                         "install yay from aur"
-expect "_src_install aur yay"                         "get yay from the aur"
+expect "flatpak install --user flathub htop"                    "install htop from flathub"
+expect "distrobox enter e-ubuntu -- sh -c \"apt-get update && apt-get install -y htop\""                     "install htop from ubuntu"
+expect "install -y vlc\" && distrobox enter e-debian -- sh -c \"apt-get update && apt-get install -y gimp\"" "install vlc and gimp from debian"
+expect "distrobox enter e-fedora -- sh -c \"dnf remove -y htop\""                      "remove htop from fedora"
+expect "flatpak uninstall --user org.videolan.VLC"         "uninstall vlc from flathub"
+expect "-S --needed yay"                         "install yay from aur"
+expect "-S --needed yay"                         "get yay from the aur"
 expect_says "Flathub"                                 "install vlc from flathub"
 expect_says "in a box running Ubuntu"                 "install htop from ubuntu"
 expect_says "Installs vs code from Flathub"           "install vs code from flatpak"
@@ -812,6 +812,7 @@ head -c 4096 /dev/zero > "$HOME/Downloads/nixos.iso"
 burn() { E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" picked "$@"; }
 burn_says() { E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" said "$@"; }
 check '[[ "$(burn burn downloads/nixos.iso to usb)" == "dd if=$HOME/Downloads/nixos.iso of=/dev/sdb bs=4M status=progress conv=fsync oflag=direct" ]]' "burn picks the only USB drive"
+check '[[ "$(burn burn an iso to usb)" == "dd if=$HOME/Downloads/nixos.iso of=/dev/sdb"* ]]' "no file named: uses the ISO in Downloads"
 check '[[ "$(burn_says flash downloads/nixos.iso to a usb drive)" == *"SanDisk Ultra"*"32"* ]]' "burn names the drive it will erase"
 check '[[ "$(burn make a bootable usb from downloads/nixos.iso)" == *"of=/dev/sdb"* ]]' "make a bootable usb"
 check '[[ "$(burn_says burn downloads/nixos.iso to usb)" != *"No such file"* ]]' "a drive without a vendor file prints no error"
@@ -820,6 +821,10 @@ check '[[ "$(burn_says burn downloads/nixos.iso to /dev/sda)" == *"not a USB dri
 check '[[ "$(burn_says burn downloads/missing.iso to usb)" == *"find"*"missing.iso"* ]]' "says when the ISO isn't there"
 echo 1 > "$SB/sda/removable"
 check '[[ "$(burn_says burn downloads/nixos.iso to usb)" == *"/dev/sda"*"/dev/sdb"* ]]' "two USB drives: asks which one"
+pick() { printf '%s\nn\n' "$1" | E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" bash "$E" burn downloads/nixos.iso to usb 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
+check '[[ "$(pick 1)" == *"1)  /dev/sda"*"Samsung SSD"*"2)  /dev/sdb"*"SanDisk Ultra"*"of=/dev/sda "* ]]' "two USB drives: a menu to pick one"
+check '[[ "$(pick 2)" == *"of=/dev/sdb "*"Run it?"* ]]' "the menu's choice is the drive that gets written"
+check '[[ "$(pick q)" == *"Cancelled"* && "$(pick q)" != *"dd if="* ]]' "the drive menu can be cancelled"
 echo 0 > "$SB/sda/removable"; printf '/dev/sdb1 / ext4 rw 0 0\n' > "$SANDBOX/mounts"
 check '[[ "$(burn_says burn downloads/nixos.iso to usb)" == *"running from"* ]]' "refuses the drive the system runs from"
 printf '/dev/nvme0n1p2 / ext4 rw 0 0\n' > "$SANDBOX/mounts"; echo 0 > "$SB/sdb/removable"
@@ -855,7 +860,7 @@ case "$1" in
   monitors) printf 'Monitor DP-1 (ID 0):\n\t2560x1440@143.99600 at 0x0\n\n' ;;
 esac
 STUB
-for t in hyprlock hyprsunset hyprpicker grim slurp wl-copy wl-paste pkill setsid; do
+for t in hyprlock hyprsunset hyprpicker grim slurp wl-copy wl-paste pkill setsid swww; do
   printf '#!/bin/sh\necho "%s $*" >> "$HYLOG"\n[ %s = slurp ] && echo "1,1 9x9"\nexit 0\n' "$t" "$t" > "$HYB/$t"
 done
 printf '#!/bin/sh\nexit 1\n' > "$HYB/pidof"; chmod +x "$HYB"/*

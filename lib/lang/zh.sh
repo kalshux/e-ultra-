@@ -457,6 +457,12 @@ TR=(
   ['Shows what you last copied.']='显示你最后复制的内容。'
   ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='把 %s 加进 configuration.nix 并重建系统，让它一直保留。'
   ['Takes %s out of configuration.nix and rebuilds the system.']='从 configuration.nix 里去掉 %s 并重建系统。'
+  ['Which USB drive should %s go on?']='把 %s 写到哪个 U 盘？'
+  ['Which file should go on the USB drive?']='把哪个文件写到 U 盘？'
+  ['No ISO files in Downloads or this folder. Say which one, like: e burn ~/linux.iso to usb']='下载文件夹和当前文件夹里都没有 ISO 文件。请指定，例如：e burn ~/linux.iso to usb'
+  ['Wallpaper set.']='壁纸已设置。'
+  ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE 自带夜间模式：系统设置，然后显示，然后夜间颜色。'
+  ['Lists the apps that have windows open.']='列出有打开窗口的应用。'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

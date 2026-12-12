@@ -400,9 +400,33 @@ _e_sudo() {
 }
 
 # _ev_burn ISO TARGET: checks, then sets CMD; TARGET is "usb" or /dev/NAME
+# ISO and IMG files in Downloads and the current folder, newest first
+_e_iso_files() {
+  local -; set +f
+  local dl f; dl=$(_xdg DOWNLOAD Downloads 2>/dev/null) || dl="$HOME/Downloads"
+  local -a where=("$dl"/*.iso "$dl"/*.img)
+  [[ "$PWD" -ef "$dl" ]] || where+=("$PWD"/*.iso "$PWD"/*.img)
+  local -a isofiles=()
+  for f in "${where[@]}"; do [[ -f "$f" ]] && isofiles+=("$f"); done
+  (( ${#isofiles[@]} )) && ls -t -- "${isofiles[@]}" 2>/dev/null | head -20
+}
 _ev_burn() {
   local iso target="$2" name="" n d list=""
   local -a drives
+  if [[ -z "$1" ]]; then
+    # no file named: pick one from a menu
+    local -a isos=()
+    mapfile -t isos < <(_e_iso_files)
+    if (( ${#isos[@]} == 0 )); then echo -e "  ${CR}e:${C0} $(_t 'No ISO files in Downloads or this folder. Say which one, like: e burn ~/linux.iso to usb')"; exit 1; fi
+    if (( ${#isos[@]} == 1 )) || $DRY_RUN; then set -- "${isos[0]}" "$2"
+    else
+      local -a short=()
+      for d in "${isos[@]}"; do short+=("$(_human_path "$d")"); done
+      n=$(helper_box "e: burn" "$(_t 'Which file should go on the USB drive?')" "${short[@]}")
+      (( n > 0 )) || { echo "   $(_t 'Cancelled. Nothing was changed.')"; exit 0; }
+      set -- "${isos[n-1]}" "$2"
+    fi
+  fi
   iso=$(_path "$1")
   if [[ ! -f "$iso" ]]; then echo -e "  ${CR}e:${C0} $(_t "Can't find %s." "$1")"; exit 1; fi
   mapfile -t drives < <(_e_usb_drives)
@@ -417,10 +441,19 @@ _ev_burn() {
     if (( ${#drives[@]} == 0 )); then echo -e "  ${CR}e:${C0} $(_t 'No USB drive found. Plug one in and try again.')"; exit 1; fi
     if (( ${#free[@]} == 0 )); then echo -e "  ${CR}e:${C0} $(_t "%s is the drive this system is running from. e won't erase it." "/dev/${drives[0]}")"; exit 1; fi
     if (( ${#free[@]} > 1 )); then
-      for d in "${free[@]}"; do list+="${list:+, }/dev/$d ($(_e_drive_info "$d"))"; done
-      echo -e "  ${CY}$(_t 'More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s' "$list" "$1" "/dev/${free[0]}")${C0}"; exit 1
+      if $DRY_RUN; then
+        for d in "${free[@]}"; do list+="${list:+, }/dev/$d ($(_e_drive_info "$d"))"; done
+        echo -e "  ${CY}$(_t 'More than one USB drive is plugged in: %s. Say which one, like: e burn %s to %s' "$list" "$1" "/dev/${free[0]}")${C0}"; exit 1
+      fi
+      # more than one: let them pick from a menu
+      local -a labels=()
+      for d in "${free[@]}"; do labels+=("/dev/$d   $(_e_drive_info "$d")"); done
+      n=$(helper_box "e: burn" "$(_t 'Which USB drive should %s go on?' "${iso##*/}")" "${labels[@]}")
+      (( n > 0 )) || { echo "   $(_t 'Cancelled. Nothing was changed.')"; exit 0; }
+      name="${free[n-1]}"
+    else
+      name="${free[0]}"
     fi
-    name="${free[0]}"
   fi
   if _e_drive_busy "$name"; then echo -e "  ${CR}e:${C0} $(_t "%s is the drive this system is running from. e won't erase it." "/dev/$name")"; exit 1; fi
   CMD="_e_burn $(_q "$iso") /dev/$name"
@@ -445,6 +478,8 @@ _e_timer() {
 # ── Hyprland and other Wayland desktops ──────────────────────────────────────
 _e_hypr() { [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl &>/dev/null; }
 _e_sway() { [[ -n "${SWAYSOCK:-}" ]] && command -v swaymsg &>/dev/null; }
+_e_kde()   { [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; }
+_e_gnome() { [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]] && command -v gsettings &>/dev/null; }
 # where the desktop-only commands work, or a message saying where they do
 _e_need_wm() {
   _e_hypr || _e_sway && return 0
@@ -474,7 +509,10 @@ _e_workspace() {
 # open windows, one per line: workspace, app, title
 _e_windows() {
   _e_need_wm || return 1
-  if ! _e_hypr; then swaymsg -t get_tree | grep -o '"name": *"[^"]*"' | sed 's/"name": *//; s/"//g' | grep -v '^__i3\|^root$'; return; fi
+  if ! _e_hypr; then
+    swaymsg -t get_tree | grep -oE '"(app_id|class)": *"[^"]+"' | sed -E 's/"(app_id|class)": *//; s/"//g' | sort | uniq -c | while read -r c w; do printf '  %-20s %s\n' "$w" "$( (( c > 1 )) && echo "×$c")"; done
+    return
+  fi
   local line ws="" cls="" title="" n=0
   while IFS= read -r line; do
     line="${line#"${line%%[![:space:]]*}"}"
@@ -538,8 +576,8 @@ _e_wallpaper_show() {
   if command -v swww &>/dev/null; then echo "swww img $1"
   elif pidof hyprpaper &>/dev/null; then echo "hyprctl hyprpaper reload ,$1"
   elif command -v swaybg &>/dev/null && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then echo "swaybg -m fill -i $1"
-  elif command -v gsettings &>/dev/null; then echo "gsettings set org.gnome.desktop.background picture-uri file://$1"
-  elif command -v plasma-apply-wallpaperimage &>/dev/null; then echo "plasma-apply-wallpaperimage $1"
+  elif _e_kde && command -v plasma-apply-wallpaperimage &>/dev/null; then echo "plasma-apply-wallpaperimage $1"
+  elif _e_gnome; then echo "gsettings set org.gnome.desktop.background picture-uri file://$1"
   else echo "swww, hyprpaper or swaybg"; fi
 }
 _e_wallpaper() {
@@ -552,10 +590,12 @@ _e_wallpaper() {
     hyprctl -q hyprpaper reload ",$f" 2>/dev/null || { hyprctl -q hyprpaper preload "$f"; hyprctl -q hyprpaper wallpaper ",$f"; }
   elif command -v swaybg &>/dev/null && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
     pkill -x swaybg 2>/dev/null; (setsid swaybg -m fill -i "$f" &>/dev/null &)
-  elif command -v gsettings &>/dev/null && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.background; then
-    gsettings set org.gnome.desktop.background picture-uri "file://$f"
+  elif _e_kde && command -v plasma-apply-wallpaperimage &>/dev/null; then
+    plasma-apply-wallpaperimage "$f" >/dev/null && { _t 'Wallpaper set.'; echo; }; return
+  elif _e_gnome; then
+    gsettings set org.gnome.desktop.background picture-uri "file://$f" || return 1
     gsettings set org.gnome.desktop.background picture-uri-dark "file://$f" 2>/dev/null || true
-  elif command -v plasma-apply-wallpaperimage &>/dev/null; then plasma-apply-wallpaperimage "$f"
+    _t 'Wallpaper set.'; echo; return 0
   else _t 'Setting the wallpaper needs a wallpaper program. Get one with: e install swww'; echo; return 1; fi
   _t 'Wallpaper set. To keep it after a restart, add it to your config too.'; echo
 }
@@ -563,23 +603,27 @@ _e_wallpaper() {
 _e_night_show() {
   if [[ "$1" == off ]]; then
     if command -v hyprsunset &>/dev/null; then echo "pkill hyprsunset"; elif command -v wlsunset &>/dev/null; then echo "pkill wlsunset"
-    elif command -v gammastep &>/dev/null; then echo "pkill gammastep"; else echo "gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false"; fi
+    elif command -v gammastep &>/dev/null; then echo "pkill gammastep"; elif _e_gnome; then echo "gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false"
+    else echo "hyprsunset, wlsunset or gammastep"; fi
   elif _e_hypr && command -v hyprsunset &>/dev/null; then echo "hyprsunset -t 4000"
-  elif command -v wlsunset &>/dev/null; then echo "wlsunset -T 4001 -t 4000"
+  elif command -v wlsunset &>/dev/null && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then echo "wlsunset -T 4001 -t 4000"
+  elif _e_gnome; then echo "gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true"
+  elif _e_kde; then echo "System Settings → Display → Night Light"
   elif command -v gammastep &>/dev/null; then echo "gammastep -O 4000"
-  else echo "gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true"; fi
+  else echo "hyprsunset, wlsunset or gammastep"; fi
 }
 # _e_night on|off
 _e_night() {
   if [[ "$1" == off ]]; then
     pkill -x hyprsunset 2>/dev/null; pkill -x wlsunset 2>/dev/null; pkill -x gammastep 2>/dev/null
-    command -v gsettings &>/dev/null && gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false 2>/dev/null
+    _e_gnome && gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false 2>/dev/null
     _t 'Night light is off.'; echo; return 0
   fi
   if _e_hypr && command -v hyprsunset &>/dev/null; then pkill -x hyprsunset 2>/dev/null; (setsid hyprsunset -t 4000 &>/dev/null &)
   elif command -v wlsunset &>/dev/null && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then (setsid wlsunset -T 4001 -t 4000 &>/dev/null &)
+  elif _e_gnome && gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true 2>/dev/null; then :
+  elif _e_kde; then _t 'KDE has night light built in: System Settings, then Display, then Night Light.'; echo; return 0
   elif command -v gammastep &>/dev/null; then (setsid gammastep -O 4000 &>/dev/null &)
-  elif command -v gsettings &>/dev/null && gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true 2>/dev/null; then :
   else
     if _e_hypr; then _t 'Night light needs hyprsunset. Get it with: e install hyprsunset'
     else _t 'Night light needs gammastep. Get it with: e install gammastep'; fi
@@ -774,6 +818,8 @@ _everyday() {
     _ev_burn "${BASH_REMATCH[4]}" "$m"
   elif [[ "$INPUT" =~ ^(burn|flash)${S}(the${S})?(iso${S}|image${S})?([^[:space:]]+\.(iso|img))$ ]]; then
     _ev_burn "${BASH_REMATCH[4]}" usb
+  elif [[ "$i" =~ ^(burn|flash|write)(${S}(an?|the|my))?(${S}(iso|image|linux${S}iso))?(${S}(to|on|onto)(${S}(a|the|my))?${S}${U})?$|^(make|create)${S}(a${S})?(bootable${S})(usb|usb${S}drive|usb${S}stick|flash${S}drive)$ ]]; then
+    _ev_burn "" usb
   elif [[ "$INPUT" =~ ^(make|create)${S}(a${S})?(bootable${S})?(usb|usb${S}drive|usb${S}stick|flash${S}drive)${S}(from|with|out${S}of|for)${S}(.+\.(iso|img))$ ]]; then
     _ev_burn "${BASH_REMATCH[6]}" usb
   # ports
@@ -838,8 +884,9 @@ _everyday() {
     CMD="_e_workspace movetoworkspace $m"; INTENT="x"; _X 'Moves this window to workspace %s.' "$m"
     if _e_sway && ! _e_hypr; then X_SHOW="swaymsg move container to workspace number $m"; else X_SHOW="hyprctl dispatch movetoworkspace $m"; fi
   elif [[ "$i" =~ ^(list|show)(${S}me)?(${S}(all|my|the))?(${S}open)?${S}windows$|^what${S}windows${S}(are${S})?open$|^(which|what)${S}(apps|programs)${S}are${S}open$ ]]; then
-    CMD="_e_windows"; INTENT="x"; _X 'Lists the open windows and the workspace each one is on.'
-    if _e_sway && ! _e_hypr; then X_SHOW="swaymsg -t get_tree"; else X_SHOW="hyprctl clients"; fi
+    CMD="_e_windows"; INTENT="x"
+    if _e_sway && ! _e_hypr; then X_SHOW="swaymsg -t get_tree"; _X 'Lists the apps that have windows open.'
+    else X_SHOW="hyprctl clients"; _X 'Lists the open windows and the workspace each one is on.'; fi
   elif [[ "$i" =~ ^(show|list)(${S}me)?(${S}(all|my|the))?${S}(keybinds|keybindings|key${S}bindings|shortcuts|keyboard${S}shortcuts|hotkeys|binds)$|^what${S}are${S}(my|the)${S}(keybinds|keybindings|shortcuts|keyboard${S}shortcuts|hotkeys)$ ]]; then
     CMD="_e_binds"; INTENT="x"; _X 'Lists your keyboard shortcuts.'
     if _e_sway && ! _e_hypr; then X_SHOW="grep bindsym ~/.config/sway/config"; else X_SHOW="hyprctl binds"; fi

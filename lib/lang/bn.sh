@@ -457,6 +457,12 @@ TR=(
   ['Shows what you last copied.']='শেষবার যা কপি করেছেন তা দেখায়।'
   ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='%s configuration.nix-এ যোগ করে সিস্টেম আবার বানায়, যাতে এটা ইনস্টল থাকে।'
   ['Takes %s out of configuration.nix and rebuilds the system.']='%s configuration.nix থেকে সরিয়ে সিস্টেম আবার বানায়।'
+  ['Which USB drive should %s go on?']='%s কোন USB ড্রাইভে যাবে?'
+  ['Which file should go on the USB drive?']='USB ড্রাইভে কোন ফাইল যাবে?'
+  ['No ISO files in Downloads or this folder. Say which one, like: e burn ~/linux.iso to usb']='Downloads বা এই ফোল্ডারে কোনো ISO ফাইল নেই। কোনটা বলুন, যেমন: e burn ~/linux.iso to usb'
+  ['Wallpaper set.']='ওয়ালপেপার সেট হয়েছে।'
+  ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE-তে নাইট লাইট আগে থেকেই আছে: System Settings, তারপর Display, তারপর Night Light.'
+  ['Lists the apps that have windows open.']='যেসব অ্যাপের উইন্ডো খোলা, সেগুলো দেখায়।'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো

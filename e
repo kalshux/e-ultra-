@@ -1605,6 +1605,26 @@ _simplify
 # a tool is missing: answer from /proc and /sys instead
 _FB_SHOW=""
 declare -f _e_fallback &>/dev/null && _e_fallback
+# installs from the AUR, Flathub or a distro box: show the commands they run
+_e_show_src() {
+  local out="" part rest="$1" h
+  while [[ -n "$rest" ]]; do
+    if [[ "$rest" == *" && "* ]]; then part="${rest%% && *}"; rest="${rest#* && }"; else part="$rest"; rest=""; fi
+    if [[ "$part" =~ ^_src_(install|remove)\ ([a-z]+)\ (.+)$ ]]; then
+      local act="${BASH_REMATCH[1]}" src="${BASH_REMATCH[2]}" n="${BASH_REMATCH[3]}"
+      case "$src:$act" in
+        aur:install) h=$(_src_aur_helper 2>/dev/null) || h=yay; part="$h -S --needed $n" ;;
+        aur:remove) part="sudo pacman -Rns $n" ;;
+        flathub:install|flatpak:install) part="flatpak install --user flathub $n" ;;
+        flathub:remove|flatpak:remove) part="flatpak uninstall --user $n" ;;
+        *) part="distrobox enter e-$src -- sh -c \"$(_src_box_cmd "$src" "$act" "$n" 2>/dev/null)\"" ;;
+      esac
+    fi
+    out+="${out:+ && }$part"
+  done
+  printf '%s\n' "$out"
+}
+[[ -z "$X_SHOW" && "$CMD" == *_src_* ]] && declare -f _src_box_cmd &>/dev/null && X_SHOW=$(_e_show_src "$CMD")
 # on NixOS, apps go in configuration.nix: show that instead of the function's name
 if [[ "$CMD" =~ ^_nixos_(install|remove)\ ([a-zA-Z0-9._+\ -]+)$ ]] && declare -f _nixos_file &>/dev/null; then
   _nf=$(_nixos_file); _nf="${_nf/#$HOME/\~}"

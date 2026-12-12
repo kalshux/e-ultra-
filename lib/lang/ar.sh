@@ -457,6 +457,12 @@ TR=(
   ['Shows what you last copied.']='يعرض آخر ما نسخته.'
   ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='يضيف %s إلى configuration.nix ويعيد بناء النظام، ليبقى مثبتًا.'
   ['Takes %s out of configuration.nix and rebuilds the system.']='يزيل %s من configuration.nix ويعيد بناء النظام.'
+  ['Which USB drive should %s go on?']='على أي فلاشة USB يُكتب %s؟'
+  ['Which file should go on the USB drive?']='أي ملف يُكتب على فلاشة USB؟'
+  ['No ISO files in Downloads or this folder. Say which one, like: e burn ~/linux.iso to usb']='لا توجد ملفات ISO في التنزيلات أو هذا المجلد. حدّد الملف، مثل: e burn ~/linux.iso to usb'
+  ['Wallpaper set.']='تم تعيين الخلفية.'
+  ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE فيه إضاءة ليلية مدمجة: إعدادات النظام، ثم العرض، ثم الإضاءة الليلية.'
+  ['Lists the apps that have windows open.']='يعرض التطبيقات التي لها نوافذ مفتوحة.'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

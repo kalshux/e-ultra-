@@ -457,6 +457,12 @@ TR=(
   ['Shows what you last copied.']='Muestra lo último que copiaste.'
   ['Adds %s to configuration.nix and rebuilds the system, so it stays installed.']='Añade %s a configuration.nix y reconstruye el sistema, para que se quede instalado.'
   ['Takes %s out of configuration.nix and rebuilds the system.']='Quita %s de configuration.nix y reconstruye el sistema.'
+  ['Which USB drive should %s go on?']='¿En qué memoria USB va %s?'
+  ['Which file should go on the USB drive?']='¿Qué archivo va en la memoria USB?'
+  ['No ISO files in Downloads or this folder. Say which one, like: e burn ~/linux.iso to usb']='No hay archivos ISO en Descargas ni en esta carpeta. Di cuál, por ejemplo: e burn ~/linux.iso to usb'
+  ['Wallpaper set.']='Fondo de pantalla puesto.'
+  ['KDE has night light built in: System Settings, then Display, then Night Light.']='KDE ya trae luz nocturna: Preferencias del sistema, luego Pantalla, luego Luz nocturna.'
+  ['Lists the apps that have windows open.']='Muestra las apps que tienen ventanas abiertas.'
   [__help__]='e {v}: di lo que quieres y e encuentra el comando.
 
   e qué está usando mi ram        e instala vlc
