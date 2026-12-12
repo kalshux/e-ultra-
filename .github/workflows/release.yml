@@ -32,10 +32,15 @@ jobs:
             echo "v$V has no packages, so it's made again"
             gh release delete "v$V" --yes --cleanup-tag
           fi
+          notes="packaging/notes/$V.md"
           if gh release view "v$V" >/dev/null 2>&1; then
-            echo "v$V already released"
+            # run again for the same version: the packages are rebuilt from this commit,
+            # so the tag and the notes follow it
+            echo "v$V already released: moving it to this commit and refreshing the notes"
+            git tag -f "v$V" "$GITHUB_SHA"
+            git push -f origin "refs/tags/v$V"
+            if [ -f "$notes" ]; then gh release edit "v$V" --notes-file "$notes"; fi
           else
-            notes="packaging/notes/$V.md"
             if [ -f "$notes" ]; then gh release create "v$V" --target "$GITHUB_SHA" --title "e ultra $V" --notes-file "$notes"
             else gh release create "v$V" --target "$GITHUB_SHA" --title "e ultra $V" --generate-notes; fi
           fi
