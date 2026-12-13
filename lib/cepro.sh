@@ -31,12 +31,27 @@ _cepro_needs() {
   if _cepro_win; then echo "winget install -e --id Python.Python.3.12"; return; fi
   local s=""; [[ $EUID -ne 0 ]] && s="sudo "
   case "${E_PKG_MGR:-}" in
-    pacman) echo "${s}pacman -S --needed python-gobject python-cairo gtk3 espeak-ng" ;;
-    apt)    echo "${s}apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 espeak-ng" ;;
-    dnf)    echo "${s}dnf install -y python3-gobject python3-cairo gtk3 espeak-ng" ;;
-    zypper) echo "${s}zypper install -y python3-gobject python3-gobject-cairo typelib-1_0-Gtk-3_0 espeak-ng" ;;
+    pacman) echo "${s}pacman -S --needed python-gobject python-cairo gtk3 gtk-layer-shell espeak-ng" ;;
+    apt)    echo "${s}apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 espeak-ng" ;;
+    dnf)    echo "${s}dnf install -y python3-gobject python3-cairo gtk3 gtk-layer-shell espeak-ng" ;;
+    zypper) echo "${s}zypper install -y python3-gobject python3-gobject-cairo typelib-1_0-Gtk-3_0 typelib-1_0-GtkLayerShell-0_1 espeak-ng" ;;
     *)      echo "" ;;
   esac
+}
+
+# on Wayland desktops other than GNOME he lives on the desktop layer, which needs gtk-layer-shell
+_cepro_layer_missing() {
+  _cepro_win && return 1
+  [[ -n "${WAYLAND_DISPLAY:-}" ]] || return 1
+  [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]] && return 1
+  ! "$1" -c "import gi; gi.require_version('GtkLayerShell', '0.1'); from gi.repository import GtkLayerShell" &>/dev/null
+}
+
+_cepro_stop() {
+  _cepro_running || return 0
+  local pid; pid=$(<"$(_cepro_home)/pid")
+  if _cepro_win; then taskkill //PID "$pid" //F &>/dev/null || true
+  else kill "$pid" 2>/dev/null || true; sleep 0.3; fi
 }
 
 _cepro_ebin() {
@@ -144,10 +159,18 @@ _cepro_hello() {
     return 1
   fi
   if [[ -f "$home/installed" ]]; then
-    if _cepro_running; then _cepro_say "I'm already here! Look at the corner of your screen."; return 0; fi
     py=$(_cepro_py) || { _cepro_say "My Python went missing. Run: $(_cepro_needs)"; return 1; }
+    if _cepro_layer_missing "$py" && [[ -n "$(_cepro_needs)" ]]; then
+      echo "  To live on your desktop instead of in a window, I need gtk-layer-shell:"
+      echo -e "   ${CG}→${C0} ${CB}$(_cepro_needs)${C0}"
+      printf "   ${CY}%s${C0} %s " "Install it?" "[y/N]"
+      local a; _tty_read a "n"
+      if _is_yes "$a"; then eval "$(_cepro_needs)" || _cepro_say "That didn't work, so I'll stay in a window for now."; fi
+    fi
+    local was=false; _cepro_running && was=true
+    _cepro_stop
     _cepro_start "$py"
-    _cepro_say "I'm back!"
+    if $was; then _cepro_say "Restarted. Fresh and up to date!"; else _cepro_say "I'm back!"; fi
     return 0
   fi
   echo
@@ -188,11 +211,7 @@ _cepro_bye() {
   printf "   ${CY}%s${C0} %s " "Remove Cepro? He won't start when you log in anymore." "[y/N]"
   local a; _tty_read a "n"
   _is_yes "$a" || { echo "   $(_t 'Cancelled. Nothing was changed.')"; return 0; }
-  if _cepro_running; then
-    local pid; pid=$(<"$home/pid")
-    if _cepro_win; then taskkill //PID "$pid" //F &>/dev/null || true
-    else kill "$pid" 2>/dev/null || true; fi
-  fi
+  _cepro_stop
   _cepro_autostart_remove
   rm -rf "$home"
   _cepro_say "Bye! Say e hello cepro if you ever want me back."

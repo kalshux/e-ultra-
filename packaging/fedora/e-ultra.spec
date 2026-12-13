@@ -1,5 +1,5 @@
 Name:           e-ultra
-Version:        1.8
+Version:        1.9
 Release:        1%{?dist}
 Summary:        Say what you want in plain words and get the right Linux command
 License:        MIT
@@ -31,7 +31,7 @@ install -d %{buildroot}%{_datadir}/e-ultra/lib/lang %{buildroot}%{_datadir}/e-ul
 install -m755 e %{buildroot}%{_datadir}/e-ultra/e
 install -m644 lib/*.sh %{buildroot}%{_datadir}/e-ultra/lib/
 install -m644 lib/lang/*.sh %{buildroot}%{_datadir}/e-ultra/lib/lang/
-install -m644 lib/cepro/*.py %{buildroot}%{_datadir}/e-ultra/lib/cepro/
+install -m644 lib/cepro/*.py lib/cepro/*.png %{buildroot}%{_datadir}/e-ultra/lib/cepro/
 install -m644 hooks.example.sh %{buildroot}%{_datadir}/e-ultra/
 ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 
@@ -42,6 +42,9 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %{_datadir}/e-ultra/
 
 %changelog
+* Sun Dec 13 2026 kalshux <kalshux@users.noreply.github.com> - 1.9-1
+- Small fixes
+
 * Sun Dec 13 2026 kalshux <kalshux@users.noreply.github.com> - 1.8-1
 - Fixes, and updates now reach people who already had 1.7
 

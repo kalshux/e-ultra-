@@ -2,7 +2,7 @@
 
 stdenvNoCC.mkDerivation {
   pname = "e-ultra";
-  version = "1.8";
+  version = "1.9";
   src = lib.cleanSource ./.;
 
   buildInputs = [ bash ];

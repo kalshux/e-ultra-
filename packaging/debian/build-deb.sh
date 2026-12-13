@@ -10,7 +10,7 @@ install -d "$R/DEBIAN" "$R/usr/bin" "$R/usr/share/e-ultra/lib/lang" "$R/usr/shar
 install -m755 e "$R/usr/share/e-ultra/e"
 install -m644 lib/*.sh "$R/usr/share/e-ultra/lib/"
 install -m644 lib/lang/*.sh "$R/usr/share/e-ultra/lib/lang/"
-install -m644 lib/cepro/*.py "$R/usr/share/e-ultra/lib/cepro/"
+install -m644 lib/cepro/*.py lib/cepro/*.png "$R/usr/share/e-ultra/lib/cepro/"
 install -m644 hooks.example.sh "$R/usr/share/e-ultra/"
 ln -s ../share/e-ultra/e "$R/usr/bin/e"
 install -m644 README.md "$R/usr/share/doc/e-ultra/README.md"

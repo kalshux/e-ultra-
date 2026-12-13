@@ -1,6 +1,6 @@
 # Maintainer: kalshux <kalshux@users.noreply.github.com>
 pkgname=e-ultra
-pkgver=1.8
+pkgver=1.9
 pkgrel=1
 pkgdesc="Say what you want in plain words (10 languages) and get the right Linux command"
 arch=('any')
@@ -25,7 +25,7 @@ package() {
   install -m755 e "$pkgdir/usr/share/e-ultra/e"
   install -m644 lib/*.sh "$pkgdir/usr/share/e-ultra/lib/"
   install -m644 lib/lang/*.sh "$pkgdir/usr/share/e-ultra/lib/lang/"
-  install -m644 lib/cepro/*.py "$pkgdir/usr/share/e-ultra/lib/cepro/"
+  install -m644 lib/cepro/*.py lib/cepro/*.png "$pkgdir/usr/share/e-ultra/lib/cepro/"
   install -m644 hooks.example.sh "$pkgdir/usr/share/e-ultra/"
   install -d "$pkgdir/usr/bin"
   ln -s /usr/share/e-ultra/e "$pkgdir/usr/bin/e"

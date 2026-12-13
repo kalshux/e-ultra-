@@ -187,11 +187,115 @@ SHOULDER_L, SHOULDER_R = (48, 112), (112, 112)
 HAND_L, HAND_R = (46, 208), (114, 208)
 NECKP = (80, 98)
 
+# ── his picture, cut into parts that move ────────────────────────────────
+HERE = os.path.dirname(os.path.abspath(__file__))
+PHOTO = os.path.join(HERE, "cepro.png")
+
+
+def P(x, y):
+    """A point on the original picture, in his 160x300 space."""
+    return (16 + (x - 217) * 0.3, 3 + (y - 96) * 0.3)
+
+
+PHOTO_PARTS = {
+    "arm_l": ([P(*q) for q in ((305, 390), (292, 333), (275, 400), (248, 470), (245, 560), (220, 600), (213, 685),
+                                (272, 685), (292, 640), (292, 580), (312, 545), (337, 500), (352, 440), (347, 400))],
+              P(335, 405)),
+    "arm_r": ([P(*q) for q in ((555, 395), (600, 385), (615, 430), (648, 440), (648, 520), (622, 570), (627, 620),
+                                (612, 712), (556, 715), (546, 660), (568, 600), (563, 520), (548, 440))],
+              P(580, 400)),
+    "head": ([P(*q) for q in ((292, 165), (350, 96), (470, 92), (548, 128), (548, 215), (526, 265), (522, 300),
+                               (497, 318), (456, 316), (428, 316), (398, 302), (370, 300), (352, 276), (326, 256),
+                               (296, 215))],
+             P(440, 305)),
+}
+PHOTO_RIG = (P(580, 400), P(585, 700))
+PHOTO_EYES = [[P(410, 251), P(431, 253), P(431, 264), P(411, 263)],
+              [P(447, 240), P(470, 237), P(470, 253), P(448, 256)]]
+MASK = "#d6e8ee"
+_photo = {}
+
+
+def photo_ok():
+    if "ok" not in _photo:
+        try:
+            import cairo
+            _photo["img"] = cairo.ImageSurface.create_from_png(PHOTO)
+            _photo["ok"] = True
+        except (ImportError, OSError, MemoryError, Exception):  # cairo raises its own errors
+            _photo["ok"] = False
+    return _photo["ok"]
+
+
+def figure_photo(act, t, mood):
+    """His picture, moved part by part."""
+    p = pose(act, t, mood, PHOTO_RIG)
+    dx, up = p["dx"], p["bob"]
+    items = [("oval", 80, 296, 46, 6, "#000000", 0.25),
+             ("sprite", "base", dx, up, 0.0, (0, 0), 1.0, 1.0),
+             ("sprite", "arm_l", dx, up, p["al"] * 0.8, PHOTO_PARTS["arm_l"][1], 1.0, 1.0),
+             ("sprite", "arm_r", dx, up, p["ar"] * 0.8, PHOTO_PARTS["arm_r"][1], 1.0, 1.0),
+             ("sprite", "head", dx, up, p["head"], PHOTO_PARTS["head"][1], 1.0, 1.0)]
+    nx, ny = PHOTO_PARTS["head"][1]
+
+    def hd(pts):
+        return [(x + dx, y + up) for x, y in rot(pts, nx, ny, p["head"])]
+    e = p["eyes"]
+    if e != "open":
+        for k, eye in enumerate(PHOTO_EYES):
+            items.append(("poly", hd(eye), MASK))
+            cx = sum(x for x, _ in eye) / 4
+            cy = sum(y for _, y in eye) / 4
+            sgn = -1 if k == 0 else 1
+            if e in ("blink", "closed"):
+                items.append(("line", hd([(cx - 4, cy), (cx + 4, cy)]), C["dark"], 1.6))
+            elif e == "happy":
+                items.append(("line", hd([(cx - 4, cy + 1.5), (cx, cy - 1.5), (cx + 4, cy + 1.5)]), C["dark"], 1.6))
+            elif e == "sad":
+                items.append(("line", hd([(cx - 4, cy - 1.5 * sgn), (cx + 4, cy + 1.5 * sgn)]), C["dark"], 1.6))
+            elif e == "dots":
+                items.append(("poly", hd([(cx - 1.2, cy - 1.2), (cx + 1.2, cy - 1.2), (cx + 1.2, cy + 1.2),
+                                          (cx - 1.2, cy + 1.2)]), C["dark"]))
+    if p["ball"]:
+        bx, by, spin = p["ball"]
+        if act != "ball":
+            bx, by = bx + dx, by + up
+        ring = [(bx + 9 * math.cos(spin + k * math.pi / 4), by + 9 * math.sin(spin + k * math.pi / 4))
+                for k in range(8)]
+        items.append(("poly", ring, C["ball"]))
+        items.append(("poly", ring[0:3] + [(bx, by)], C["ball2"]))
+        items.append(("line", [ring[0], ring[4]], C["ball2"], 1.5))
+        items.append(("line", [ring[2], ring[6]], C["ball2"], 1.5))
+    if p["z"]:
+        for k in range(3):
+            ph = (t * 0.5 + k / 3) % 1.0
+            items.append(("text", 108 + ph * 30, 40 - ph * 40, "z", C["vio"], 10 + ph * 10, 1 - ph))
+    return items
+
+
+def body(act, t, mood):
+    """His picture where it can be drawn, his drawn shape where it can't (Windows)."""
+    if os.name != "nt" and not os.environ.get("E_CEPRO_SHAPES") and photo_ok():
+        return figure_photo(act, t, mood)
+    return figure(act, t, mood)
+
+
+def sprite_points(it):
+    """Where a part's outline ends up, for checks."""
+    _k, part, ox, oy, ang, (px, py), sx, sy = it[:8]
+    pts = [(16, 3), (144, 3), (144, 296), (16, 296)] if part == "base" else PHOTO_PARTS[part][0]
+    out = []
+    for x, y in rot(pts, px, py, ang):
+        out.append((ox + 80 + (x - 80) * sx, oy + 296 - (296 - y) * sy))
+    return out
+
+
 ACTS = ["idle", "ball", "shoot", "spin", "wave", "dance", "jump", "look", "stretch", "sleep"]
 
 
-def pose(act, t, mood):
+def pose(act, t, mood, rig=None):
     """Angles and offsets for one moment of an activity."""
+    SHOULDER_R, HAND_R = rig or (globals()["SHOULDER_R"], globals()["HAND_R"])
     p = {"bob": math.sin(t * 2.2) * 1.6, "dx": 0.0, "head": math.sin(t * 0.7) * 0.04,
          "al": 0.08 + math.sin(t * 2.2) * 0.03, "ar": -0.08 - math.sin(t * 2.2) * 0.03,
          "eyes": "open", "look": 0.0, "ball": None, "z": False}
@@ -352,6 +456,8 @@ def squash(items, sx, sy):
             out.append((k, f(it[1])) + tuple(it[2:]))
         elif k == "oval":
             out.append(("oval", it[1], it[2], it[3] * max(sx, 0.05), it[4], it[5], it[6]))
+        elif k == "sprite":
+            out.append(it[:6] + (it[6] * max(sx, 0.0), it[7] * sy) + it[8:])
         elif k == "text":
             out.append(it)
     return out
@@ -389,6 +495,8 @@ def place(items, ox, oy):
             out.append(("oval", it[1] + ox, it[2] + oy, it[3], it[4], it[5], it[6]))
         elif k == "text":
             out.append(("text", it[1] + ox, it[2] + oy) + tuple(it[3:]))
+        elif k == "sprite":
+            out.append(it[:2] + (it[2] + ox, it[3] + oy) + it[4:])
     return out
 
 
@@ -542,14 +650,13 @@ class Cepro:
             self.hide()
         if now > self.act_until and not self.busy and not self.fx:
             self.next_act(now)
-        fig = figure(self.act if not self.mood else "idle", t, self.mood)
+        fig = body(self.act if not self.mood else "idle", t, self.mood)
         if self.fx:
             kind, start = self.fx
             p = min(1.0, (now - start) / 0.7)
             q = p if kind in ("out", "vanish") else 1 - p
             fig = (squash(fig, max(0.0, 1 - q * 1.05), 1 + 0.35 * q) if q < 0.95 else []) + teleport_fx(q, t)
-            if p >= 1.0:
-                self.fx_done(kind)
+            self.advance()
         items = place(fig, SX, SY)
         if self.text:
             b, self.boxes, self.entry_box, self.bub_rect = bubble(self.text, self.buttons, self.entry)
@@ -557,6 +664,11 @@ class Cepro:
         else:
             self.boxes, self.entry_box, self.bub_rect = [], None, None
         return items
+
+    def advance(self):
+        """Finish an effect on time, even when nothing is being drawn (off screen)."""
+        if self.fx and self.fx[0] != "gone" and time.time() - self.fx[1] >= 0.7:
+            self.fx_done(self.fx[0])
 
     def fx_done(self, kind):
         now = time.time()
@@ -829,10 +941,48 @@ def hexrgb(c):
     return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
+def cairo_sprite(cr, it):
+    _k, part, ox, oy, ang, (px, py), sx, sy = it[:8]
+    if sx <= 0.01 or not photo_ok():
+        return
+    cr.save()
+    cr.translate(ox, oy)
+    cr.translate(80, 296)
+    cr.scale(sx, sy)
+    cr.translate(-80, -296)
+    cr.translate(px, py)
+    cr.rotate(ang)
+    cr.translate(-px, -py)
+    if part == "base":
+        import cairo
+        cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        cr.rectangle(-60, -60, 280, 420)
+        for pts, _pv in PHOTO_PARTS.values():
+            cr.move_to(*pts[0])
+            for q in pts[1:]:
+                cr.line_to(*q)
+            cr.close_path()
+    else:
+        pts = PHOTO_PARTS[part][0]
+        cr.move_to(*pts[0])
+        for q in pts[1:]:
+            cr.line_to(*q)
+        cr.close_path()
+    cr.clip()
+    cr.translate(16, 3)
+    cr.scale(0.5, 0.5)
+    cr.set_source_surface(_photo["img"], 0, 0)
+    cr.paint()
+    cr.restore()
+
+
 def cairo_draw(cr, items):
     import cairo
     for it in items:
         k = it[0]
+        if k == "sprite":
+            cairo_sprite(cr, it)
+            continue
         if k == "poly":
             a = it[3] if len(it) > 3 else 1.0
             if a <= 0.01:
@@ -900,9 +1050,11 @@ class GtkUI:
         from gi.repository import Gtk, Gdk, GLib
         import cairo
         self.Gtk, self.Gdk, self.GLib, self.cairo = Gtk, Gdk, GLib, cairo
+        GLib.set_prgname("cepro")
+        self.ls = self.layer_shell(gi)
+        self.front = os.path.exists(os.path.join(DATA, "front"))
         self.s = Cepro(ebin, bash, self)
         w = self.win = Gtk.Window(title="Cepro")
-        w.set_wmclass("cepro", "Cepro")
         w.set_default_size(W, H)
         w.set_size_request(W, H)
         w.set_resizable(False)
@@ -917,6 +1069,20 @@ class GtkUI:
         self.alpha = bool(vis and scr.is_composited())
         if vis:
             w.set_visual(vis)
+        self.lx = self.ly = 0
+        self.keys = None
+        if self.ls:
+            LS = self.ls
+            LS.init_for_window(w)
+            LS.set_namespace(w, "cepro")
+            LS.set_anchor(w, LS.Edge.TOP, True)
+            LS.set_anchor(w, LS.Edge.LEFT, True)
+            LS.set_exclusive_zone(w, -1)
+            mon = self.Gdk.Display.get_default().get_monitor(0)
+            if mon:
+                LS.set_monitor(w, mon)
+            self.set_layer()
+            self.set_keys(False)
         ov = Gtk.Overlay()
         w.add(ov)
         da = self.da = Gtk.DrawingArea()
@@ -951,7 +1117,53 @@ class GtkUI:
         GLib.timeout_add(50, self.tick)
         GLib.timeout_add(1200, lambda: self.s.show(line("hello"), secs=6, mood="happy") and False)
 
+    def layer_shell(self, gi):
+        """On Hyprland, Sway, KDE and others he lives on the desktop itself, not in a window."""
+        if "Wayland" not in type(self.Gdk.Display.get_default()).__name__ or os.environ.get("E_CEPRO_NO_LAYER"):
+            return None
+        try:
+            gi.require_version("GtkLayerShell", "0.1")
+            from gi.repository import GtkLayerShell
+        except (ValueError, ImportError):
+            return None
+        if hasattr(GtkLayerShell, "is_supported") and not GtkLayerShell.is_supported():
+            return None
+        return GtkLayerShell
+
+    def set_layer(self, talking=False):
+        if self.ls:
+            L = self.ls.Layer
+            self.ls.set_layer(self.win, L.TOP if (self.front or talking) else L.BOTTOM)
+
+    def set_keys(self, on):
+        """Take the keyboard only while he's asking what to do."""
+        if not self.ls or self.keys == on:
+            return
+        self.keys = on
+        self.set_layer(talking=on)
+        LS = self.ls
+        if hasattr(LS, "set_keyboard_mode"):
+            LS.set_keyboard_mode(self.win, LS.KeyboardMode.EXCLUSIVE if on else LS.KeyboardMode.NONE)
+        else:
+            LS.set_keyboard_interactivity(self.win, on)
+
+    def toggle_front(self):
+        self.front = not self.front
+        f = os.path.join(DATA, "front")
+        try:
+            if self.front:
+                open(f, "w").close()
+            elif os.path.exists(f):
+                os.remove(f)
+        except OSError:
+            pass
+        self.set_layer()
+        self.s.show("Okay, I'll stay in front of your windows." if self.front else
+                    "Okay, I'll stay on the desktop, behind your windows.", secs=4)
+
     def _mode(self):
+        if self.ls:
+            return "layer"
         if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
             return "hypr"
         if os.environ.get("SWAYSOCK") and shutil.which("swaymsg"):
@@ -970,7 +1182,12 @@ class GtkUI:
     def monitors(self):
         """Screen areas as (x, y, w, h), the focused one first."""
         out = []
-        if self.mode == "hypr":
+        if self.mode == "layer":
+            mon = self.Gdk.Display.get_default().get_monitor(0)
+            if mon:
+                g = mon.get_geometry()
+                out.append((g.x, g.y, g.width, g.height))
+        elif self.mode == "hypr":
             for m in self._json(["hyprctl", "monitors", "-j"]) or []:
                 try:
                     sc = m.get("scale", 1) or 1
@@ -995,6 +1212,10 @@ class GtkUI:
         return out
 
     def position(self):
+        if self.mode == "layer":
+            mons = self.monitors()
+            mx, my = mons[0][:2] if mons else (0, 0)
+            return (mx + self.lx, my + self.ly)
         if self.mode == "hypr":
             for c in self._json(["hyprctl", "clients", "-j"]) or []:
                 if c.get("title") == "Cepro" and c.get("pid") == os.getpid():
@@ -1016,7 +1237,13 @@ class GtkUI:
 
     def move(self, x, y):
         x, y = int(x), int(y)
-        if self.mode == "hypr":
+        if self.mode == "layer":
+            mons = self.monitors()
+            mx, my = mons[0][:2] if mons else (0, 0)
+            self.lx, self.ly = x - mx, y - my
+            self.ls.set_margin(self.win, self.ls.Edge.LEFT, self.lx)
+            self.ls.set_margin(self.win, self.ls.Edge.TOP, self.ly)
+        elif self.mode == "hypr":
             subprocess.run(["hyprctl", "dispatch", "movewindowpixel", f"exact {x} {y},pid:{os.getpid()}"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif self.mode == "sway":
@@ -1054,7 +1281,7 @@ class GtkUI:
         y = my + random.randint(int(mh * 0.25), max(int(mh * 0.25), mh - H - 8))
         self.move(x, y)
 
-    def offscreen(self):
+    def offscreen(self, keep=0.4):
         """True when most of him has been dragged off every screen."""
         pos = self.position()
         mons = self.monitors()
@@ -1066,7 +1293,7 @@ class GtkUI:
             ox = max(0, min(fx + fw, mx + mw) - max(fx, mx))
             oy = max(0, min(fy + fh, my + mh) - max(fy, my))
             seen += ox * oy
-        return seen < fw * fh * 0.4
+        return seen < fw * fh * keep
 
     def watch_drag(self):
         if time.time() > self.watch_until:
@@ -1077,6 +1304,7 @@ class GtkUI:
         return True
 
     def tick(self):
+        self.s.advance()
         self.da.queue_draw()
         return True
 
@@ -1104,6 +1332,7 @@ class GtkUI:
                 e.show()
         elif self.entryw.get_visible():
             self.entryw.hide()
+            self.set_keys(False)
         return False
 
     def cut_shape(self, items):
@@ -1144,15 +1373,23 @@ class GtkUI:
                 self.dragged = True
                 self.s.touch()
                 self.s.show(line("drag"), secs=2)
+                if self.mode == "layer":
+                    return True
                 self.win.begin_move_drag(1, int(xr), int(yr), t)
                 if self.watch_until < time.time():
                     self.GLib.timeout_add(700, self.watch_drag)
                 self.watch_until = time.time() + 12
+        elif self.press and self.dragged and self.mode == "layer":
+            x, y = self.press[:2]
+            px, py = self.position()
+            self.move(px + ev.x - x, py + ev.y - y)
         return True
 
     def on_release(self, wid, ev):
         if ev.button == 1 and self.press and not self.dragged:
             self.s.click(ev.x, ev.y)
+        elif self.press and self.dragged and self.mode == "layer" and self.offscreen(keep=0.55):
+            self.s.vanish()
         self.press = None
         return True
 
@@ -1165,10 +1402,12 @@ class GtkUI:
     def menu(self, ev):
         Gtk = self.Gtk
         m = Gtk.Menu()
-        for label, fn in (("Ask Cepro something", self.s.ask),
-                          ("Stop talking" if self.s.voice.on else "Talk again", self.s.toggle_voice),
-                          ("Hide until next login", self.quit),
-                          ("Remove Cepro", self.s.ask_bye)):
+        items = [("Ask Cepro something", self.s.ask),
+                 ("Stop talking" if self.s.voice.on else "Talk again", self.s.toggle_voice)]
+        if self.ls:
+            items.append(("Stay on the desktop" if self.front else "Stay in front of windows", self.toggle_front))
+        items += [("Hide until next login", self.quit), ("Remove Cepro", self.s.ask_bye)]
+        for label, fn in items:
             it = Gtk.MenuItem(label=label)
             it.connect("activate", lambda _i, f=fn: f())
             m.append(it)
@@ -1177,6 +1416,7 @@ class GtkUI:
         self._menu = m
 
     def focus_entry(self):
+        self.set_keys(True)
         self.GLib.timeout_add(80, lambda: (self.win.present(), self.entryw.grab_focus()) and False)
 
     def entry_text(self):
@@ -1236,6 +1476,7 @@ class TkUI:
         r.after(1200, lambda: self.s.show(line("hello"), secs=6, mood="happy"))
 
     def tick(self):
+        self.s.advance()
         cv = self.cv
         cv.delete("all")
         for it in self.s.scene():
@@ -1368,6 +1609,15 @@ def selftest():
                             assert math.isfinite(x) and math.isfinite(y)
                             assert -2 <= x <= W + 2 and -2 <= y <= H + 2, (act, mood, x, y)
                             n += 1
+    if photo_ok():
+        for act in ACTS:
+            for mood in (None, "think", "happy", "sad", "ask"):
+                for k in range(60):
+                    for it in place(figure_photo(act, k * 0.137, mood), SX, SY):
+                        pts = sprite_points(it) if it[0] == "sprite" else it[1] if it[0] in ("poly", "line") else []
+                        for x, y in pts:
+                            assert -2 <= x <= W + 2 and -2 <= y <= H + 2, ("photo", act, mood, it[1], x, y)
+                            n += 1
     for k in range(21):
         q = k / 20
         for it in place(squash(figure("idle", 1, None), max(0.0, 1 - q), 1 + 0.35 * q) + teleport_fx(q, 1), SX, SY):
@@ -1392,9 +1642,9 @@ def picture(path, act="idle", t=1.0, mood=None, text=""):
     cr.paint()
     if act.startswith("fx"):
         q = float(act[2:])
-        items = place(squash(figure("idle", t, None), max(0.0, 1 - q * 1.05), 1 + 0.35 * q) + teleport_fx(q, t), SX, SY)
+        items = place(squash(body("idle", t, None), max(0.0, 1 - q * 1.05), 1 + 0.35 * q) + teleport_fx(q, t), SX, SY)
     else:
-        items = place(figure(act, t, mood), SX, SY)
+        items = place(body(act, t, mood), SX, SY)
     if text:
         items = bubble(text, [("No", "no"), ("Run it", "run")] if "$ " in text else [], False)[0] + items
     cairo_draw(cr, items)
