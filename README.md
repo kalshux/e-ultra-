@@ -6,19 +6,19 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
-Packages for the latest release (1.7):
+Packages for the latest release (1.8):
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra_1.7-1_all.deb
-sudo apt install ./e-ultra_1.7-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/download/v1.8/e-ultra_1.8-1_all.deb
+sudo apt install ./e-ultra_1.8-1_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra-1.7-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.8/e-ultra-1.8-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-curl -LO https://github.com/kalshux/e-ultra-/releases/download/v1.7/e-ultra-1.7-1-any.pkg.tar.zst
-sudo pacman -U ./e-ultra-1.7-1-any.pkg.tar.zst
+curl -LO https://github.com/kalshux/e-ultra-/releases/download/v1.8/e-ultra-1.8-1-any.pkg.tar.zst
+sudo pacman -U ./e-ultra-1.8-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).

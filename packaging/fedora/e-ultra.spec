@@ -1,5 +1,5 @@
 Name:           e-ultra
-Version:        1.7
+Version:        1.8
 Release:        1%{?dist}
 Summary:        Say what you want in plain words and get the right Linux command
 License:        MIT
@@ -42,6 +42,9 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %{_datadir}/e-ultra/
 
 %changelog
+* Sun Dec 13 2026 kalshux <kalshux@users.noreply.github.com> - 1.8-1
+- Fixes, and updates now reach people who already had 1.7
+
 * Sat Dec 12 2026 kalshux <kalshux@users.noreply.github.com> - 1.7-1
 - Windows (Git Bash): apps with winget, system info, power, sound, screen, windows and settings
 - Window commands: fullscreen, maximize, float, pin, focus, close and move windows
