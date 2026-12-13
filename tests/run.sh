@@ -1106,7 +1106,7 @@ expect_hy "wf-recorder -f ~/Videos/Recording-….mp4  (Ctrl+C stops it)"  record
 check '[[ "$(hy said screen record for 2 minutes)" == *"Records the screen for 2 min and saves it in ~/Videos."* ]]' "recording is explained"
 printf '#!/bin/sh\nexit 0\n' > "$WMB/ffmpeg"; chmod +x "$WMB/ffmpeg"
 check '[[ "$(x11 screen record for 1m)" == "ffmpeg -f x11grab -i :0 -t 60 ~/Videos/Recording-….mp4" ]]' "x11: records with ffmpeg"
-check '[[ "$(wn picked screen record for 1m)" == "ffmpeg -f gdigrab -i desktop -t 60 ~/Videos/Recording-….mp4" ]]' "windows: records with ffmpeg"
+check '[[ "$(PATH="$WMB:$PATH" wn picked screen record for 1m)" == "ffmpeg -f gdigrab -i desktop -t 60 ~/Videos/Recording-….mp4" ]]' "windows: records with ffmpeg"
 check '[[ "$(env -u WAYLAND_DISPLAY -u DISPLAY PATH="$BARE" bash "$E" screen record for 1m </dev/null 2>&1)" != *"not sure what you mean"* ]]' "no recorder: says what to install"
 
 while IFS='|' read -r rl rq; do
