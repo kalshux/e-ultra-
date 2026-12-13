@@ -489,12 +489,12 @@ class Voice:
         cmd = None
         if os.name == "nt":
             ps = ("Add-Type -AssemblyName System.Speech;$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
-                  "try{$s.SelectVoiceByHints('Female')}catch{};$s.Rate=1;$s.Speak($args[0])")
+                  "try{$s.SelectVoiceByHints('Male')}catch{};$s.Rate=1;$s.Speak($args[0])")
             cmd = ["powershell", "-NoProfile", "-Command", ps, text]
         elif shutil.which("espeak-ng") or shutil.which("espeak"):
-            cmd = [shutil.which("espeak-ng") or shutil.which("espeak"), "-v", "en-us+f4", "-p", "72", "-s", "165", text]
+            cmd = [shutil.which("espeak-ng") or shutil.which("espeak"), "-v", "en-us+m3", "-p", "45", "-s", "165", text]
         elif shutil.which("spd-say"):
-            cmd = ["spd-say", "-t", "female2", "-p", "40", text]
+            cmd = ["spd-say", "-t", "male1", "-p", "0", text]
         if cmd:
             try:
                 kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
