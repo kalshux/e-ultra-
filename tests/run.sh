@@ -1123,6 +1123,30 @@ ar|سجل الشاشة لمدة 1 دقيقة
 bn|1 মিনিট স্ক্রিন রেকর্ড করো
 ko|1분 동안 화면 녹화해줘
 REC
+# Cepro, the desktop helper
+CP="$SANDBOX/cepro"; mkdir -p "$CP/bin" "$CP/home/.config/hypr"
+printf '#!/bin/sh\n[ "$1" = -c ] && exit 0\necho "$@" >> "%s/started"\n' "$CP" > "$CP/bin/py"; chmod +x "$CP/bin/py"
+printf 'monitor=,preferred,auto,1\nbind = SUPER, Q, killactive\n' > "$CP/home/.config/hypr/hyprland.conf"
+cp "$CP/home/.config/hypr/hyprland.conf" "$CP/hypr.before"
+cep() { HOME="$CP/home" XDG_CONFIG_HOME="$CP/home/.config" XDG_DATA_HOME="$CP/data" DISPLAY=:9 E_CEPRO_PY="$CP/bin/py" bash "$E" "$@" 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
+check '[[ "$(echo n | cep hello cepro)" == *"Cancelled"* && ! -e "$CP/data/e-ultra/cepro" ]]' "cepro: saying no changes nothing"
+check '[[ "$(echo y | cep hello cepro)" == *"Look at the corner"* ]]' "cepro: moves in when you say yes"
+sleep 0.5
+check '[[ -f "$CP/data/e-ultra/cepro/installed" && "$(cat "$CP/started" 2>/dev/null)" == *"cepro/cepro.py --e"* ]]' "cepro: starts the app"
+check 'grep -q "^Exec=.*cepro.py" "$CP/home/.config/autostart/e-ultra-cepro.desktop"' "cepro: starts at login"
+check '[[ "$(grep -c "^exec-once = .*cepro.py" "$CP/home/.config/hypr/hyprland.conf")" == 1 ]]' "cepro: starts with Hyprland"
+check '[[ "$(cep hello cepro </dev/null)" == *"back"* ]]' "cepro: hello again starts him again"
+check '[[ "$(echo n | cep bye cepro)" == *"Cancelled"* && -f "$CP/data/e-ultra/cepro/installed" ]]' "cepro: keeps him if you say no"
+check '[[ "$(echo y | cep bye cepro)" == *"Bye"* && ! -e "$CP/data/e-ultra/cepro" && ! -e "$CP/home/.config/autostart/e-ultra-cepro.desktop" ]]' "cepro: bye removes him"
+check 'cmp -s "$CP/hypr.before" "$CP/home/.config/hypr/hyprland.conf"' "cepro: Hyprland config is back as it was"
+check '[[ "$(cep bye cepro </dev/null)" == *"not sure what you mean"* ]]' "cepro: bye before hello is just unknown"
+check '[[ "$(echo y | env -u DISPLAY -u WAYLAND_DISPLAY HOME="$CP/home" XDG_DATA_HOME="$CP/data" bash "$E" hello cepro 2>&1)" == *"need a desktop"* ]]' "cepro: needs a desktop"
+check '[[ "$(echo y | E_OS=windows APPDATA="$CP/appdata" cep hello cepro)" == *"Look at the corner"* && -f "$CP/appdata/Microsoft/Windows/Start Menu/Programs/Startup/e-ultra-cepro.cmd" ]]' "cepro: windows starts him at login"
+check '[[ "$(picked hello cepro)" == "" ]]' "cepro: a dry run changes nothing"
+if command -v python3 >/dev/null; then
+  check '[[ "$(python3 "$ROOT/lib/cepro/cepro.py" --selftest 2>&1)" == "cepro ok"* ]]' "cepro: his drawing stays in his window"
+fi
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

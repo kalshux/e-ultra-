@@ -27,10 +27,11 @@ Bengali, Portuguese, Russian and Urdu, and answers in the language you used.
 bash tests/run.sh > tests.log 2>&1 || { tail -40 tests.log; exit 1; }
 
 %install
-install -d %{buildroot}%{_datadir}/e-ultra/lib/lang %{buildroot}%{_bindir}
+install -d %{buildroot}%{_datadir}/e-ultra/lib/lang %{buildroot}%{_datadir}/e-ultra/lib/cepro %{buildroot}%{_bindir}
 install -m755 e %{buildroot}%{_datadir}/e-ultra/e
 install -m644 lib/*.sh %{buildroot}%{_datadir}/e-ultra/lib/
 install -m644 lib/lang/*.sh %{buildroot}%{_datadir}/e-ultra/lib/lang/
+install -m644 lib/cepro/*.py %{buildroot}%{_datadir}/e-ultra/lib/cepro/
 install -m644 hooks.example.sh %{buildroot}%{_datadir}/e-ultra/
 ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 

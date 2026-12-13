@@ -154,6 +154,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/plugins.sh" ]] && source "${_E_LIB_DIR}/plugins.sh" || true
 # shellcheck source=lib/windows.sh
 [[ -f "${_E_LIB_DIR}/windows.sh" ]] && source "${_E_LIB_DIR}/windows.sh" || true
+# shellcheck source=lib/cepro.sh
+[[ -f "${_E_LIB_DIR}/cepro.sh" ]] && source "${_E_LIB_DIR}/cepro.sh" || true
 settings_load
 _ui="${E_LANG:-${E_SET[lang]:-auto}}"
 [[ "$_ui" == auto ]] && _ui=$(_lang_from_env 2>/dev/null || echo en)
@@ -238,6 +240,7 @@ INPUT="$*"
 I="${INPUT,,}"
 I="${I//’/\'}"
 I="${I%%[?!.]}"
+declare -f _cepro_match &>/dev/null && _cepro_match || true
 
 _egg=""
 if [[ "$I" =~ ^((do|does)[[:space:]]+(you|u|ya|people|anyone|anybody|someone|somebody|everyone|everybody|nobody)[[:space:]]+(even[[:space:]]+)?(love|like)[[:space:]]+me|(does|do)[[:space:]]+e[[:space:]]+(love|like)[[:space:]]+me|am[[:space:]]+i[[:space:]]+loved|(does|do)[[:space:]]+(anyone|people)[[:space:]]+care[[:space:]]+about[[:space:]]+me)$ ]]; then
