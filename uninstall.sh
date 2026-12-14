@@ -45,7 +45,7 @@ done
 CACHE="${XDG_CACHE_HOME:-${HOME}/.cache}/e-ultra"
 if [ -d "$CACHE" ]; then
   printf "  Remove cache %s? [y/N] " "$CACHE"
-  read -r R; R="${R:-n}"
+  read -r R || R=n; R="${R:-n}"
   case "$R" in y|Y) rm -rf "$CACHE"; echo "  Removed: ${CACHE}" ;; esac
 fi
 
