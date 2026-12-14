@@ -1317,7 +1317,11 @@ check '! br _e_runnable cd'                       "raw: cd never runs, even wher
 expect_says "only works in your own terminal"     cd /tmp
 rm -f "$RAWB/cd"
 # what e knows better: names for kill, installs for any package manager, apps
+if command -v pkill >/dev/null; then
 expect_says "Nothing called firefox is running"   kill -9 firefox
+else
+expect_says "needs pkill"                         kill -9 firefox
+fi
 expect "kill $SLEEPER"                            kill "$SLEEPER"
 expect "apt-get install -y vlc"                   apt install vlc
 expect "apt-get install -y vlc"                   pacman -S vlc
