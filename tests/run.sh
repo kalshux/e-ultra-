@@ -1253,6 +1253,17 @@ expect_says "A few commands fit"                  "convert clip.mp4"
 expect_says "not sure what you mean"              "count the stars in the sky"
 says "1 notes.txt"                                count words in notes.txt
 says "Run it?"                                    make run.sh executable
+# a file or folder here with the same name as a word you say: the word still counts
+mkdir -p "$SANDBOX/named/words" "$SANDBOX/named/src"
+: > "$SANDBOX/named/lines"; : > "$SANDBOX/named/todo"; echo hi > "$SANDBOX/named/notes.txt"
+cd "$SANDBOX/named" || exit 1
+expect "wc -w notes.txt"                          "count the words in notes.txt"
+expect_not "A few commands fit"                   "count the words in notes.txt"
+expect "wc -l notes.txt"                          "count the lines in notes.txt"
+expect "find src -type f"                         "count files in src"
+expect "wc -l todo"                               "count lines in todo"
+expect "grep -n -- todo notes.txt"                "search for todo in notes.txt"
+cd "$HOME" || exit 1
 
 # ── 2.0: commands typed as in a terminal ────────────────────────────────────
 cd "$HOME" || exit 1

@@ -177,6 +177,8 @@ _brain_again() {
 # _brain_tokens TEXT: sorts your words into _BT_KIND and _BT_WORD
 #   U web address  H computer or site name  F file  D folder  P a name that
 #   looks like a file  N number  T "quoted text"  W any other word
+#   wf, wd  a plain word that is the name of a file or folder here, followed by
+#   S, the same word as a word
 # Folder names like "downloads" are a folder (D) and a word (W) at once.
 _brain_tokens() {
   local rest="$1" w kind loc line two
@@ -209,7 +211,12 @@ _brain_tokens() {
     elif [[ "$w" =~ ^[0-9]+$ ]]; then kind=N
     elif [[ "$w" == */* || "$w" == "~"* || "$w" =~ ^[^.]+\.[A-Za-z0-9]{1,5}$ ]]; then kind=P; loc="${w/#\~/$HOME}"
     elif [[ -e "$w" && "$w" =~ [A-Za-z] ]]; then
-      if [[ -d "$w" ]]; then kind=D; else kind=F; fi; loc="$w"
+      # a plain word that names something here, like "src" or "words": a file or
+      # folder taken last (wf, wd), and still a word (S), so "count the words in
+      # notes.txt" means notes.txt even with a folder called words here
+      if [[ -d "$w" ]]; then kind=wd; else kind=wf; fi
+      _BT_KIND+=("$kind"); _BT_WORD+=("$w"); _BT_PATH+=("$w")
+      kind=S
     else kind=W
     fi
     case "${w,,}" in
@@ -230,9 +237,12 @@ _brain_tokens() {
 # "index:word", and the kinds of blanks you gave (file, folder...) in BRAIN_KINDS.
 # A line fits when most of what it says is in your words, and most of your
 # words are in it. Rare words count more than common ones like "show", and a
-# word with "?" after it may be left out ("web? server?").
+# word with "?" after it may be left out ("web? server?"). A word written
+# "index:~word" is also a file or folder here: it counts when a line uses it,
+# and costs a line that doesn't only a little, as it may be the file you mean.
 # Prints up to six that fit, best first: score, safe/ask, command, what it
-# does, and the words left for blanks like {name} (as indexes).
+# does, and the words left for blanks like {name} (as indexes; "~3" means
+# word 3 was a "~" word the line uses).
 _BRAIN_LOOKUP_AWK='
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 function stem(w,   L) {
@@ -262,6 +272,7 @@ BEGIN {
   nr = split(ENVIRON["BRAIN_WORDS"], rw, " ")
   for (j = 1; j <= nr; j++) {
     c = index(rw[j], ":"); ri[j] = substr(rw[j], 1, c - 1); w = tolower(substr(rw[j], c + 1))
+    if (substr(w, 1, 1) == "~") { soft[j] = 1; w = substr(w, 2) }
     gsub(/[^a-z0-9]/, "", w)
     rs[j] = (w == "" || (w in stop)) ? "" : canon(w)
   }
@@ -301,16 +312,16 @@ END {
     # your own words must say something more than "show" or "make"
     if (real < 1.5 || te == 0) continue
     texty = (tpl[e] ~ /\{text\}/); words = (tpl[e] ~ /\{name\}/) + (tpl[e] ~ /\{user\}/)
-    free = ""; nfree = 0; ur = 0; xr = 0
+    free = ""; nfree = 0; ur = 0; xr = 0; twin = ""
     for (r = 1; r <= nr; r++) {
       if (rs[r] == "") continue
-      if (r in used) { ur += idf(rs[r]); continue }
+      if (r in used) { ur += idf(rs[r]); if (r in soft) twin = twin ",~" ri[r]; continue }
       if (texty || nfree < words) { free = free (free == "" ? "" : ",") ri[r]; nfree++; continue }
-      xr += idf(rs[r])
+      xr += (r in soft) ? idf(rs[r]) / 4 : idf(rs[r])
     }
     ce = me / te; cr = (ur + xr > 0) ? ur / (ur + xr) : 1
     if (ce < 0.5 || cr < 0.6) continue
-    nk++; ks[nk] = me * ce * cr; ke[nk] = e; kf[nk] = free
+    nk++; ks[nk] = me * ce * cr; ke[nk] = e; kf[nk] = (free == "") ? substr(twin, 2) : free twin
   }
   for (a = 1; a <= nk && a <= 6; a++) {
     b = a; for (c = a + 1; c <= nk; c++) if (ks[c] > ks[b]) b = c
@@ -325,7 +336,8 @@ _brain_lookup() {
   for i in "${!_BT_KIND[@]}"; do
     case "${_BT_KIND[$i]}" in
       W) said+="$i:${_BT_WORD[$i]} " ;;
-      F|P) kinds+="file path "
+      S) said+="$i:~${_BT_WORD[$i]} " ;;
+      F|P|wf) kinds+="file path "
            case "${_BT_WORD[$i],,}" in
              *.mp4|*.mkv|*.webm|*.avi|*.mov|*.m4v|*.flv|*.wmv|*.mpg|*.mpeg|*.3gp) kinds+="video " ;;
              *.mp3|*.wav|*.flac|*.ogg|*.opus|*.m4a|*.aac|*.wma|*.aiff) kinds+="audio " ;;
@@ -336,7 +348,7 @@ _brain_lookup() {
              *.py) kinds+="python " ;;
              *.c) kinds+="c " ;;
            esac ;;
-      D) kinds+="folder path " ;;
+      D|wd) kinds+="folder path " ;;
       U) kinds+="website url " ;;
       H) kinds+="host website " ;;
     esac
@@ -355,6 +367,12 @@ _brain_fill() {
   local -a free=() names=()
   local -A defs=() raws=() vals=() shows=() taken=()
   IFS=, read -ra free <<< "${3:-}"
+  # ~N: word N is one of the command's own words ("lines" in "count lines in
+  # todo"), so the file or folder of that name just before it is not a blank
+  for i in "${!free[@]}"; do
+    [[ "${free[$i]}" == "~"* ]] || continue
+    taken[$(( ${free[$i]#\~} - 1 ))]=1; unset 'free[i]'
+  done
   # the blanks, in order ({base} comes from {file}, so {file} goes first)
   rest="$tpl"
   while [[ "$rest" =~ \{([a-z]+[0-9]?)(=([^}]*))?\}(.*)$ ]]; do
@@ -367,7 +385,8 @@ _brain_fill() {
     val=""; shown=""
     case "$name" in
       file|file2|path)
-        order="F P"; [[ "$name" == path ]] && order="F D P"
+        # plain words that name something here (wf, wd) come last
+        order="F P wf"; [[ "$name" == path ]] && order="F D P wf wd"
         for k in $order; do
           for i in "${!_BT_KIND[@]}"; do
             [[ "${_BT_KIND[$i]}" == "$k" && -z "${taken[$i]:-}" ]] || continue
@@ -375,8 +394,10 @@ _brain_fill() {
           done
         done ;;
       dir)
-        for i in "${!_BT_KIND[@]}"; do
-          [[ "${_BT_KIND[$i]}" == D && -z "${taken[$i]:-}" ]] && { val="${_BT_PATH[$i]}"; taken[$i]=1; break; }
+        for k in D wd; do
+          for i in "${!_BT_KIND[@]}"; do
+            [[ "${_BT_KIND[$i]}" == "$k" && -z "${taken[$i]:-}" ]] && { val="${_BT_PATH[$i]}"; taken[$i]=1; break 2; }
+          done
         done ;;
       url|host)
         order="U H"; [[ "$name" == host ]] && order="H U"
