@@ -14,7 +14,7 @@ has() {
 }
 check() { if eval "$1"; then pass=$((pass+1)); echo "ok    $2"; else fail=$((fail+1)); echo "FAIL  $2"; fi; }
 
-has "e 1."                  --version
+has "e $(sed -n 's/^VERSION="\(.*\)"/\1/p' "$E")" --version
 has "GB used of"           "how much ram do i have"
 has "Used GB"              disk space
 has "Windows"              about this computer
