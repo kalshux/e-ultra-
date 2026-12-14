@@ -198,6 +198,9 @@ case "${1:-}" in
     shift; settings_main "$@"; exit $? ;;
 esac
 
+# set when e reads a request again in words it knows (lib/brain.sh)
+E_GUESSED="${E_BRAIN_PASS:-}"; unset E_BRAIN_PASS
+
 DRY_RUN=false
 case "${1:-}" in
   --version)      echo "e ${VERSION}"; exit 0 ;;
@@ -1333,6 +1336,13 @@ if [[ -z "$CMD" ]]; then
   fi
 fi
 
+# words e didn't know: typos, slang, short forms (lib/brain.sh)
+if [[ -z "$CMD" && -f "${_E_LIB_DIR}/brain.sh" ]]; then
+  # shellcheck source=lib/brain.sh
+  source "${_E_LIB_DIR}/brain.sh"
+  _brain
+fi
+
 if [[ -z "$CMD" ]]; then
   FLABELS=(
     "show disk space"        "show memory use"         "show busiest programs"
@@ -1697,6 +1707,11 @@ if [[ -n "$_confirm_key" ]]; then
   else
     IS_DESTRUCTIVE=false
   fi
+fi
+# e guessed what you meant: it asks first, unless the command only shows something
+if [[ -n "$E_GUESSED" ]] && ! $IS_DESTRUCTIVE && [[ -f "${_E_LIB_DIR}/brain.sh" ]]; then
+  declare -f _brain_shows_only &>/dev/null || source "${_E_LIB_DIR}/brain.sh"
+  _brain_shows_only || IS_DESTRUCTIVE=true
 fi
 
 if $IS_DESTRUCTIVE; then

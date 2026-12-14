@@ -1159,6 +1159,35 @@ if command -v python3 >/dev/null; then
   check '[[ "$(python3 "$ROOT/lib/cepro/cepro.py" --selftest 2>&1)" == "cepro ok"* ]]' "cepro: his drawing stays in his window"
 fi
 
+# ── 2.0: the brain ───────────────────────────────────────────────────────────
+# the brain's own functions, without the rest of e
+br() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$ROOT/lib/brain.sh"; "$@" ) 2>&1; }
+
+# words e didn't know: typos, slang, short forms, phrases
+check '[[ "$(br _brain_rewrite "instal vlc")" == "install vlc" ]]' "brain: a typo in a word is fixed"
+check '[[ "$(br _brain_rewrite "plz instal vlc thx")" == "install vlc" ]]' "brain: filler words go"
+check '[[ "$(br _brain_rewrite "yeet vlc")" == "remove vlc" ]]' "brain: slang becomes the word e knows"
+check '[[ "$(br _brain_rewrite "throw away notes.txt")" == "remove notes.txt" ]]' "brain: phrases are words too"
+check '[[ "$(br _brain_rewrite "instal ~/Downloads/App-1.2.deb")" == "install ~/Downloads/App-1.2.deb" ]]' "brain: paths and names keep their spelling"
+check '[[ "$(br _brain_rewrite "hw much memmory do i hav")" == "how much memory do i have" ]]' "brain: several typos at once"
+check '[[ "$(br _brain_rewrite "purple elephant")" == "purple elephant" ]]' "brain: real words are left alone"
+check '[[ "$(br _brain_rewrite "turn off the wi fi")" == "turn off the wifi" ]]' "brain: split words are joined"
+check '[[ "$(br _brain_rewrite "whats ur ip")" == "what is my ip" ]]' "brain: chat shorthand"
+expect "apt-get install -y vlc"          "instal vlc"
+expect_says "Reading that as: install vlc" "instal vlc"
+expect "apt-get remove -y vlc"           "uninstal vlc"
+expect "apt-get remove -y vlc"           "yeet vlc"
+expect "free -h"                         "hw much memmory do i hav"
+expect "/sys/class/power_supply"         "chek the batery"
+expect "reboot"                          "plz restat the pc"
+expect "wpctl, pactl or amixer"          "turn the vol up"
+expect "grim, gnome-screenshot"          "tke a screnshot"
+expect "/sys/class/thermal"              "whats the temprature"
+expect "nmcli radio wifi off"            "turn off the wi fi"
+expect "notes.txt"                       "throw away notes.txt"
+expect_not "Reading that as"             "how much ram"
+expect_says "not sure what you mean"     "purple elephant"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))
