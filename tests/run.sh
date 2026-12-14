@@ -1407,6 +1407,100 @@ E_PKG_NAMES="$PN" expect_says "Can't find zzqxw"       install zzqxw
 check '[[ "$(source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/raw.sh"; E_PKG_NAMES="$PN" _pkg_near thunderbrid)" == thunderbird ]]' "install: thunderbrid is near thunderbird"
 check '[[ -z "$(source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/raw.sh"; E_PKG_NAMES="$PN" _pkg_near zzqxw)" ]]' "install: nothing is near zzqxw"
 
+# ── 2.0: asking an AI when nothing else fits ────────────────────────────────
+# a stand-in AI: it gets the question as its one argument and answers by what
+# the request says
+cat > "$SANDBOX/myai" <<'AI'
+#!/bin/sh
+case "$1" in
+  *florp*)    printf '```bash\nls -la\n```\n' ;;
+  *quib*)     echo 'echo kept-your-words' ;;
+  *glorx\ every*) echo 'rm -rf /' ;;
+  *snarf*)    echo '_zz; rm -rf /' ;;
+  *plinth*)   echo "no network" >&2; exit 1 ;;
+  *frobnicate*) printf 'Here is the command you need:\n\nfind . -name "*.png"\n\nIt lists every PNG file below this folder.\n' ;;
+  *quux*)     printf '```\nmkdir -p out\ncp *.txt out/\n```\n' ;;
+  *blorf*)    echo 'zzqxtool --go' ;;
+  *grommet*)  echo 'touch ai-made.txt' ;;
+  *snood*)    case "$1" in *apt*) echo 'echo knows-apt' ;; *) echo NONE ;; esac ;;
+  *thermo*)   echo 'cat /sys/class/thermal/thermal_zone*/temp' ;;
+  *)          echo NONE ;;
+esac
+AI
+chmod +x "$SANDBOX/myai"
+export E_ULTRA_AI_CMD="$SANDBOX/myai"
+# the setting: ask first (the default), yes, or no
+says "ask first"                                  ultra show
+says "takes one of: ask, yes, no"                 ultra set ai_help maybe
+says "off"                                        ultra set ai_help off
+run ultra set ai_help yes >/dev/null
+# e asks the AI, shows what it wrote and who wrote it
+expect "ls -la"                                   florp the blarg
+expect_says "Asking myai"                         florp the blarg
+expect_says "Written by myai"                     florp the blarg
+# the AI gets your own words, not e's guess at a typo
+expect "echo kept-your-words"                     zorch the quib
+# it knows which package manager this system has
+expect "echo knows-apt"                           snood the pkgmgr
+# an answer with words around the command: just the command
+expect 'find . -name "*.png"'                     frobnicate the wibble
+# e's stand-ins for missing tools don't replace what the AI wrote
+expect "cat /sys/class/thermal/thermal_zone*/temp" zorch the thermo
+# a few lines in a code block become one command
+expect "mkdir -p out && cp *.txt out/"            quux the zarf
+# the AI has no command for it, or doesn't answer
+expect_says "didn't find a command"               zorch the nothing
+expect_not "→"                                    zorch the nothing
+expect_says "didn't answer"                       plinth the wug
+# e's own limits still hold
+expect_says "e won't run this"                    glorx everything
+expect_says "e won't run this"                    snarf the glorx
+# a program it needs isn't installed: e installs it first
+printf 'zzqxtool\n' > "$SANDBOX/aipkgs.txt"
+E_PKG_NAMES="$SANDBOX/aipkgs.txt" expect "apt-get install -y zzqxtool && zzqxtool --go" blorf the zing
+E_PKG_NAMES="$SANDBOX/aipkgs.txt" expect_says "Installs zzqxtool first" blorf the zing
+# nothing an AI wrote runs without a yes, even a command that only shows something
+says "Run it?"                                    grommet the vex
+check '[[ ! -e "$HOME/ai-made.txt" ]]'            "ai: nothing runs without a yes"
+says "Run it?"                                    florp the blarg
+# you said no to e's guess: then e asks the AI
+check '[[ "$(run florp lost)" == *"Asking myai"* ]]' "ai: asked after you turn down e's guess"
+# ask first: without an answer, e doesn't ask the AI
+run ultra set ai_help ask >/dev/null
+expect_says "Ask myai for a command?"             florp the blarg
+expect_not "Asking myai"                          florp the blarg
+# off: e never asks on its own, but "e ai ..." still does
+run ultra set ai_help no >/dev/null
+expect_not "myai"                                 florp the blarg
+expect_says "not sure what you mean"              florp the blarg
+expect "ls -la"                                   ai florp the blarg
+run ultra set ai_help ask >/dev/null
+# no AI on this computer: e says how to get one
+check '[[ "$(E_ULTRA_AI_CMD= PATH="$SANDBOX/bin:/usr/bin:/bin" bash "$E" florp the blarg </dev/null 2>&1)" == *"e install claude code"* ]]' "ai: with none installed, says how to get one"
+unset E_ULTRA_AI_CMD
+# the command in what an AI says, however it says it
+aip() {
+  local want="$1" reply="$2" got
+  got=$( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$ROOT/lib/raw.sh"; source "$ROOT/lib/ai.sh"; shopt -s nocasematch; _ai_pick "$reply" && printf '%s' "$_AI_CMD" )
+  if [[ "$got" == "$want" ]]; then pass=$((pass+1))
+  else fail=$((fail+1)); printf 'FAIL  ai answer %q\n      want: %s\n      got:  %s\n' "$reply" "$want" "$got"; fi
+}
+aip "sudo apt install vlc"        $'```sh\nsudo apt install vlc\n```'
+aip "find ~ -name '*.mp3'"        $'To do this, run:\n```bash\nfind ~ -name \'*.mp3\'\n```\nThis finds your MP3 files.'
+aip "du -sh *"                    '`du -sh *`'
+aip "ls -la"                      '$ ls -la'
+aip "lsusb"                       $'```bash\n# list usb devices\nlsusb\n```'
+aip "find . -type f -size +100M"  $'Sure! Here\'s the command:\nfind . -type f -size +100M'
+aip "ls -la"                      $'ls -la\n\nThis lists all files, hidden ones too.'
+aip "nmcli radio wifi off"        $'You can use the following command:\n\n    nmcli radio wifi off'
+aip 'for f in *.png; do convert "$f" "${f%.png}.jpg"; done' $'```\nfor f in *.png; do\n  convert "$f" "${f%.png}.jpg"\ndone\n```'
+aip "find . -name x"              $'find . \\\n  -name x'
+aip "ncdu"                        'Use `ncdu` to look around your disk.'
+aip ""                            'The `-h` flag makes sizes easy to read.'
+aip ""                            'Edit `/etc/fstab` by hand.'
+aip ""                            'None.'
+aip ""                            "I'm not sure what you mean."
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

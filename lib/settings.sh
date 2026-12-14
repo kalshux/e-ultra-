@@ -4,7 +4,7 @@
 
 E_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/e-ultra/config"
 
-E_SETTING_KEYS=(lang no_password confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git confirm_config simplify explain trash ai_model)
+E_SETTING_KEYS=(lang no_password confirm_install confirm_delete confirm_close confirm_services confirm_power confirm_files confirm_git confirm_config simplify explain trash ai_help ai_model)
 
 declare -A E_SET=(
   [lang]=auto
@@ -20,6 +20,7 @@ declare -A E_SET=(
   [simplify]=0
   [explain]=yes
   [trash]=yes
+  [ai_help]=ask
   [ai_model]=qwen2.5-coder
   [nix_installs]=config
 )
@@ -38,15 +39,20 @@ declare -A E_SET_LABEL=(
   [simplify]="Simplify level"
   [explain]="Explain each command"
   [trash]="Delete to trash if possible"
+  [ai_help]="Ask an AI when e doesn't know"
   [ai_model]="Local AI model (Ollama)"
   [nix_installs]="NixOS: install apps with"
 )
 
 # settings that pick one of a few words instead of on/off (the first is the default)
 declare -A E_SET_CHOICES=(
+  [ai_help]="ask yes no"
   [nix_installs]="config profile"
 )
 declare -A E_SET_CHOICE_NAME=(
+  [ai_help:ask]="ask first"
+  [ai_help:yes]="on"
+  [ai_help:no]="off"
   [nix_installs:config]="configuration.nix"
   [nix_installs:profile]="nix-env"
 )
@@ -162,7 +168,7 @@ settings_value() {
   if [[ "$k" == "simplify" ]]; then _t "${SIMPLIFY_NAMES[${E_SET[$k]}]}"
   elif [[ "$k" == "lang" ]]; then
     if [[ "${E_SET[$k]}" == auto ]]; then _t 'auto'; else _lang_name "${E_SET[$k]}"; fi
-  elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then printf '%s' "${E_SET_CHOICE_NAME[$k:${E_SET[$k]}]:-${E_SET[$k]}}"
+  elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then _t "${E_SET_CHOICE_NAME[$k:${E_SET[$k]}]:-${E_SET[$k]}}"
   elif [[ -n "${E_SET_TEXT[$k]+x}" ]]; then printf '%s' "${E_SET[$k]}"
   elif [[ "${E_SET[$k]}" == yes ]]; then _t on
   else _t off
@@ -205,6 +211,8 @@ settings_set() {
     fi
   elif [[ -n "${E_SET_CHOICES[$k]+x}" ]]; then
     v="${v,,}"
+    # yes/no among the choices: on and off work too
+    [[ " ${E_SET_CHOICES[$k]} " == *" yes "* ]] && case "$v" in on|true|1) v=yes ;; off|false|0) v=no ;; esac
     if [[ " ${E_SET_CHOICES[$k]} " != *" $v "* ]]; then
       echo -e "  ${CR}e:${C0} $(_t '%s takes one of: %s' "$k" "${E_SET_CHOICES[$k]// /, }")"
       return 1

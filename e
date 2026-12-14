@@ -187,6 +187,7 @@ e ${VERSION}: say what you want, e finds the command.
   e            open the menu
   e ultra      settings: what to ask about, simplify level and more
   e -n ...     show the command without running it
+  e ai ...     ask an AI for the command (Claude Code or Ollama)
   e --history  list what you ran before
   e --version  print the version
   e --update   update e ultra to the newest version
@@ -244,6 +245,8 @@ fi
 # the words as you typed them, quotes and all (lib/raw.sh runs commands from them)
 E_ARGV=("$@")
 INPUT="$*"
+# your own words, kept for an AI to read if nothing in e fits (lib/ai.sh)
+E_SAID="${E_BRAIN_SAID:-$INPUT}"; unset E_BRAIN_SAID
 I="${INPUT,,}"
 I="${I//’/\'}"
 I="${I%%[?!.]}"
@@ -586,6 +589,7 @@ ONLINE_CMD="_e_online"
 CMD=""
 INTENT=""
 IS_DESTRUCTIVE=false
+AI_PRE=""; AI_WHY=""
 declare -f _plugins_run &>/dev/null && _plugins_run
 # on Windows (Git Bash), answer with winget, PowerShell and the rest first
 X_SHOW=""; X_DIR="."
@@ -602,6 +606,15 @@ if [[ -z "$CMD" ]] && declare -f _e_shell_only &>/dev/null && _shl=$(_e_shell_on
     [[ -n "$_rc" ]] && echo -e "  ${CD}$(_t 'To keep it, add that line to %s.' "$(_human_path "$_rc")")${C0}"
   fi
   exit 1
+fi
+# "e ai ...": ask an AI for the command straight away (lib/ai.sh)
+if [[ -z "$CMD" && "$E_SAID" =~ ^(ai|ask[[:space:]]+(an[[:space:]]+)?ai)([[:space:]:,]+(.*))?$ ]] && [[ -f "$_E_LIB_DIR/ai.sh" ]]; then
+  _ai_req="${BASH_REMATCH[4]}"
+  [[ -n "$_ai_req" ]] || _ai_req=$(ask_input "$(_t 'What should the AI do?')")
+  [[ -n "$_ai_req" ]] || exit 0
+  # shellcheck source=lib/ai.sh
+  source "$_E_LIB_DIR/ai.sh"
+  _ai_offer "$_ai_req" now || { echo -e "  ${CR}e:${C0} $(_t 'There is no AI on this computer to ask.')"; _ai_get_hint; exit 1; }
 fi
 # "install a video editor", "get me a pdf reader", "i need something to edit
 # photos": a kind of app, not an app's name (lib/appkinds.sh)
@@ -1482,6 +1495,14 @@ if [[ -z "$CMD" ]]; then
     done
   done
 
+  # the last thing e tries is an AI (lib/ai.sh); not for a command typed alone
+  _ai_ok=false; _ai_now=""; _ai_who=""
+  if [[ -f "${_E_LIB_DIR}/ai.sh" && ! ( "$INPUT" != *[[:space:]]* && "$(type -t -- "$INPUT" 2>/dev/null)" == file ) ]]; then
+    # shellcheck source=lib/ai.sh
+    source "${_E_LIB_DIR}/ai.sh"
+    [[ "${E_SET[ai_help]:-ask}" != no ]] && _ai_t=$(_ai_tool) && { _ai_ok=true; _ai_who=$(_ai_name "$_ai_t"); }
+  fi
+
   _pick=""
   if (( ${#MATCH_LABELS[@]} == 1 )); then
     if $DRY_RUN; then
@@ -1491,13 +1512,14 @@ if [[ -z "$CMD" ]]; then
       echo -e "\n  ${CL}$(_t 'Did you mean:')${C0} ${CB}${MATCH_LABELS[0]}${C0}?"
       printf "  %s " "$(_t '[y/N]')"
       _tty_read REPLY "n"
-      _is_yes "$REPLY" || exit 0
-      _pick=0
+      # no: the AI can try, if there is one
+      if _is_yes "$REPLY"; then _pick=0; else $_ai_ok || exit 0; fi
     fi
   elif (( ${#MATCH_LABELS[@]} > 1 )); then
+    $_ai_ok && MATCH_LABELS+=("$(_t 'None of these: ask %s' "$_ai_who")")
     SEL=$(helper_box "e: $(_t 'did you mean?')" "$(_t 'Closest matches for "%s"' "${INPUT}")" "${MATCH_LABELS[@]}")
     [[ "$SEL" == "0" ]] && exit 0
-    _pick=$(( SEL - 1 ))
+    if (( SEL > ${#MATCH_CMDS[@]} )); then _ai_now=now; else _pick=$(( SEL - 1 )); fi
   fi
   if [[ -n "$_pick" ]]; then
     CMD="${MATCH_CMDS[$_pick]}"; INTENT="suggested"
@@ -1507,13 +1529,21 @@ if [[ -z "$CMD" ]]; then
   fi
 
   if [[ -z "$CMD" ]]; then
-    echo -e "  ${CR}e:${C0} $(_t 'not sure what you mean by %s' "${CB}\"$*\"${C0}")"
-    if [[ "$(type -t -- "${INPUT%% *}" 2>/dev/null)" == file ]]; then
-      echo -e "  ${CD}$(_t '%s is a command. Run it directly: %s' "${INPUT%% *}" "${INPUT}")${C0}"
-    else
-      echo -e "  ${CD}$(_t 'Run %s for examples.' "${C0}e help${CD}")${C0}"
+    (( ${#MATCH_LABELS[@]} )) || echo -e "  ${CR}e:${C0} $(_t 'not sure what you mean by %s' "${CB}\"$*\"${C0}")"
+    _ai_rc=2
+    if declare -f _ai_offer &>/dev/null; then _ai_offer "$E_SAID" "$_ai_now" && _ai_rc=0 || _ai_rc=$?; fi
+    if (( _ai_rc != 0 )); then
+      # you turned down e's guess
+      (( ${#MATCH_LABELS[@]} )) && exit 0
+      if [[ "$(type -t -- "${INPUT%% *}" 2>/dev/null)" == file ]]; then
+        echo -e "  ${CD}$(_t '%s is a command. Run it directly: %s' "${INPUT%% *}" "${INPUT}")${C0}"
+      elif (( _ai_rc == 2 )) && [[ "${E_SET[ai_help]:-ask}" != no ]]; then
+        echo -e "  ${CD}$(_t 'Run %s for examples, or let an AI help: %s' "${C0}e help${CD}" "${C0}e install claude code${CD}")${C0}"
+      else
+        echo -e "  ${CD}$(_t 'Run %s for examples.' "${C0}e help${CD}")${C0}"
+      fi
+      exit 1
     fi
-    exit 1
   fi
 fi
 
@@ -1561,6 +1591,7 @@ _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
     brain)            printf '%s' "$BRAIN_WHY" ;;
+    ai)               printf '%s' "$AI_WHY" ;;
     raw)              printf '%s' "$E_RAW_WHY" ;;
     x|x-*)            if [[ -n "${X_A2:-}" ]]; then _t "$X_WHY" "$X_A1" "$X_A2"
                       elif [[ -n "${X_A1:-}" ]]; then _t "$X_WHY" "$X_A1"
@@ -1688,9 +1719,9 @@ _explain() {
 $DRY_RUN || mkdir -p "$(dirname "$HISTORY_FILE")"
 
 if [[ $EUID -eq 0 ]]; then
-  CMD="${CMD//sudo /}"
+  CMD="${CMD//sudo /}"; AI_PRE="${AI_PRE//sudo /}"
 elif ! command -v sudo &>/dev/null && command -v doas &>/dev/null; then
-  CMD="${CMD//sudo /doas }"
+  CMD="${CMD//sudo /doas }"; AI_PRE="${AI_PRE//sudo /doas }"
 fi
 
 if [[ "$INTENT" == "delete-bulk" ]]; then
@@ -1708,11 +1739,13 @@ if [[ "$INTENT" == "delete-bulk" ]]; then
 fi
 
 _why=$(_explain)
-[[ "${E_SET[explain]}" == yes ]] || _why=""
+# who wrote a command is always said
+[[ "${E_SET[explain]}" == yes || "$INTENT" == ai ]] || _why=""
 _simplify
-# a tool is missing: answer from /proc and /sys instead
+# a tool is missing: answer from /proc and /sys instead (not for what an AI
+# wrote: e installs what that needs first)
 _FB_SHOW=""
-declare -f _e_fallback &>/dev/null && _e_fallback
+[[ "$INTENT" != ai ]] && declare -f _e_fallback &>/dev/null && _e_fallback
 # a Linux-only command on Windows: say so instead of failing
 if $_E_WIN; then _c0="$CMD"; _windows_guard; [[ "$CMD" != "$_c0" ]] && { _why=$(_explain); [[ "${E_SET[explain]}" == yes ]] || _why=""; }; fi
 # installs from the AUR, Flathub or a distro box: show the commands they run
@@ -1747,9 +1780,10 @@ case "$INTENT" in
   online)  _show="ping 1.1.1.1, then a DNS lookup" ;;
   empty-trash) _show="gio trash --empty, ~/.local/share/Trash" ;;
   check-installed) _show="${X_SHOW:-command -v ${PKG}}" ;;
+  ai)      _show="${AI_PRE:+$AI_PRE && }$CMD" ;;
   *)       _show="${_FB_SHOW:-${X_SHOW:-${_SIMPLE_LABEL:-$CMD}}}" ;;
 esac
-if [[ "${E_SET[simplify]}" == 2 && "$INTENT" != launch-cmd && "$INTENT" != raw ]]; then
+if [[ "${E_SET[simplify]}" == 2 && "$INTENT" != launch-cmd && "$INTENT" != raw && "$INTENT" != ai ]]; then
   [[ -n "$_why" ]] && printf "   ${CG}→${C0} %s\n" "$_why"
 else
   printf "   ${CG}→${C0} ${CB}%s${C0}\n" "$_show"
@@ -1758,7 +1792,7 @@ fi
 
 # what e won't run, and what gets a warning before e asks (lib/raw.sh)
 _dg=0
-if [[ "$CMD" != _* ]] && declare -f _e_danger &>/dev/null; then
+if [[ "$CMD" != _* || "$INTENT" == ai ]] && declare -f _e_danger &>/dev/null; then
   _e_danger "$CMD" || _dg=$?
   if (( _dg >= 2 )); then
     echo -e "  ${CR}e:${C0} $(_t "e won't run this.") ${E_DANGER}"
@@ -1824,14 +1858,19 @@ if $IS_DESTRUCTIVE; then
   _is_yes "$REPLY" || { echo "   $(_t 'Cancelled. Nothing was changed.')"; exit 0; }
 fi
 
-echo "$(date -Iseconds) | ${INTENT:-?} | $INPUT | $CMD" >> "$HISTORY_FILE"
+echo "$(date -Iseconds) | ${INTENT:-?} | $INPUT | ${AI_PRE:+$AI_PRE && }$CMD" >> "$HISTORY_FILE"
 set +f
 set +e
-eval "$CMD"
+if [[ "$INTENT" == ai ]]; then
+  # what an AI wrote runs in a shell of its own, so it can't reach into e
+  if [[ -n "$AI_PRE" ]]; then eval "$AI_PRE" && bash -c "$CMD"; else bash -c "$CMD"; fi
+else
+  eval "$CMD"
+fi
 rc=$?
 set -e
 # grep finding nothing, or diff finding a difference, is an answer, not a failure
-if (( rc == 1 )) && [[ "$INTENT" =~ ^(raw|launch-cmd|brain)$ ]]; then
+if (( rc == 1 )) && [[ "$INTENT" =~ ^(raw|launch-cmd|brain|ai)$ ]]; then
   read -r _w1 _w2 _ <<< "$CMD"; [[ "$_w1" == sudo || "$_w1" == doas ]] && _w1="$_w2"
   case "${_w1##*/}" in
     grep|egrep|fgrep|zgrep|rg|pgrep|pidof|getent|which|locate) echo -e "  ${CD}$(_t 'Nothing found.')${C0}"; exit 1 ;;

@@ -163,6 +163,8 @@ _brain_again() {
   [[ "${DRY_RUN:-false}" == true ]] && args+=(-n)
   read -ra words <<< "$1"
   export E_BRAIN_PASS=1
+  # an AI, if e asks one, reads what you typed, not e's guess
+  export E_BRAIN_SAID="${E_SAID:-$INPUT}"
   # keep answering in the language you typed in
   [[ -z "${E_LANG:-}" && -n "${E_UI_LANG:-}" && "$E_UI_LANG" != en ]] && export E_LANG="$E_UI_LANG"
   exec bash "$SELF" "${args[@]}" "${words[@]}"
