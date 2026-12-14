@@ -96,12 +96,18 @@ _ai_ask() {
 
 # true for a line of words, not a command: "Here is the command:"
 _ai_prose() {
-  local r="$1" w
+  local r="$1" w s sentence="^[a-z']+([[:space:]]+[a-z']+){2,}$"
   [[ "$r" =~ ^(sudo|doas)[[:space:]]+(.*)$ ]] && r="${BASH_REMATCH[2]}"
   w="${r%%[[:space:]]*}"
   [[ "$w" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && return 1
   [[ -n "$(type -t -- "$w" 2>/dev/null)" ]] && return 1
   [[ "$w" =~ [A-Z] || "$w" =~ [:,.!?]$ || "$r" =~ [.:]$ ]] && return 0
+  # three or more plain words, the first one English: "you can use ncdu for that".
+  # A program you don't have yet is still a command, even with an English name
+  # ("convert a.png a.jpg" without ImageMagick): e offers to install it.
+  # a `program` named in the sentence is one of its words
+  s="$r"; while [[ "$s" =~ \`[^\`]*\` ]]; do s="${s/"${BASH_REMATCH[0]}"/x}"; done
+  [[ "$s" =~ $sentence ]] || return 1
   declare -f _e_english &>/dev/null && _e_english "${w,,}" && return 0
   return 1
 }

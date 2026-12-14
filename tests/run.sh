@@ -1506,6 +1506,11 @@ aip "ls -la"                      $'ls -la\n\nThis lists all files, hidden ones 
 aip "nmcli radio wifi off"        $'You can use the following command:\n\n    nmcli radio wifi off'
 aip 'for f in *.png; do convert "$f" "${f%.png}.jpg"; done' $'```\nfor f in *.png; do\n  convert "$f" "${f%.png}.jpg"\ndone\n```'
 aip "find . -name x"              $'find . \\\n  -name x'
+# a program that isn't installed but is also an English word is still a command
+aip 'for f in *.png; do shrink "$f"; done' $'```\nfor f in *.png; do\n  shrink "$f"\ndone\n```'
+aip "shrink photo.png"            'shrink photo.png'
+aip "shrink"                      'shrink'
+aip "ncdu"                        'you can use `ncdu` for that'
 aip "ncdu"                        'Use `ncdu` to look around your disk.'
 aip ""                            'The `-h` flag makes sizes easy to read.'
 aip ""                            'Edit `/etc/fstab` by hand.'
