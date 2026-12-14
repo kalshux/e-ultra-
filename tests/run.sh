@@ -88,6 +88,9 @@ expect_says() {
 
 # system info
 expect "free -h"                   mem
+expect "uname -r"                  "what's my kernel"
+expect "uname -r"                  "what is my distro"
+expect "uname -r"                  "kernel version"
 expect "--sort=-%mem"              "what's eating my ram"
 expect "--sort=-%mem"              "what’s eating my memory?"
 expect "--sort=-%cpu"              "why is my computer so slow"

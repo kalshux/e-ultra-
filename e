@@ -862,7 +862,7 @@ if [[ -z "$CMD" ]]; then
     CMD="lscpu | grep -E 'Model name|CPU\(s\)|MHz|Architecture'"; INTENT="system"
   elif [[ "$I" =~ (uptime|how long.*(running|been on|been up)|since.*boot) ]]; then
     CMD="uptime -p 2>/dev/null || uptime";                    INTENT="system"
-  elif [[ "$I" =~ (^|[[:space:]])(os|system|distro|linux|kernel)[[:space:]]*(version|name|release) || "$I" =~ (which|what)[[:space:]]+(version[[:space:]]+of[[:space:]]+)?(linux|distro|kernel) || "$I" =~ kernel[[:space:]]+(am i|do i) ]]; then
+  elif [[ "$I" =~ (^|[[:space:]])(os|system|distro|linux|kernel)[[:space:]]*(version|name|release) || "$I" =~ (which|what)[[:space:]]+(version[[:space:]]+of[[:space:]]+)?(linux|distro|kernel) || "$I" =~ kernel[[:space:]]+(am i|do i) || "$I" =~ (what\'?s|whats|what[[:space:]]+is)[[:space:]]+my[[:space:]]+(linux|distro|kernel|os)$ ]]; then
     CMD='. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-$(uname -s)}"; echo "Kernel $(uname -r)"'; INTENT="system"
   elif [[ "$I" =~ (temperature|thermal|how hot|too hot|overheating|cpu temp) ]]; then
     CMD="cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | awk '{printf \"%.1f\xc2\xb0C\\n\",\$1/1000}'"; INTENT="system"
