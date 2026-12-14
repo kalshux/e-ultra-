@@ -16,6 +16,7 @@ _apps_needs_refresh() {
 # Output: ~/.cache/e-ultra/apps.tsv  — columns: name TAB exec TAB search_text
 _apps_rebuild_cache() {
   local tmp="${E_APPS_CACHE}.tmp$$"
+  local -; set +f   # e matches with globbing off, and *.desktop must still expand
   mkdir -p "$(dirname "$E_APPS_CACHE")"
   : > "$tmp"
 
@@ -65,12 +66,15 @@ _apps_search() {
   local name exec meta
 
   while IFS=$'\t' read -r name exec meta; do
-    local score=0 nlo="${name,,}" mlo="${meta,,}"
+    local score=0 nlo="${name,,}" mlo="${meta,,}" xlo="${exec%% *}"
+    xlo="${xlo##*/}"; xlo="${xlo,,}"
     for word in $query; do
       [[ ${#word} -lt 3 ]] && continue
       [[ " something for with that the and app apps program open launch start run some thing tool " == *" $word "* ]] && continue
       [[ "$nlo $mlo" =~ $word ]] && score=$(( score + 1 ))
       [[ "$nlo" =~ $word ]]      && score=$(( score + 2 ))
+      # the program it runs: "open nautilus" finds Files
+      [[ "$xlo" == "$word" ]]    && score=$(( score + 3 ))
     done
     (( score > 0 )) || continue
     names+=("$name"); execs+=("$exec"); scores+=("$score")

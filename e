@@ -138,6 +138,8 @@ _E_LIB_DIR="$(cd "$(dirname "$_E_SELF")" && pwd)/lib"
 [[ -f "${_E_LIB_DIR}/settings.sh" ]] && source "${_E_LIB_DIR}/settings.sh" || true
 # shellcheck source=lib/pkgnames.sh
 [[ -f "${_E_LIB_DIR}/pkgnames.sh" ]] && source "${_E_LIB_DIR}/pkgnames.sh" || true
+# shellcheck source=lib/raw.sh
+[[ -f "${_E_LIB_DIR}/raw.sh" ]] && source "${_E_LIB_DIR}/raw.sh" || true
 # shellcheck source=lib/configs.sh
 [[ -f "${_E_LIB_DIR}/configs.sh" ]] && source "${_E_LIB_DIR}/configs.sh" || true
 # shellcheck source=lib/nixos.sh
@@ -239,6 +241,8 @@ if [[ $# -eq 0 ]]; then
   esac
 fi
 
+# the words as you typed them, quotes and all (lib/raw.sh runs commands from them)
+E_ARGV=("$@")
 INPUT="$*"
 I="${INPUT,,}"
 I="${I//’/\'}"
@@ -302,7 +306,11 @@ if [[ -n "$_egg" ]]; then
   echo -e "  ${CL}e:${C0} ${_love[RANDOM % ${#_love[@]}]}"
   exit 0
 fi
-if [[ -n "$INPUT" ]]; then
+# a command typed as in a terminal ("ls -la", "sudo apt update"): e runs it as
+# typed, so its words are never read as English or French (lib/raw.sh)
+E_RAW_CMD=""
+if [[ -z "$E_GUESSED" ]] && declare -f _e_raw &>/dev/null; then _e_raw "$@" || E_RAW_CMD=""; fi
+if [[ -n "$INPUT" && -z "$E_RAW_CMD" ]]; then
   E_IN_LANG=$(_detect_lang "$INPUT")
   _keep_ui="$E_UI_LANG"
   if [[ -n "$E_IN_LANG" ]] && { [[ "$E_IN_LANG" == "$E_UI_LANG" ]] || _lang_load "$E_IN_LANG"; }; then
@@ -323,12 +331,13 @@ _polite() {
     [[ "$x" =~ ^(hey|hi|yo|ok|okay|e)[,[:space:]]+(.+)$ ]] && x="${BASH_REMATCH[2]}"
     [[ "$x" =~ ^(pls|plz|please|kindly|(can|could|would|will)[[:space:]]+(you|u)|i[[:space:]]+(want|need)[[:space:]]+(you[[:space:]]+)?to)[,[:space:]]+(.+)$ ]] && x="${BASH_REMATCH[6]}"
     [[ "$x" =~ ^(.+[^,[:space:]])[,[:space:]]+(pls|plz|please|thanks|thank[[:space:]]+you|thx|ty|for[[:space:]]+me)$ ]] && x="${BASH_REMATCH[1]}"
+    [[ "$x" =~ ^(sudo|doas)[[:space:]]+(.+)$ ]] && x="${BASH_REMATCH[2]}"
   done
   [[ "$x" =~ ^(find|get|search)[[:space:]]+me[[:space:]]+(.+)$ ]] && x="${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
   shopt -u nocasematch
   printf '%s' "$x"
 }
-if [[ -n "$INPUT" ]]; then
+if [[ -n "$INPUT" && -z "$E_RAW_CMD" ]]; then
   _p=$(_polite "$INPUT")
   if [[ -n "$_p" && "$_p" != "$INPUT" ]]; then
     INPUT="$_p"; I="${INPUT,,}"; I="${I//’/\'}"; I="${I%%[?!.]}"
@@ -582,6 +591,18 @@ declare -f _plugins_run &>/dev/null && _plugins_run
 X_SHOW=""; X_DIR="."
 _E_WIN=false; declare -f _e_on_windows &>/dev/null && _e_on_windows && _E_WIN=true
 [[ -z "$CMD" ]] && $_E_WIN && { _windows_match || true; }
+# a command typed as in a terminal, found before e read any words (lib/raw.sh)
+[[ -z "$CMD" && -n "$E_RAW_CMD" ]] && { CMD="$E_RAW_CMD"; INTENT="$E_RAW_INTENT"; TARGET="$E_RAW_TARGET"; }
+# cd, export and alias change the shell you type in, and e runs in its own
+if [[ -z "$CMD" ]] && declare -f _e_shell_only &>/dev/null && _shl=$(_e_shell_only "$INPUT"); then
+  echo -e "  ${CY}$(_t '%s only works in your own terminal. Type it there:' "${_shl%% *}")${C0}"
+  echo -e "    ${CB}${_shl}${C0}"
+  if [[ "${_shl%% *}" == alias || "${_shl%% *}" == export ]] && [[ "$_shl" == *=* ]]; then
+    case "${SHELL##*/}" in bash) _rc="$HOME/.bashrc" ;; zsh) _rc="$HOME/.zshrc" ;; *) _rc="" ;; esac
+    [[ -n "$_rc" ]] && echo -e "  ${CD}$(_t 'To keep it, add that line to %s.' "$(_human_path "$_rc")")${C0}"
+  fi
+  exit 1
+fi
 # installs, removals, closing apps and power: ask first, like on Linux
 $_E_WIN && case "$INTENT" in power-cancel) ;; package-install|package-remove|package-update-*|x-install|kill|restart-app|x-delete|power-*|x-power) IS_DESTRUCTIVE=true ;; esac
 
@@ -1077,6 +1098,10 @@ if [[ -z "$CMD" ]]; then
     elif [[ "$SVC_ACTION" == "restart" ]] && pgrep -x "$SVC_NAME" &>/dev/null; then
       CMD="pkill -x $(_q "$SVC_NAME"); sleep 1; nohup $(_q "$SVC_NAME") >/dev/null 2>&1 &"
       IS_DESTRUCTIVE=true; INTENT="restart-app"
+    elif [[ "$I" == "$SVC_NAME "* ]] && ! _e_runnable "$SVC_NAME" && [[ -f "${_E_LIB_DIR}/brain.sh" ]] &&
+         { declare -f _brain_cmd_near &>/dev/null || source "${_E_LIB_DIR}/brain.sh"; } && [[ -n "$(_brain_cmd_near "$SVC_NAME")" ]]; then
+      # "gti status": not a service, but a command with a typo (the brain offers git)
+      :
     elif [[ "$SVC_ACTION" != "start" ]]; then
       echo -e "  ${CY}$(_t "There's no service or running program called %s." "${CB}${SVC_NAME}${C0}${CY}")${C0}"
       echo -e "  ${CD}$(_t "See what's running with: e services")${C0}"
@@ -1090,10 +1115,20 @@ if [[ -z "$CMD" ]]; then
   FORCE=false
   [[ "$I" =~ (force|-9|won.t close|frozen|not responding|hung) ]] && FORCE=true
   # "kill whatever is on port 3000" is about a port, not a program called whatever
-  if [[ -z "${KILL_NAME:-}" && ! "$I" =~ port[[:space:]]+[0-9]+ && "$I" =~ ^(force[[:space:]]+)?(kill|close|quit|exit|end|stop)[[:space:]]+(the[[:space:]]+)?((process|program|app|application)[[:space:]]+)?([a-z0-9_.+-]+)([[:space:]].*)?$ ]]; then
-    KILL_NAME="${BASH_REMATCH[6]}"
+  if [[ -z "${KILL_NAME:-}" && ! "$I" =~ port[[:space:]]+[0-9]+ && "$I" =~ ^(force[[:space:]]+)?(kill|close|quit|exit|end|stop)[[:space:]]+(-[a-z0-9]+[[:space:]]+)*(the[[:space:]]+)?((process|program|app|application)[[:space:]]+)?([a-z0-9_.+-]+)([[:space:]].*)?$ ]]; then
+    KILL_NAME="${BASH_REMATCH[7]}"
+    [[ "$KILL_NAME" == -* ]] && KILL_NAME=""
   fi
-  if [[ -n "${KILL_NAME:-}" ]]; then
+  # "kill 1234": a process number
+  if [[ "${KILL_NAME:-}" =~ ^[0-9]+$ && "$I" =~ ^(force[[:space:]]+)?kill[[:space:]] ]]; then
+    if [[ ! -d "/proc/$KILL_NAME" ]] && ! kill -0 "$KILL_NAME" 2>/dev/null; then
+      echo -e "  ${CY}$(_t 'Nothing called %s is running.' "${CB}${KILL_NAME}${C0}${CY}")${C0}"
+      exit 0
+    fi
+    $FORCE && CMD="kill -9 $KILL_NAME" || CMD="kill $KILL_NAME"
+    KILL_NAME="$(cat "/proc/$KILL_NAME/comm" 2>/dev/null || echo "$KILL_NAME")"
+    IS_DESTRUCTIVE=true; INTENT="kill"
+  elif [[ -n "${KILL_NAME:-}" ]]; then
     if ! command -v pkill &>/dev/null; then
       echo -e "  ${CR}e:${C0} $(_t 'closing programs needs pkill. Get it with: e install procps')"
       exit 1
@@ -1204,6 +1239,14 @@ if [[ -z "$CMD" ]]; then
   fi
   if [[ -n "$_app_query" ]]; then
     _target=$(_path "$_app_query")
+    # "open the downloads folder", "open my notes.txt file", "open the vlc app":
+    # the name without the words around it
+    _q_name="$_app_query"
+    while [[ "$_q_name" =~ ^(the|my|a|an|this|that|file|folder|directory|app|application|program)[[:space:]]+(.+)$ ]]; do _q_name="${BASH_REMATCH[2]}"; done
+    [[ "$_q_name" =~ ^(.+)[[:space:]]+(folder|directory|dir|file|app|application|program)$ ]] && _q_name="${BASH_REMATCH[1]}"
+    if [[ ! -e "$_target" && "$_q_name" != "$_app_query" ]]; then
+      _t2=$(_path "$_q_name"); [[ -e "$_t2" ]] && _target="$_t2"
+    fi
     # "open google.com": a site, unless there's a file by that name
     [[ ! -e "$_target" && "${_app_query,,}" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|org|net|io|dev|edu|gov|co|uk|de|fr|es|br|in|ru|cn|kr|app|ai|tv|me|gg|info)(/[^[:space:]]*)?$ ]] && _app_query="https://$_app_query"
     if [[ "$_app_query" =~ ^(https?://|www\.) ]]; then
@@ -1211,8 +1254,7 @@ if [[ -z "$CMD" ]]; then
     elif [[ -e "$_target" ]]; then
       CMD="${E_OPEN_CMD:-xdg-open} $(_q "$_target") >/dev/null 2>&1 &"; INTENT="open-file"; TARGET="$_target"
     else
-      _q_clean="${_app_query,,}"
-      _q_clean="${_q_clean#the }"; _q_clean="${_q_clean#my }"; _q_clean="${_q_clean%% app}"
+      _q_clean="${_q_name,,}"
       _resolved=""
       if declare -f _apps_launch &>/dev/null; then
         _resolved=$(_apps_launch "$_q_clean") || _resolved=""
@@ -1220,11 +1262,13 @@ if [[ -z "$CMD" ]]; then
       if [[ -n "$_resolved" ]]; then
         TARGET="${_resolved%%$'\t'*}"
         CMD="nohup ${_resolved#*$'\t'} >/dev/null 2>&1 &"; INTENT="launch-app"
-      elif command -v "${_app_query%% *}" &>/dev/null; then
+      elif _e_runnable "${_app_query%% *}"; then
         TARGET="$_app_query"
         CMD="$_app_query"; INTENT="launch-cmd"; IS_DESTRUCTIVE=true
+        # "e run grep 'a b' notes.txt": keep the quotes you typed
+        [[ ${#E_ARGV[@]} -gt 1 && "${E_ARGV[0],,}" =~ ^(open|launch|run|start|load)$ && "${E_ARGV[*]:1}" == "$_app_query" ]] && CMD=$(_e_argv_cmd "${E_ARGV[@]:1}")
       else
-        echo -e "  ${CY}$(_t 'No app, file or command called %s.' "${CB}${_app_query}${C0}${CY}")${C0}"
+        echo -e "  ${CY}$(_t 'No app, file or command called %s.' "${CB}${_q_name}${C0}${CY}")${C0}"
         echo -e "  ${CD}$(_t 'Install it with: e install %s' "${_q_clean%% *}")${C0}"
         exit 1
       fi
@@ -1488,6 +1532,7 @@ _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
     brain)            printf '%s' "$BRAIN_WHY" ;;
+    raw)              printf '%s' "$E_RAW_WHY" ;;
     x|x-*)            if [[ -n "${X_A2:-}" ]]; then _t "$X_WHY" "$X_A1" "$X_A2"
                       elif [[ -n "${X_A1:-}" ]]; then _t "$X_WHY" "$X_A1"
                       else _t "$X_WHY"; fi ;;
@@ -1675,11 +1720,27 @@ case "$INTENT" in
   check-installed) _show="${X_SHOW:-command -v ${PKG}}" ;;
   *)       _show="${_FB_SHOW:-${X_SHOW:-${_SIMPLE_LABEL:-$CMD}}}" ;;
 esac
-if [[ "${E_SET[simplify]}" == 2 && "$INTENT" != launch-cmd ]]; then
+if [[ "${E_SET[simplify]}" == 2 && "$INTENT" != launch-cmd && "$INTENT" != raw ]]; then
   [[ -n "$_why" ]] && printf "   ${CG}→${C0} %s\n" "$_why"
 else
   printf "   ${CG}→${C0} ${CB}%s${C0}\n" "$_show"
   [[ -n "$_why" ]] && printf "     ${CD}%s${C0}\n" "$_why"
+fi
+
+# what e won't run, and what gets a warning before e asks (lib/raw.sh)
+_dg=0
+if [[ "$CMD" != _* ]] && declare -f _e_danger &>/dev/null; then
+  _e_danger "$CMD" || _dg=$?
+  if (( _dg >= 2 )); then
+    echo -e "  ${CR}e:${C0} $(_t "e won't run this.") ${E_DANGER}"
+    echo -e "  ${CD}$(_t 'If you really mean it, type it in a terminal yourself.')${C0}"
+    exit 1
+  elif (( _dg == 1 )) && [[ "$INTENT" =~ ^(raw|launch-cmd|brain|ai)$ ]]; then
+    printf "     ${CY}%s${C0}\n" "$E_DANGER"
+    IS_DESTRUCTIVE=true
+  else
+    _dg=0
+  fi
 fi
 
 $DRY_RUN && { echo -e "\n  ${CD}$(_t 'Dry run: nothing was changed.')${C0}"; exit 0; }
@@ -1718,6 +1779,10 @@ if [[ -n "$_confirm_key" ]]; then
     IS_DESTRUCTIVE=false
   fi
 fi
+# a command you typed: it runs at once if it only shows something, else e asks
+if [[ "$INTENT" == raw || "$INTENT" == launch-cmd ]]; then
+  if (( _dg == 0 )) && declare -f _e_readonly &>/dev/null && _e_readonly "$CMD"; then IS_DESTRUCTIVE=false; else IS_DESTRUCTIVE=true; fi
+fi
 # e guessed what you meant: it asks first, unless the command only shows something
 if [[ -n "$E_GUESSED" ]] && ! $IS_DESTRUCTIVE && [[ -f "${_E_LIB_DIR}/brain.sh" ]]; then
   declare -f _brain_shows_only &>/dev/null || source "${_E_LIB_DIR}/brain.sh"
@@ -1736,6 +1801,14 @@ set +e
 eval "$CMD"
 rc=$?
 set -e
+# grep finding nothing, or diff finding a difference, is an answer, not a failure
+if (( rc == 1 )) && [[ "$INTENT" =~ ^(raw|launch-cmd|brain)$ ]]; then
+  read -r _w1 _w2 _ <<< "$CMD"; [[ "$_w1" == sudo || "$_w1" == doas ]] && _w1="$_w2"
+  case "${_w1##*/}" in
+    grep|egrep|fgrep|zgrep|rg|pgrep|pidof|getent|which|locate) echo -e "  ${CD}$(_t 'Nothing found.')${C0}"; exit 1 ;;
+    diff|cmp|test|"[") exit 1 ;;
+  esac
+fi
 if (( rc != 0 && rc != 130 )); then
   echo -e "\n  ${CR}$(_t "That didn't work")${C0} ${CD}($(_t 'exit code %s' "$rc"))${C0}"
   case "$INTENT" in

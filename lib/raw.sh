@@ -1,0 +1,637 @@
+#!/usr/bin/env bash
+# e-ultra/lib/raw.sh: commands typed the way you would type them in a terminal
+#
+# "e ls -la", "e sudo apt update", "e git stash": e runs them as typed. It shows
+# the command first and runs it at once if it only shows something; if it
+# changes something, e asks first. A few commands e won't run at all, because
+# they would wipe the computer (rm -rf /, a fork bomb, writing over the disk it
+# runs from), and some get a warning before e asks (rm -rf, dd, curl | sh).
+# shellcheck disable=SC2034  # E_RAW_CMD, E_RAW_WHY and E_DANGER are read by e
+
+E_RAW_CMD=""; E_RAW_WHY=""; E_RAW_INTENT=raw; E_RAW_TARGET=""; E_DANGER=""
+_E_RAW_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# builtins worth running through e (cd or exit would do nothing for you)
+_E_RAW_BUILTINS=" echo printf pwd type kill ulimit umask test true false "
+# these change the shell you type in, and e runs in a shell of its own, so e
+# never runs them, not even the /usr/bin/cd some systems have
+_E_RAW_SHELL=" cd pushd popd dirs alias unalias export source . exit logout fg bg jobs wait read hash getopts fc set unset shopt "
+# commands e reads as words instead: "install vlc" installs an app
+_E_RAW_NOT=" install uninstall remove update upgrade "
+# English words that are mostly typed as commands ("man ls", "apt update")
+_E_RAW_FIRST=" apt pip cat tar dig host less man tail head node fish bash curl zip which "
+# commands that take any text ("echo hello there")
+_E_RAW_TEXT=" echo printf notify-send espeak espeak-ng spd-say say figlet toilet cowsay banner "
+# words that make a line a sentence: "ip of google.com" asks something, "ip a" is a command
+_E_RAW_SENTENCE=" the an my your me to into in of for from with about at by and or is are was it this that these those all some please what how why where when "
+
+# _e_runnable WORD: true if WORD is a program, or a builtin worth running
+_e_runnable() {
+  local w="$1"
+  [[ -n "$w" && "$w" != _* && "$w" != -* ]] || return 1
+  [[ "$_E_RAW_SHELL" == *" $w "* ]] && return 1
+  if [[ "$w" == */* ]]; then
+    w="${w/#\~/$HOME}"
+    [[ -f "$w" && -x "$w" ]]; return
+  fi
+  [[ "$_E_RAW_BUILTINS" == *" $w "* ]] && return 0
+  type -P -- "$w" &>/dev/null
+}
+
+# _e_shell_only LINE: for cd, export, alias and the like, the line to type in
+# your own terminal instead ("cd to downloads" is cd ~/Downloads)
+_e_shell_only() {
+  local -a w=()
+  local c rest p
+  read -ra w <<< "$*"
+  c="${w[0]:-}"
+  case "$c" in
+    cd|pushd)
+      rest="${w[*]:1}"
+      [[ "${w[1]:-}" == to || "${w[1]:-}" == into ]] && rest="${w[*]:2}"
+      # a folder by its name, the way e finds it: "downloads" is ~/Downloads,
+      # "my files" is ~/My Files
+      if [[ -n "$rest" && ! -d "$rest" ]]; then
+        p=""; declare -f _path &>/dev/null && p=$(_path "$rest")
+        if [[ ! -d "$p" ]]; then
+          local - d b; set +f
+          for d in ./*/ "$HOME"/*/; do
+            d="${d%/}"; b="${d##*/}"
+            [[ "${b,,}" == "${rest,,}" ]] && { p="${d/#./$PWD}"; break; }
+          done
+        fi
+        # shellcheck disable=SC2088  # the ~ is for you to type
+        if [[ "$p" == "$HOME" ]]; then rest="~"
+        elif [[ -d "$p" && "$p" == "$HOME"/* ]]; then rest="~/$(printf '%q' "${p#"$HOME"/}")"
+        elif [[ -d "$p" ]]; then rest=$(printf '%q' "$p")
+        else rest=$(printf '%q' "$rest"); fi
+      fi
+      printf '%s' "$c${rest:+ $rest}" ;;
+    popd|exit|logout|dirs) (( ${#w[@]} == 1 )) && printf '%s' "$c" ;;
+    export|unset|unalias) (( ${#w[@]} > 1 )) && [[ "${w[1]}" =~ ^[A-Za-z_][A-Za-z0-9_]*(=.*)?$ ]] && printf '%s' "$*" ;;
+    alias)  { (( ${#w[@]} == 1 )) || [[ "${w[1]}" == *=* ]]; } && printf '%s' "$*" ;;
+    source|.) (( ${#w[@]} == 2 )) && printf '%s' "$*" ;;
+    *) return 1 ;;
+  esac
+}
+
+# _e_english WORD: true if WORD is an English word (lib/brain_english.sh)
+_e_english() {
+  grep -qxF -- "${1,,}" "$_E_RAW_DIR/brain_english.sh" 2>/dev/null
+}
+
+# _e_argv_cmd ARG...: the command line, quoted the way you typed it. A single
+# argument is a whole line you quoted yourself ("ls | wc -l"): it runs as written.
+_e_argv_cmd() {
+  (( $# == 1 )) && { printf '%s' "$1"; return 0; }
+  local a out=""
+  for a in "$@"; do
+    case "$a" in
+      # a | or > you escaped on purpose ("e ls \| wc -l") is still a pipe
+      '|'|'||'|'&&'|';'|'>'|'>>'|'<'|'2>'|'2>>'|'&>'|'2>&1'|'|&') out+="${out:+ }$a" ;;
+      *) out+="${out:+ }$(printf '%q' "$a")" ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+
+# _e_raw_split ARG...: the words of a command line into _RW, with _RI the place
+# of the program (after VAR=value, and after sudo with its options), _RS the sudo
+_e_raw_split() {
+  _RW=("$@"); _RI=0; _RS=""
+  if (( $# == 1 )); then read -ra _RW <<< "$1"; fi
+  local n=${#_RW[@]}
+  while (( _RI < n )) && [[ "${_RW[_RI]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do _RI=$((_RI + 1)); done
+  if (( _RI < n )) && [[ "${_RW[_RI]}" == sudo || "${_RW[_RI]}" == doas ]]; then
+    _RS="${_RW[_RI]}"; _RI=$((_RI + 1))
+    while (( _RI < n )) && [[ "${_RW[_RI]}" == -* ]]; do
+      case "${_RW[_RI]}" in -u|-g|-h|-p|-C|-D|-R|-T|-U|-r|-t) _RI=$((_RI + 1)) ;; esac
+      _RI=$((_RI + 1))
+    done
+  fi
+  (( _RI < n ))
+}
+
+# _e_raw ARG...: true, with the command in E_RAW_CMD, if what you typed can only
+# be a command: options (-la), sudo, a program's path, VAR=value, or shell symbols
+_e_raw() {
+  (( $# )) || return 1
+  local sig=false w c
+  if (( $# == 1 )); then
+    # a whole line in quotes: pipes, && and ; make it shell
+    [[ "$1" == *'|'* || "$1" == *'&&'* || "$1" == *';'* || "$1" == *'$('* || "$1" == *'`'* ]] && sig=true
+    # and so does writing into a file ("ls > list.txt"), but not "files > 1.5gb"
+    local re='[0-9&]?>>?[[:space:]]*([^[:space:]]*/[^[:space:]]*|[^[:space:]]*\.[A-Za-z][A-Za-z0-9]{0,4})([[:space:]]|$)'
+    [[ "$1" =~ $re ]] && sig=true
+    # a loop or a function in quotes is shell too: "for f in *.png; do ...; done"
+    re='^[[:space:]]*(for|while|until|if|case|select|function|\{|\(|\[\[|[A-Za-z_:.][A-Za-z0-9_:.]*[[:space:]]*\(\))'
+    if $sig && [[ "$1" =~ $re ]]; then _e_raw_use "$@"; return; fi
+  fi
+  _e_raw_split "$@" || return 1
+  c="${_RW[_RI]}"
+  [[ "$_E_RAW_NOT" == *" ${c,,} "* ]] && return 1
+  _e_runnable "$c" || return 1
+  (( _RI > 0 )) && [[ -z "$_RS" ]] && sig=true
+  [[ "$c" == */* ]] && sig=true
+  for w in "${_RW[@]:_RI+1}"; do
+    case "$w" in
+      -[A-Za-z0-9]*|--[A-Za-z0-9]*) sig=true ;;
+      '|'|'||'|'&&'|';'|'>'|'>>'|'<'|'2>&1'|'&>') sig=true ;;
+      *=*) [[ "$w" =~ ^[A-Za-z0-9_.-]+= ]] && sig=true ;;
+    esac
+  done
+  # "kill -9 firefox": kill only takes numbers, so e finds firefox by name instead
+  if [[ "${c##*/}" == kill ]]; then
+    for w in "${_RW[@]:_RI+1}"; do [[ "$w" =~ ^(-[A-Za-z0-9]+|[0-9]+|%[0-9]+)$ ]] || return 1; done
+  fi
+  # sudo and nothing else: "sudo find big files" is still a sentence
+  if ! $sig && [[ -n "$_RS" ]]; then
+    for w in "${_RW[@]:_RI+1}"; do [[ "$_E_RAW_SENTENCE" == *" ${w,,} "* ]] && return 1; done
+    [[ "$_E_RAW_FIRST" == *" $c "* ]] || ! _e_english "$c" || return 1
+    sig=true
+  fi
+  $sig || return 1
+  _e_raw_use "$@"
+}
+
+# _e_raw_use ARG...: what e runs for a command you typed, in E_RAW_CMD, what it
+# does, in E_RAW_WHY, and e's name for it, in E_RAW_INTENT (raw, or launch-app
+# with E_RAW_TARGET). Installs go through e's own installer (it knows this
+# computer's package manager), apps open in their own window, and commands that
+# only work as admin get sudo.
+_e_raw_use() {
+  local c a1 p act="" sum shell=false
+  local -a pk=() args=()
+  _e_raw_split "$@" || return 1
+  c="${_RW[_RI]##*/}"; a1="${_RW[_RI+1]:-}"
+  E_RAW_CMD=$(_e_argv_cmd "$@"); E_RAW_WHY=""; E_RAW_INTENT=raw; E_RAW_TARGET=""
+  (( $# == 1 )) && [[ "$1" == *[\|\;\&\<\>\`]* || "$1" == *'$('* ]] && shell=true
+  [[ "${DRY_RUN:-false}" == true ]] && args+=(-n)
+  if [[ -z "$_RS" ]] && ! $shell; then
+    # "apt install vlc", "pacman -S vlc": the same as "e install vlc", on any Linux
+    case "$c:$a1" in
+      apt:install|apt-get:install|dnf:install|yum:install|zypper:install|zypper:in|apk:add|pacman:-S|pacman:-Sy|pacman:-Syu) act=install ;;
+      apt:remove|apt:purge|apt-get:remove|apt-get:purge|dnf:remove|dnf:erase|yum:remove|yum:erase|zypper:remove|zypper:rm|apk:del|pacman:-R|pacman:-Rs|pacman:-Rn|pacman:-Rns) act=uninstall ;;
+    esac
+    if [[ -n "$act" ]]; then
+      for p in "${_RW[@]:_RI+2}"; do [[ "$p" == -* ]] || pk+=("$p"); done
+      if (( ${#pk[@]} )); then
+        echo -e "  ${CD:-}$(_t 'Reading that as: %s' "${C0:-}$act ${pk[*]}${CD:-}")${C0:-}"
+        exec bash "$SELF" "${args[@]}" "$act" "${pk[@]}"
+      fi
+    fi
+    # an app with a window: "e firefox" opens it the way "e open firefox" does,
+    # and your terminal stays free
+    if (( _RI == 0 )) && _e_gui_app "$c"; then
+      E_RAW_CMD="nohup $E_RAW_CMD >/dev/null 2>&1 &"; E_RAW_INTENT=launch-app; E_RAW_TARGET="$c"
+      return 0
+    fi
+    # it only works as admin: add sudo, and say so
+    if (( _RI == 0 && EUID != 0 )) && _e_needs_root "$c" "$a1"; then
+      E_RAW_CMD="sudo $E_RAW_CMD"; E_RAW_WHY=$(_t 'Adds sudo: %s needs admin rights for this.' "$c")
+      return 0
+    fi
+  fi
+  if sum=$(_e_whatis "$c"); then E_RAW_WHY="$c: ${sum%.}."
+  else E_RAW_WHY=$(_t 'Runs this command exactly as typed.'); fi
+  return 0
+}
+
+# _e_whatis NAME: the one-line summary from NAME's manual, if there is one
+_e_whatis() {
+  command -v whatis &>/dev/null || return 1
+  local s
+  s=$(whatis -l -- "$1" 2>/dev/null | head -n1) || return 1
+  [[ "$s" == *" - "* ]] || return 1
+  s="${s#* - }"
+  [[ -n "$s" ]] && printf '%s' "$s"
+}
+
+# _e_needs_root NAME FIRST-ARG: true if this only works as admin
+_e_needs_root() {
+  local c="$1" a="${2:-}"
+  case "$c" in
+    apt|apt-get|aptitude) [[ "$a" =~ ^(install|reinstall|remove|purge|autoremove|autopurge|update|upgrade|full-upgrade|dist-upgrade|clean|autoclean|build-dep|satisfy)$ ]] ;;
+    dnf|yum)  [[ "$a" =~ ^(install|reinstall|remove|erase|autoremove|update|upgrade|downgrade|distro-sync|makecache|clean|swap)$ ]] ;;
+    zypper)   [[ "$a" =~ ^(install|in|remove|rm|update|up|dist-upgrade|dup|refresh|ref|patch|clean|addrepo|ar|removerepo|rr)$ ]] ;;
+    pacman)   [[ "$a" =~ ^-[SRUD] && ! "$a" =~ ^-S[a-zA-Z]*[silgp] ]] ;;
+    apk)      [[ "$a" =~ ^(add|del|update|upgrade|fix)$ ]] ;;
+    dpkg)     [[ "$a" =~ ^(-i|--install|-r|--remove|-P|--purge|--configure)$ ]] ;;
+    snap)     [[ "$a" =~ ^(install|remove|refresh|revert|enable|disable)$ ]] ;;
+    mount|umount) [[ -n "$a" && "$a" != -l && "$a" != --list ]] ;;
+    mkfs|mkfs.*|ufw|iptables|ip6tables|nft|fdisk|sfdisk|cfdisk|gdisk|sgdisk|parted|wipefs|mkswap|modprobe|rmmod|insmod|useradd|userdel|usermod|groupadd|groupdel|visudo|update-grub|grub-mkconfig|grub-install|mkinitcpio|update-initramfs|dracut)
+      [[ "$a" != --version && "$a" != --help ]] ;;
+    *) return 1 ;;
+  esac
+}
+
+# _e_gui_app NAME: true if NAME opens a window (an app's .desktop file starts
+# it, and not in a terminal)
+_e_gui_app() {
+  local n="$1" re d f
+  [[ "$n" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || return 1
+  re="${n//./\\.}"; re="${re//+/\\+}"
+  while IFS= read -r d; do
+    [[ -d "$d" ]] || continue
+    while IFS= read -r f; do
+      [[ -n "$f" ]] || continue
+      grep -qE '^(Terminal=true|NoDisplay=true)' "$f" 2>/dev/null || return 0
+    done < <(grep -rlE --include='*.desktop' "^Exec=(env [^ ]+ )*([^ ]*/)?${re}( |$)" "$d" 2>/dev/null)
+  done < <(if declare -f _xdg_app_dirs &>/dev/null; then _xdg_app_dirs; else printf '%s\n' /usr/share/applications "$HOME/.local/share/applications"; fi)
+  return 1
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# WHAT MAY RUN WITHOUT ASKING
+# ─────────────────────────────────────────────────────────────────────────────
+
+# _e_readonly CMD: true if every part of CMD only shows something
+_e_readonly() {
+  local cmd="$1" part w1 w2 w3 rest a
+  local -a aw
+  [[ "$cmd" == *'`'* || "$cmd" == *'$('* || "$cmd" == *sudo* || "$cmd" == *doas* ]] && return 1
+  # output may only be thrown away
+  rest="${cmd//2>&1/}"; rest="${rest//&>\/dev\/null/}"; rest="${rest//2>\/dev\/null/}"; rest="${rest//>\/dev\/null/}"
+  [[ "$rest" == *">"* ]] && return 1
+  rest="${rest//&&/;}"; rest="${rest//||/;}"; rest="${rest//|/;}"
+  while [[ -n "$rest" ]]; do
+    part="${rest%%;*}"; [[ "$rest" == *";"* ]] && rest="${rest#*;}" || rest=""
+    read -ra aw <<< "$part"
+    (( ${#aw[@]} )) || continue
+    w1="${aw[0]##*/}"; w2="${aw[1]:-}"; w3="${aw[2]:-}"
+    # "--version" and "--help" alone only show something, whatever the program
+    (( ${#aw[@]} == 2 )) && [[ "$w2" == --version || "$w2" == --help ]] && continue
+    case "$w1" in
+      cat|tac|head|tail|less|more|wc|cut|tr|grep|egrep|fgrep|column|nl|fold|fmt|od|hexdump|strings|stat) ;;
+      du|df|free|uptime|uname|whoami|id|who|w|last|groups|users|cal|ncal|nproc|getconf|arch) ;;
+      lsblk|lsusb|lspci|lscpu|lsmod|lshw|lsof|lsb_release|ls|findmnt|blkid|locate|which|whereis|type|realpath|readlink|basename|dirname|pwd|echo|printf|printenv) ;;
+      ss|netstat|ping|traceroute|tracepath|dig|nslookup|host|acpi|upower|inxi|neofetch|fastfetch|screenfetch) ;;
+      ps|pgrep|pidof|pstree|top|htop|btop|vmstat|iostat|mpstat|sha256sum|sha1sum|md5sum|b2sum|cksum|diff|cmp|comm|jq|man|apropos|whatis|true|false|test|seq|apt-cache|getent) ;;
+      # these write when given a file to write to
+      sort)  [[ " $part " == *" -o"* || "$part" == *--output* ]] && return 1 ;;
+      uniq|xxd) local -a ops=(); for a in "${aw[@]:1}"; do [[ "$a" == -* ]] || ops+=("$a"); done; (( ${#ops[@]} < 2 )) || return 1 ;;
+      tree)  [[ " $part " == *" -o "* ]] && return 1 ;;
+      file)  [[ " $part " == *" -C"* ]] && return 1 ;;
+      rg)    [[ "$part" == *--pre* ]] && return 1 ;;
+      sensors) [[ " $part " == *" -s"* ]] && return 1 ;;
+      # these run whatever comes after them
+      env)     for a in "${aw[@]:1}"; do [[ "$a" == -* ]] || return 1; done ;;
+      command) [[ "$w2" == -v || "$w2" == -V ]] || return 1 ;;
+      # these change things when told to
+      hostname) for a in "${aw[@]:1}"; do [[ "$a" == -* ]] || return 1; done ;;
+      date)    [[ " $part " == *" -s"* || "$part" == *--set* ]] && return 1
+               for a in "${aw[@]:1}"; do [[ "$a" =~ ^[0-9]{6,}$ ]] && return 1; done ;;
+      ip)      for a in "${aw[@]:1}"; do case "$a" in add|del|delete|change|replace|set|flush|append|prepend|restore|exec|up|down|attach|detach|save) return 1 ;; esac; done ;;
+      ifconfig|iwconfig) local -a ops=(); for a in "${aw[@]:1}"; do [[ "$a" == -* ]] || ops+=("$a"); done; (( ${#ops[@]} < 2 )) || return 1 ;;
+      find)  [[ "$part" =~ -(delete|exec|execdir|ok|okdir|fprint|fprintf|fls) ]] && return 1 ;;
+      dmesg) [[ "$part" =~ [[:space:]]-[a-zA-Z]*[cCDEn] || "$part" == *--clear* ]] && return 1 ;;
+      journalctl) [[ "$part" == *--vacuum* || "$part" == *--rotate* || "$part" == *--flush* ]] && return 1 ;;
+      curl)  [[ "$part" =~ [[:space:]](-[a-zA-Z]*[oOdTFXK]|--output|--remote-name|--data|--upload|--form|--request|--config) ]] && return 1 ;;
+      wget)  [[ "$part" == *" -q"*"-O-"* || "$part" == *" -qO-"* || "$part" == *"-O -"* ]] || return 1 ;;
+      systemctl) case "$w2" in status|list-units|list-unit-files|list-timers|is-active|is-enabled|is-failed|show|cat|--failed) ;; *) return 1 ;; esac ;;
+      git)   case "$w2" in
+               status|log|diff|show|shortlog|blame|describe|rev-parse|ls-files) ;;
+               remote) [[ -z "$w3" || "$w3" == -v || "$w3" == show || "$w3" == get-url ]] || return 1 ;;
+               *) return 1 ;;
+             esac ;;
+      docker|podman)
+             case "$w2" in
+               ps|images|logs|inspect|version|info|top|port|history|search|stats) ;;
+               container|image|volume|network) [[ "$w3" =~ ^(ls|list|ps|inspect|logs|history)$ ]] || return 1 ;;
+               compose) [[ "$w3" =~ ^(ps|ls|logs|config|images|top|version)$ ]] || return 1 ;;
+               *) return 1 ;;
+             esac ;;
+      kubectl) [[ "$w2" =~ ^(get|describe|logs|top|version|explain|api-resources|cluster-info)$ ]] || return 1 ;;
+      apt)   case "$w2" in list|show|search|policy) ;; *) return 1 ;; esac ;;
+      dpkg)  case "$w2" in -l|-L|-s|-S|--list|--listfiles|--status|--search) ;; *) return 1 ;; esac ;;
+      pacman) [[ "$w2" == -Q* || "$w2" == -Ss* || "$w2" == -Si* ]] || return 1 ;;
+      rpm)   [[ "$w2" == -q* ]] || return 1 ;;
+      dnf|yum|zypper|brew|flatpak|snap) case "$w2" in list|info|search|se|show|--version) ;; *) return 1 ;; esac ;;
+      nmcli) local nre='^[[:space:]]*nmcli[[:space:]]+(-[a-z]+[[:space:]]+)*((general|g)([[:space:]]+(status|permissions))?|(device|dev|d)([[:space:]]+(status|show([[:space:]]+[^[:space:]]+)?|wifi([[:space:]]+list)?))?|(connection|con|c)([[:space:]]+(show|list)([[:space:]]+[^[:space:]]+)?)?|(radio|r)([[:space:]]+(all|wifi|wwan))?)[[:space:]]*$'
+             [[ "$part" =~ $nre ]] || return 1 ;;
+      wpctl) [[ "$w2" == status || "$w2" == get-volume || "$w2" == inspect ]] || return 1 ;;
+      pactl) [[ "$w2" == list || "$w2" == info || "$w2" == get-* ]] || return 1 ;;
+      *) return 1 ;;
+    esac
+  done
+  return 0
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# WHAT E WON'T RUN, AND WHAT GETS A WARNING FIRST
+# ─────────────────────────────────────────────────────────────────────────────
+
+# the words of a command line as the shell splits them, one per line: a shell
+# symbol comes as \037 and the symbol, and a word with an unquoted * ? or [ in
+# it (a pattern the shell expands) comes with \036 in front
+_E_SPLIT_AWK='
+function emit() { if (has || tok != "") print (g ? "\036" : "") tok; tok = ""; has = 0; g = 0 }
+{ s = s (NR > 1 ? "\n" : "") $0 }
+END {
+  n = length(s); tok = ""; has = 0; g = 0; q = ""
+  for (i = 1; i <= n; i++) {
+    c = substr(s, i, 1)
+    if (q == q1) { if (c == q1) q = ""; else tok = tok c; continue }
+    if (q == "\"") {
+      if (c == "\"") q = ""
+      else if (c == "\\" && i < n) { i++; tok = tok substr(s, i, 1) }
+      else tok = tok c
+      continue
+    }
+    if (c == q1 || c == "\"") { q = c; has = 1; continue }
+    if (c == "\\" && i < n) { i++; tok = tok substr(s, i, 1); has = 1; continue }
+    if (c == " " || c == "\t" || c == "\n") { emit(); continue }
+    if (index(";&|<>()", c)) {
+      emit(); op = c
+      while (i < n && index(";&|<>", substr(s, i + 1, 1))) { i++; op = op substr(s, i, 1) }
+      print "\037" op
+      continue
+    }
+    if (index("*?[", c)) g = 1
+    tok = tok c; has = 1
+  }
+  emit()
+}'
+
+# _dg LEVEL WHY: keep the worst thing found (2: e won't run it, 1: a warning)
+_dg() { if (( $1 > _DLVL )); then _DLVL=$1; E_DANGER="$2"; fi; }
+
+# a path as e would show it: ~/notes.txt, "your home folder"
+_e_dg_show() {
+  if declare -f _human_path &>/dev/null; then _human_path "$1"; else printf '%s' "$1"; fi
+}
+
+# _e_dg_path WORD PATTERN: the folder or file a word means, with ~ and $HOME
+# filled in. For a pattern that takes everything ("~/*") it is the folder.
+_e_dg_path() {
+  local t="$1"
+  # shellcheck disable=SC2088  # a ~ as typed in the command, not one to expand here
+  case "$t" in "~"|"~/"*) t="$HOME${t#\~}" ;; esac
+  t="${t//\$\{HOME\}/$HOME}"; t="${t//\$HOME/$HOME}"; t="${t//\$\{PWD\}/$PWD}"; t="${t//\$PWD/$PWD}"
+  while [[ "$t" == */ && "$t" != / ]]; do t="${t%/}"; done
+  if [[ "$2" == true ]]; then
+    case "$t" in
+      '*'|'.*'|'*.*'|'{*,.*}') t=. ;;
+      */'*'|*/'.*'|*/'*.*'|*/'{*,.*}') t="${t%/*}"; [[ -n "$t" ]] || t=/ ;;
+    esac
+  fi
+  [[ "$t" == /* ]] || t="$PWD/$t"
+  if command -v realpath &>/dev/null; then t=$(realpath -m -- "$t" 2>/dev/null) || true; fi
+  printf '%s' "$t"
+}
+
+# _e_dg_never PATH: true for the folders a computer can't do without, and your home
+_e_dg_never() {
+  local p="${1%/}" h
+  [[ -n "$p" ]] || p=/
+  h=$(realpath -m -- "$HOME" 2>/dev/null) || h="$HOME"
+  [[ "$p" == "${h%/}" || "$p" == "${HOME%/}" ]] && return 0
+  case "$p" in
+    /|/bin|/boot|/dev|/etc|/home|/lib|/lib32|/lib64|/libx32|/media|/mnt|/nix|/opt|/proc|/root|/run|/sbin|/snap|/srv|/sys|/usr|/var|/efi|/boot/efi) return 0 ;;
+    /usr/bin|/usr/sbin|/usr/lib|/usr/lib32|/usr/lib64|/usr/libexec|/usr/share|/usr/local|/usr/include|/var/lib|/nix/store) return 0 ;;
+    /[a-z]) return 0 ;;   # a whole drive in Git Bash on Windows (/c)
+  esac
+  return 1
+}
+
+# _e_disk_busy /dev/X: true if the system runs from X or one of its partitions
+_e_disk_busy() {
+  local d="$1" dev mp _r
+  while read -r dev mp _r; do
+    [[ "$dev" == "$d"* ]] || continue
+    case "$mp" in /|/boot|/boot/*|/efi|/nix|/nix/*|/usr|/home|/var) return 0 ;; esac
+  done < "${E_PROC_MOUNTS:-/proc/mounts}"
+  [[ -n "${E_PROC_MOUNTS:-}" ]] && return 1
+  # swap in use, and what sits on it through LVM or encryption
+  grep -q "^$d" /proc/swaps 2>/dev/null && return 0
+  command -v lsblk &>/dev/null &&
+    lsblk -nrpo MOUNTPOINT -- "$d" 2>/dev/null | grep -qxE '/|/boot(/.*)?|/efi|/nix|/usr|/home|/var|\[SWAP\]'
+}
+
+# _e_dg_disk WORD: true if WORD is a disk; writing to it erases it
+_e_dg_disk() {
+  local t="$1" d n base="" info=""
+  [[ "$t" == /dev/* ]] || return 1
+  d=$(readlink -f -- "$t" 2>/dev/null) || d=""
+  [[ -n "$d" ]] || d="$t"
+  n="${d#/dev/}"
+  [[ "$n" =~ ^(sd[a-z]+|hd[a-z]+|vd[a-z]+|xvd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+|md[0-9]+|dm-[0-9]+|loop[0-9]+|zram[0-9]+|mapper/.+|disk/by-.+)(p?[0-9]+)?$ ]] || return 1
+  if _e_disk_busy "$d"; then
+    _dg 2 "$(_t 'It would erase %s, the disk this computer runs from.' "$t")"
+    return 0
+  fi
+  if [[ "$n" =~ ^(nvme[0-9]+n[0-9]+|mmcblk[0-9]+)(p[0-9]+)?$ || "$n" =~ ^([shvx]+d[a-z]+)[0-9]*$ ]]; then base="${BASH_REMATCH[1]}"; fi
+  [[ -n "$base" && -e "${E_SYS_BLOCK:-/sys/block}/$base" ]] && declare -f _e_drive_info &>/dev/null && info=$(_e_drive_info "$base" 2>/dev/null)
+  _dg 1 "$(_t 'Erases everything on %s.' "$t${info:+ ($info)}")"
+  return 0
+}
+
+# _e_dg_write OP WORD: writing into WORD with > or tee
+_e_dg_write() {
+  local t="$2" p
+  case "$t" in /dev/null|/dev/stdout|/dev/stderr|/dev/tty*|/dev/fd/*|/dev/pts/*) return 0 ;; esac
+  _e_dg_disk "$t" && return 0
+  p=$(_e_dg_path "$t" false)
+  case "$p" in
+    /etc/passwd|/etc/shadow|/etc/group|/etc/gshadow|/etc/sudoers)
+      [[ "$1" == *'>>'* ]] || { _dg 2 "$(_t 'It would empty %s, and nobody could log in.' "$p")"; return 0; } ;;
+    /proc/sysrq-trigger) _dg 1 "$(_t 'Can crash or restart the computer at once.')"; return 0 ;;
+    /etc/*|/boot/*|/usr/*) _dg 1 "$(_t 'Changes a system file: %s.' "$p")"; return 0 ;;
+  esac
+  [[ "$1" != *'>>'* && -f "$p" && -s "$p" ]] && _dg 1 "$(_t 'Replaces what is in %s.' "$t")"
+  return 0
+}
+
+# "a.txt, b.txt and 3 more"
+_e_dg_list() {
+  local n=$# s="$1"
+  (( n == 2 )) && s=$(_t '%s and %s' "$1" "$2")
+  (( n > 2 )) && s=$(_t '%s, %s and %s more' "$1" "$2" "$((n - 2))")
+  printf '%s' "$s"
+}
+
+# _e_dg_cmd: one simple command (words in _DW, pattern flags in _DG, writes in _DR)
+_e_dg_cmd() {
+  local -a w=("${_DW[@]}") g=("${_DG[@]}")
+  local i=0 n=${#_DW[@]} c a r p sudo=false rec=false nopres=false dashdash=false listing=false del=false filt=false
+  local -a tg=() tgg=() ops=()
+  for r in "${_DR[@]}"; do _e_dg_write "${r%%$'\t'*}" "${r#*$'\t'}"; done
+  # VAR=value, sudo and the like come before the program
+  while (( i < n )); do
+    case "${w[i]##*/}" in
+      sudo|doas) sudo=true; i=$((i + 1))
+                 while (( i < n )) && [[ "${w[i]}" == -* ]]; do
+                   case "${w[i]}" in -u|-g|-h|-p|-C|-D|-R|-T|-U|-r|-t) i=$((i + 1)) ;; esac
+                   i=$((i + 1))
+                 done; continue ;;
+      command|exec|nohup|time|builtin) i=$((i + 1)); continue ;;
+      env)       i=$((i + 1)); while (( i < n )) && [[ "${w[i]}" == -* || "${w[i]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do i=$((i + 1)); done; continue ;;
+      nice|ionice) i=$((i + 1)); while (( i < n )) && [[ "${w[i]}" == -* ]]; do [[ "${w[i]}" =~ ^-(n|c|p)$ ]] && i=$((i + 1)); i=$((i + 1)); done; continue ;;
+      xargs)     i=$((i + 1)); while (( i < n )) && [[ "${w[i]}" == -* ]]; do i=$((i + 1)); done; continue ;;
+    esac
+    [[ "${w[i]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && { i=$((i + 1)); continue; }
+    break
+  done
+  (( i < n )) || { _DC=""; return 0; }
+  c="${w[i]##*/}"; _DC="$c"; i=$((i + 1))
+  local first=$i
+  # what came before in this pipeline: curl ... | sh
+  if [[ -n "$_DNET" && "$c" =~ ^(sh|bash|zsh|dash|ksh|fish|python|python3|perl|ruby|node)$ ]]; then
+    _dg 1 "$(_t 'Runs a script from the internet without showing it first.')"
+  fi
+  # the words after the program: options, and what it works on
+  for (( ; i < n; i++ )); do
+    a="${w[i]}"
+    if ! $dashdash && [[ "$a" == -- ]]; then dashdash=true; continue; fi
+    if ! $dashdash && [[ "$a" == -* && "$a" != - ]]; then ops+=("$a"); continue; fi
+    tg+=("$a"); tgg+=("${g[i]}")
+  done
+  for a in "${ops[@]}"; do
+    [[ "$a" == --recursive || "$a" =~ ^-[a-zA-Z]*[rR] ]] && rec=true
+    [[ "$a" == --no-preserve-root ]] && nopres=true
+  done
+  case "$c" in
+    rm)
+      $nopres && _dg 2 "$(_t 'It would delete everything on this computer.')"
+      for (( a=0; a < ${#tg[@]}; a++ )); do
+        p=$(_e_dg_path "${tg[a]}" "${tgg[a]}")
+        $rec && _e_dg_never "$p" && _dg 2 "$(_t 'It would delete everything in %s.' "$(_e_dg_show "$p")")"
+      done
+      (( ${#tg[@]} )) || return 0
+      if $rec; then _dg 1 "$(_t 'Deletes %s and everything in it. Deleted files skip the trash.' "$(_e_dg_list "${tg[@]}")")"
+      else _dg 1 "$(_t 'Deletes %s. Deleted files skip the trash.' "$(_e_dg_list "${tg[@]}")")"; fi ;;
+    chmod|chown|chgrp)
+      # the first word is the mode or the owner, the rest is what changes
+      (( ${#tg[@]} > 1 )) || return 0
+      for (( a=1; a < ${#tg[@]}; a++ )); do
+        p=$(_e_dg_path "${tg[a]}" "${tgg[a]}")
+        if $rec && _e_dg_never "$p" && [[ "$p" != "$(realpath -m -- "$HOME" 2>/dev/null || echo "$HOME")" ]]; then
+          _dg 2 "$(_t 'It would change everything in %s, and the computer could stop working.' "$p")"
+        elif $rec; then _dg 1 "$(_t 'Changes %s and everything in it.' "${tg[a]}")"; fi
+      done ;;
+    mv)
+      (( ${#tg[@]} > 1 )) || return 0
+      for (( a=0; a < ${#tg[@]} - 1; a++ )); do
+        p=$(_e_dg_path "${tg[a]}" "${tgg[a]}")
+        _e_dg_never "$p" && _dg 2 "$(_t 'It would move %s away, and the computer could stop working.' "$(_e_dg_show "$p")")"
+      done
+      _e_dg_write '>' "${tg[-1]}" ;;
+    cp|install) (( ${#tg[@]} > 1 )) && _e_dg_write '>' "${tg[-1]}" ;;
+    tee) for a in "${ops[@]}"; do [[ "$a" == -a || "$a" == --append ]] && return 0; done
+         for a in "${tg[@]}"; do _e_dg_write '>' "$a"; done ;;
+    dd)  for a in "${tg[@]}"; do [[ "$a" == of=* ]] && _e_dg_write '>' "${a#of=}"; done ;;
+    mkfs|mkfs.*|mke2fs|mkswap|wipefs|blkdiscard|fdisk|sfdisk|cfdisk|gdisk|sgdisk|parted|shred|cryptsetup)
+      for a in "${ops[@]}" "${tg[@]}"; do [[ "$a" =~ ^(-l|--list|print|-p|--print)$ ]] && listing=true; done
+      [[ "$c" =~ ^(fdisk|sfdisk|gdisk|sgdisk|parted)$ ]] && $listing && return 0
+      [[ "$c" == cryptsetup && ! " ${tg[*]} " =~ \ (luksFormat|erase|luksErase|reencrypt)\  ]] && return 0
+      for a in "${tg[@]}"; do
+        _e_dg_disk "$a" && continue
+        [[ "$c" == shred ]] && _dg 1 "$(_t 'Destroys %s for good.' "$a")"
+      done ;;
+    find)
+      # the folders come first, then the tests: find ~ -name '*.tmp' -delete
+      local -a starts=()
+      for (( a=first; a < n; a++ )); do
+        [[ "${w[a]}" == -* || "${w[a]}" == '(' || "${w[a]}" == '!' ]] && break
+        starts+=("${w[a]}")
+      done
+      for a in "${ops[@]}"; do
+        case "$a" in
+          -delete) del=true ;;
+          -exec|-execdir|-ok|-okdir) [[ " ${tg[*]} " =~ \ (rm|shred|unlink)\  ]] && del=true ;;
+          -name|-iname|-path|-ipath|-regex|-iregex|-type|-size|-mtime|-mmin|-atime|-amin|-ctime|-cmin|-newer|-user|-group|-empty|-perm|-wholename|-iwholename|-links|-inum|-samefile|-lname|-ilname) filt=true ;;
+        esac
+      done
+      $del || return 0
+      (( ${#starts[@]} )) || starts=(.)
+      if ! $filt; then
+        p=$(_e_dg_path "${starts[0]}" false)
+        _e_dg_never "$p" && { _dg 2 "$(_t 'It would delete everything in %s.' "$(_e_dg_show "$p")")"; return 0; }
+      fi
+      _dg 1 "$(_t 'Deletes every file it finds.')" ;;
+    kill)
+      # kill -9 -1 stops every program; as admin, kill 1 stops the computer
+      for a in "${ops[@]:1}" "${tg[@]}"; do
+        if [[ "$a" == -1 ]] || { $sudo && [[ "$a" == 1 ]]; }; then
+          if $sudo || (( EUID == 0 )); then _dg 2 "$(_t 'It would stop every program on the computer.')"
+          else _dg 1 "$(_t 'Stops every program you are running.')"; fi
+        fi
+      done ;;
+    killall5) _dg 1 "$(_t 'Stops every program you are running.')" ;;
+    shutdown) [[ " ${ops[*]} " == *" -c "* ]] && return 0
+              if [[ " ${ops[*]} " == *" -r "* || " ${ops[*]} " == *" --reboot "* ]]; then _dg 1 "$(_t 'Restarts the computer.')"
+              else _dg 1 "$(_t 'Turns the computer off.')"; fi ;;
+    reboot) _dg 1 "$(_t 'Restarts the computer.')" ;;
+    poweroff|halt) _dg 1 "$(_t 'Turns the computer off.')" ;;
+    init|telinit) [[ "${tg[0]:-}" == 0 ]] && _dg 1 "$(_t 'Turns the computer off.')"
+                  [[ "${tg[0]:-}" == 6 ]] && _dg 1 "$(_t 'Restarts the computer.')" ;;
+    systemctl|loginctl)
+      case "${tg[0]:-}" in
+        poweroff|halt) _dg 1 "$(_t 'Turns the computer off.')" ;;
+        reboot|kexec|soft-reboot) _dg 1 "$(_t 'Restarts the computer.')" ;;
+      esac ;;
+    crontab) [[ " ${ops[*]} " == *" -r "* ]] && _dg 1 "$(_t 'Deletes all your scheduled tasks.')" ;;
+    git)
+      # git -C folder reset --hard: the first word that isn't an option is what git does
+      local sub="${tg[0]:-}"
+      [[ " ${ops[*]} " == *" -C "* || " ${ops[*]} " == *" -c "* ]] && sub="${tg[1]:-}"
+      case "$sub" in
+        reset)    [[ " ${ops[*]} " == *" --hard "* ]] && _dg 1 "$(_t 'Throws away changes git has not saved.')" ;;
+        clean)    [[ " ${ops[*]} " =~ \ -[a-zA-Z]*f ]] && _dg 1 "$(_t 'Deletes files git does not track.')" ;;
+        checkout) [[ " ${tg[*]} " == *" . "* ]] || $dashdash && _dg 1 "$(_t 'Throws away changes git has not saved.')" ;;
+        restore)  [[ " ${ops[*]} " == *" --staged "* ]] || _dg 1 "$(_t 'Throws away changes git has not saved.')" ;;
+        push)     [[ " ${ops[*]} " =~ \ (-f|--force|--force-with-lease)(=|\ ) || " ${tg[*]} " == *" +"* ]] && _dg 1 "$(_t 'Replaces the history on the server.')" ;;
+        branch)   [[ " ${ops[*]} " == *" -D "* ]] && _dg 1 "$(_t 'Deletes a branch, even work that is only on it.')" ;;
+        stash)    [[ "${tg[1]:-}" == clear || "${tg[1]:-}" == drop ]] && _dg 1 "$(_t 'Throws away changes git has not saved.')" ;;
+      esac ;;
+    iptables|ip6tables) [[ " ${ops[*]} " =~ \ (-F|--flush|-X)\  ]] && _dg 1 "$(_t 'Removes all firewall rules.')" ;;
+    ufw) [[ "${tg[0]:-}" == reset || "${tg[0]:-}" == disable ]] && _dg 1 "$(_t 'Turns off the firewall.')" ;;
+    nft) [[ "${tg[0]:-}" == flush ]] && _dg 1 "$(_t 'Removes all firewall rules.')" ;;
+    userdel|deluser) (( ${#tg[@]} )) && _dg 1 "$(_t 'Deletes the user %s.' "${tg[-1]}")" ;;
+    truncate) [[ " ${ops[*]} ${tg[*]} " =~ \ (-s\ ?0|--size=0)\  ]] && _dg 1 "$(_t 'Empties %s.' "$(_e_dg_list "${tg[@]}")")" ;;
+  esac
+  return 0
+}
+
+# _e_danger CMD: 0 if fine; 1 with E_DANGER if it deserves a warning; 2 with
+# E_DANGER if e won't run it at all
+_e_danger() {
+  E_DANGER=""; _DLVL=0
+  local line="$1" sq fb re i n tk op nx
+  # a fork bomb: a function that starts two copies of itself
+  sq="${line//[[:space:]]/}"
+  if [[ "$sq" =~ ([A-Za-z_:.][A-Za-z0-9_:.]*)\(\)\{ ]]; then
+    fb="${BASH_REMATCH[1]}"
+    [[ "$sq" == *"$fb|$fb"* ]] && _dg 2 "$(_t 'It would start copies of itself until the computer freezes.')"
+  fi
+  re='(sh|bash|zsh|dash|python3?)[[:space:]]+(<\(|-c[[:space:]]+["'\'']?\$\()[[:space:]]*(curl|wget)'
+  [[ "$line" =~ $re ]] && _dg 1 "$(_t 'Runs a script from the internet without showing it first.')"
+  local -a toks=()
+  mapfile -t toks < <(printf '%s\n' "$line" | awk -v q1="'" "$_E_SPLIT_AWK")
+  n=${#toks[@]}
+  _DW=(); _DG=(); _DR=(); _DNET=""; _DC=""
+  for (( i=0; i <= n; i++ )); do
+    if (( i == n )); then tk=$'\037;'; else tk="${toks[i]}"; fi
+    if [[ "$tk" == $'\037'* ]]; then
+      op="${tk#$'\037'}"
+      if [[ "$op" == *[\<\>]* ]]; then
+        nx="${toks[i+1]:-}"; nx="${nx#$'\036'}"
+        # writing: > file, >> file, &> file (not >&2, and not < reading)
+        [[ "$op" != *'<'* && "$op" != *'>&' && "$nx" != $'\037'* ]] && _DR+=("$op"$'\t'"$nx")
+        [[ "$nx" != $'\037'* ]] && i=$((i + 1))
+        continue
+      fi
+      (( ${#_DW[@]} )) && _e_dg_cmd
+      # a pipe keeps what came before it: curl ... | sh
+      if [[ "$op" == '|' || "$op" == '|&' ]]; then [[ "$_DC" == curl || "$_DC" == wget ]] && _DNET=1
+      else _DNET=""; fi
+      _DW=(); _DG=(); _DR=()
+      continue
+    fi
+    # 2>/dev/null: the 2 is not a word of the command
+    [[ "$tk" =~ ^[0-9]+$ && "${toks[i+1]:-}" == $'\037'[\<\>]* ]] && continue
+    if [[ "$tk" == $'\036'* ]]; then _DW+=("${tk#$'\036'}"); _DG+=(true)
+    else _DW+=("$tk"); _DG+=(false); fi
+  done
+  return "$_DLVL"
+}

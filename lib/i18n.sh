@@ -135,9 +135,21 @@ _detect_lang() {
   done
   # "search for the word todo": English words around one foreign-looking word keep it English
   if [[ -n "$best" ]] && (( bs < 200 )); then
-    local en=0
-    for t in "${w[@]}"; do [[ "$_EN_COMMON" == *" ${t%%[?!,.]} "* ]] && (( en += 1 )); done
-    (( en >= 2 || ( en >= 1 && ${#w[@]} <= 3 ) )) && best=""
+    local en=0 known=0 more=0
+    local -a other=()
+    all="_WORDS_${best}"
+    for t in "${w[@]}"; do
+      t="${t%%[?!,.]}"; [[ -n "$t" ]] || continue
+      if [[ "$_EN_COMMON" == *" $t "* ]]; then (( en += 1 ))
+      elif [[ "${!all-}" == *" $t "* ]]; then (( known += 1 ))
+      else other+=("$t"); fi
+    done
+    # "make a folder called test": English words the other language doesn't
+    # have ("make", "called") outnumber the one it shares ("test")
+    if (( ${#other[@]} )) && [[ -f "${_E_LIB_DIR}/brain_english.sh" ]]; then
+      more=$(printf '%s\n' "${other[@]}" | grep -cxFf - "${_E_LIB_DIR}/brain_english.sh" 2>/dev/null) || more=0
+    fi
+    (( en >= 2 || ( en >= 1 && ${#w[@]} <= 3 ) || ( en + more >= 2 && en + more > known ) )) && best=""
   fi
   echo "$best"
 }

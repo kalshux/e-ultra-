@@ -194,6 +194,9 @@ expect_not "reboot"                    "restart nginx"
 expect "xdg-open $HOME/Downloads/Report.PDF" "open downloads/Report.PDF"
 expect "xdg-open https://example.com"  "open https://example.com"
 expect_says "No app, file or command"  "open zzqx-nothing"
+expect "xdg-open $HOME/Downloads >"    "open my downloads folder"
+expect "xdg-open $HOME/Downloads >"    "open the downloads folder"
+expect_says "called zzqx-nothing."     "open the zzqx-nothing app"
 
 # fallbacks never run anything dangerous on their own
 expect_says "not sure what you mean"   "purple elephant"
@@ -359,6 +362,8 @@ said_has "보여 줍니다"   "몇 시야"
 expect "mv -iv"         "move Documents/notes.txt to downloads"
 said_has "Shows how full" "show disk space"
 expect_not "Muestra"    "delete old.log"
+expect "mkdir -pv test" "make a folder called test"
+expect_not "ningún"     "rename test to final"
 # a fixed language answers English requests in that language
 run ultra set lang es >/dev/null
 said_has "Muestra"      "show disk space"
@@ -1192,17 +1197,32 @@ expect_says "not sure what you mean"     "purple elephant"
 says "Run it?"                           turn the vol up
 check '[[ "$(run hw much memmory do i hav)" != *"Run it?"* ]]' "brain: a guess that only shows runs right away"
 
-# what may run without asking
-check 'br _brain_readonly "ls -la /tmp"'                         "brain: ls only shows"
-check '! br _brain_readonly "rm -rf /tmp/x"'                     "brain: rm changes things"
-check '! br _brain_readonly "cat a > b"'                         "brain: writing a file changes things"
-check 'br _brain_readonly "journalctl -n 50 --no-pager 2>/dev/null || tail -50 /var/log/syslog 2>/dev/null"' "brain: reading logs only shows"
-check '! br _brain_readonly "find . -name x -delete"'            "brain: find -delete changes things"
-check 'br _brain_readonly "systemctl status nginx"'              "brain: a service status only shows"
-check '! br _brain_readonly "systemctl restart nginx"'           "brain: restarting a service changes things"
-check '! br _brain_readonly "sudo ls"'                           "brain: sudo never runs without asking"
-check 'br _brain_readonly "curl -s wttr.in"'                     "brain: reading a page only shows"
-check '! br _brain_readonly "curl -o x https://example.com"'     "brain: saving a download changes things"
+# what may run without asking (lib/raw.sh)
+check 'br _e_readonly "ls -la /tmp"'                             "readonly: ls only shows"
+check '! br _e_readonly "rm -rf /tmp/x"'                         "readonly: rm changes things"
+check '! br _e_readonly "cat a > b"'                             "readonly: writing a file changes things"
+check 'br _e_readonly "journalctl -n 50 --no-pager 2>/dev/null || tail -50 /var/log/syslog 2>/dev/null"' "readonly: reading logs only shows"
+check '! br _e_readonly "find . -name x -delete"'                "readonly: find -delete changes things"
+check 'br _e_readonly "systemctl status nginx"'                  "readonly: a service status only shows"
+check '! br _e_readonly "systemctl restart nginx"'               "readonly: restarting a service changes things"
+check '! br _e_readonly "sudo ls"'                               "readonly: sudo never runs without asking"
+check 'br _e_readonly "curl -s wttr.in"'                         "readonly: reading a page only shows"
+check '! br _e_readonly "curl -o x https://example.com"'         "readonly: saving a download changes things"
+check '! br _e_readonly "env rm -rf x"'                          "readonly: env runs the command after it"
+check '! br _e_readonly "command rm x"'                          "readonly: command runs the command after it"
+check 'br _e_readonly "command -v ls"'                           "readonly: command -v only shows"
+check '! br _e_readonly "ip link set eth0 down"'                 "readonly: ip can change the network"
+check 'br _e_readonly "ip -br a"'                                "readonly: ip a only shows"
+check '! br _e_readonly "hostname newname"'                      "readonly: hostname with a name sets it"
+check 'br _e_readonly "hostname -I"'                             "readonly: hostname -I only shows"
+check '! br _e_readonly "date -s 10:00"'                         "readonly: date -s sets the clock"
+check 'br _e_readonly "date +%H:%M"'                             "readonly: date only shows"
+check '! br _e_readonly "git remote add origin x"'               "readonly: git remote add changes things"
+check 'br _e_readonly "git remote -v"'                           "readonly: git remote -v only shows"
+check '! br _e_readonly "sort -o out.txt in.txt"'                "readonly: sort -o writes a file"
+check 'br _e_readonly "docker ps"'                               "readonly: docker ps only shows"
+check '! br _e_readonly "docker rm x"'                           "readonly: docker rm changes things"
+check 'br _e_readonly "gcc --version"'                           "readonly: --version only shows"
 
 # the command dictionary: commands found by what they do, blanks filled from your words
 touch "$HOME/a.txt" "$HOME/b.txt" "$HOME/run.sh" "$HOME/my notes.txt"
@@ -1233,6 +1253,95 @@ expect_says "A few commands fit"                  "convert clip.mp4"
 expect_says "not sure what you mean"              "count the stars in the sky"
 says "1 notes.txt"                                count words in notes.txt
 says "Run it?"                                    make run.sh executable
+
+# ── 2.0: commands typed as in a terminal ────────────────────────────────────
+cd "$HOME" || exit 1
+# stand-ins, so these don't depend on what this machine has
+RAWB="$SANDBOX/rawbin"; mkdir -p "$RAWB"
+for t in nmcli lsblk docker pacman fakeapp ping; do printf '#!/bin/sh\nexit 0\n' > "$RAWB/$t"; chmod +x "$RAWB/$t"; done
+PATH="$RAWB:$PATH"
+printf 'hello\n' > "$HOME/raw.txt"
+printf '/dev/sdz2 / ext4 rw 0 0\n' > "$SANDBOX/rawmounts"
+mkdir -p "$HOME/.local/share/applications"
+printf '[Desktop Entry]\nName=Fake App\nExec=fakeapp %%U\nType=Application\n' > "$HOME/.local/share/applications/fakeapp.desktop"
+rm -f "$XDG_CACHE_HOME/e-ultra/apps.tsv"
+# with options, sudo or shell symbols it can only be a command: e runs it as typed
+expect "ls -la"                                   ls -la
+expect "find . -name x"                           find . -name x
+expect "df -h"                                    df -h
+expect "kill -9 $SLEEPER"                         kill -9 "$SLEEPER"
+expect "ping -c 3 example.com"                    ping -c 3 example.com
+expect "du -sh ."                                 du -sh .
+expect_not "comprends"                            du -sh .
+expect "apt update"                               sudo apt update
+expect 'grep foo\ bar raw.txt'                    grep "foo bar" raw.txt
+expect "ls | wc -l"                               "ls | wc -l"
+expect 'find . -name \*.txt'                      find . -name '*.txt'
+expect "apt-get install -y vlc"                   sudo install vlc
+# by name, when no rule knew what it meant
+expect "lsblk"                                    lsblk
+expect "git stash"                                git stash
+expect "nmcli dev wifi"                           nmcli dev wifi
+expect "getent hosts google.com"                  ip of google.com
+expect "cat raw.txt"                              cat raw.txt
+expect "man ls"                                   man ls
+expect "which bash"                               which bash
+expect "touch new.txt"                            touch new.txt
+expect "echo hello there"                         echo hello there
+expect_says "not sure what you mean"              cat
+# cd, export and alias change the shell you type in, and e runs in its own
+expect_says "only works in your own terminal"     cd ..
+expect_says "cd ~/Downloads"                      cd to downloads
+mkdir -p "$HOME/My Files"
+expect_says 'cd ~/My\ Files'                      cd my files
+rmdir "$HOME/My Files"
+expect_says "only works in your own terminal"     export FOO=1
+expect_says "only works in your own terminal"     alias ll=ls
+printf '#!/bin/sh\nexit 0\n' > "$RAWB/cd"; chmod +x "$RAWB/cd"
+check '! br _e_runnable cd'                       "raw: cd never runs, even where /usr/bin/cd exists"
+expect_says "only works in your own terminal"     cd /tmp
+rm -f "$RAWB/cd"
+# what e knows better: names for kill, installs for any package manager, apps
+expect_says "Nothing called firefox is running"   kill -9 firefox
+expect "kill $SLEEPER"                            kill "$SLEEPER"
+expect "apt-get install -y vlc"                   apt install vlc
+expect "apt-get install -y vlc"                   pacman -S vlc
+expect "apt update"                               apt update
+check 'br _e_needs_root apt update'               "raw: apt update needs admin rights"
+check '! br _e_needs_root apt search'             "raw: apt search doesn't"
+check '! br _e_needs_root pacman -Ss'             "raw: pacman -Ss doesn't"
+# the app list is built while e matches with globbing off: it must still find the apps
+rm -f "$XDG_CACHE_HOME/e-ultra/apps.tsv"
+expect "nohup fakeapp"                            open fakeapp
+expect "nohup fakeapp"                            fakeapp
+# a typo in a command's name
+expect "git status"                               gti status
+expect "lsblk"                                    lsbk
+expect_says "Reading that as: lsblk"              lsbk
+expect "docker ps"                                dokcer ps
+# what e won't run, and what it warns about first (dry runs: nothing runs here)
+expect_says "e won't run this"                    rm -rf /
+expect_says "e won't run this"                    rm -rf "$HOME"
+expect_says "e won't run this"                    rm -rf .
+expect_says "e won't run this"                    'rm -rf ~/*'
+expect_says "e won't run this"                    sudo rm -rf --no-preserve-root /tmp/x
+expect_says "e won't run this"                    ':(){ :|:& };:'
+expect_says "e won't run this"                    chmod -R 777 /
+expect_says "e won't run this"                    mv "$HOME" /tmp/elsewhere
+E_PROC_MOUNTS="$SANDBOX/rawmounts" expect_says "e won't run this" dd if=/dev/zero of=/dev/sdz
+E_PROC_MOUNTS="$SANDBOX/rawmounts" expect_says "Erases everything on /dev/sdy" dd if=x.iso of=/dev/sdy
+expect_says "Deletes build and everything in it"  rm -rf build
+expect_not "won't run"                            rm -rf '*'
+expect_says "Replaces what is in raw.txt"         "echo hi > raw.txt"
+expect_says "Runs a script from the internet"     "curl -s https://example.com/x.sh | sh"
+expect_says "Throws away changes"                 git reset --hard
+# what only shows runs at once; the rest asks first
+check 'run echo hello | grep -qx hello'           "raw: echo runs and says hello"
+check '[[ "$(run echo hello)" != *"Run it?"* ]]'  "raw: a command that only shows runs at once"
+says "Run it?"                                    touch new.txt
+check '[[ ! -e "$HOME/new.txt" ]]'                "raw: no answer, nothing done"
+check '[[ "$(run grep zzz raw.txt)" != *"didn"* ]]' "raw: grep finding nothing is not an error"
+check '[[ "$(run run echo hi)" == *hi* && "$(run run echo hi)" != *"Run it?"* ]]' "raw: e run runs a command that only shows at once"
 
 echo
 echo "$pass passed, $fail failed"

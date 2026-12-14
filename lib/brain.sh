@@ -7,6 +7,8 @@
 #      reads the request again ("plz instal vlc" -> "install vlc")
 #   2. the command dictionary: commands found by what they do, with the
 #      blanks filled from your words ("count words in notes.txt" -> wc -w)
+#   3. commands typed by name ("lsblk", "git stash", "cat notes.txt"), and
+#      typos in a command's name ("gti status" -> git status)
 # e sources this file only when no rule matched, so it costs nothing otherwise.
 # shellcheck disable=SC2034  # CMD, INTENT, BRAIN_WHY and IS_DESTRUCTIVE are read by e
 
@@ -15,6 +17,8 @@ _BRAIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$_BRAIN_DIR/brain_words.sh"
 # shellcheck source=lib/brain_cmds.sh
 source "$_BRAIN_DIR/brain_cmds.sh"
+# shellcheck source=lib/raw.sh
+declare -f _e_readonly &>/dev/null || source "$_BRAIN_DIR/raw.sh"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 1. WORDS: typos, slang, short forms and phrases
@@ -485,57 +489,136 @@ _brain_commands() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SAFETY: what may run without asking
+# SAFETY: what may run without asking (_e_readonly is in lib/raw.sh)
 # ─────────────────────────────────────────────────────────────────────────────
-
-# _brain_readonly CMD: true if every part of CMD only shows something
-_brain_readonly() {
-  local cmd="$1" part w1 w2 rest
-  [[ "$cmd" == *'`'* || "$cmd" == *'$('* || "$cmd" == *sudo* || "$cmd" == *doas* ]] && return 1
-  # output may only be thrown away
-  rest="${cmd//2>&1/}"; rest="${rest//&>\/dev\/null/}"; rest="${rest//2>\/dev\/null/}"; rest="${rest//>\/dev\/null/}"
-  [[ "$rest" == *">"* ]] && return 1
-  rest="${rest//&&/;}"; rest="${rest//||/;}"; rest="${rest//|/;}"
-  while [[ -n "$rest" ]]; do
-    part="${rest%%;*}"; [[ "$rest" == *";"* ]] && rest="${rest#*;}" || rest=""
-    read -r w1 w2 _ <<< "$part"
-    [[ -z "$w1" ]] && continue
-    w1="${w1##*/}"
-    case "$w1" in
-      cat|tac|head|tail|less|more|wc|sort|uniq|cut|tr|grep|egrep|fgrep|rg|column|nl|fold|fmt|od|xxd|hexdump|strings|file|stat) ;;
-      du|df|free|uptime|uname|hostname|whoami|id|who|w|last|groups|users|date|cal|ncal|nproc|getconf|arch) ;;
-      lsblk|lsusb|lspci|lscpu|lsmod|lshw|lsof|lsb_release|ls|tree|findmnt|blkid|locate|which|whereis|type|command|realpath|readlink|basename|dirname|pwd|echo|printf|env|printenv) ;;
-      ip|ifconfig|ss|netstat|ping|traceroute|tracepath|dig|nslookup|host|iwconfig|sensors|acpi|upower|inxi|neofetch|fastfetch|screenfetch) ;;
-      ps|pgrep|pidof|pstree|top|htop|btop|vmstat|iostat|mpstat|sha256sum|sha1sum|md5sum|b2sum|cksum|diff|cmp|comm|jq|man|apropos|whatis|true|false|test|seq|apt-cache) ;;
-      find)  [[ "$part" =~ -(delete|exec|execdir|ok|okdir|fprint|fprintf|fls) ]] && return 1 ;;
-      dmesg) [[ "$part" =~ [[:space:]]-[a-zA-Z]*[cCDEn] || "$part" == *--clear* ]] && return 1 ;;
-      journalctl) [[ "$part" == *--vacuum* || "$part" == *--rotate* || "$part" == *--flush* ]] && return 1 ;;
-      curl)  [[ "$part" =~ [[:space:]](-[a-zA-Z]*[oOdTFX]|--output|--remote-name|--data|--upload|--form|--request) ]] && return 1 ;;
-      wget)  [[ "$part" == *" -q"*"-O-"* || "$part" == *" -qO-"* || "$part" == *"-O -"* ]] || return 1 ;;
-      systemctl) case "$w2" in status|list-units|list-unit-files|is-active|is-enabled|is-failed|show|cat|--failed) ;; *) return 1 ;; esac ;;
-      git)   case "$w2" in status|log|diff|show|remote|shortlog|blame|describe|rev-parse|ls-files) ;; *) return 1 ;; esac ;;
-      apt)   case "$w2" in list|show|search|policy) ;; *) return 1 ;; esac ;;
-      dpkg)  case "$w2" in -l|-L|-s|-S|--list|--listfiles|--status|--search) ;; *) return 1 ;; esac ;;
-      pacman) [[ "$w2" == -Q* || "$w2" == -Ss* || "$w2" == -Si* ]] || return 1 ;;
-      rpm)   [[ "$w2" == -q* ]] || return 1 ;;
-      dnf|yum|zypper|brew|flatpak|snap) case "$w2" in list|info|search|se|show|--version) ;; *) return 1 ;; esac ;;
-      nmcli) [[ "$part" =~ ^[[:space:]]*nmcli[[:space:]]+(-[a-z]+[[:space:]]+)*(general|device|dev|d|connection|con|c)([[:space:]]+(status|show|list|wifi[[:space:]]+list))?[[:space:]]*$ ]] || return 1 ;;
-      wpctl) [[ "$w2" == status || "$w2" == get-volume || "$w2" == inspect ]] || return 1 ;;
-      pactl) [[ "$w2" == list || "$w2" == info || "$w2" == get-* ]] || return 1 ;;
-      *) return 1 ;;
-    esac
-  done
-  return 0
-}
 
 # true if what e picked only shows something, so it may run without asking
 _brain_shows_only() {
   case "${INTENT:-}" in
     about|battery|online|wifi|public-ip|check-installed|find|big-files|where|list|list-all|view-lines|process|disk|network|system|service-list|history|config-show|package-search|images) return 0 ;;
-    plugin*|x|x-*|suggested) _brain_readonly "$CMD" ;;
+    plugin*|x|x-*|suggested|raw|launch-cmd) _e_readonly "$CMD" ;;
     brain) [[ "${BRAIN_FLAG:-}" == safe ]] ;;
     *) return 1 ;;
   esac
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. COMMANDS BY NAME, AND TYPOS IN THEM (lib/raw.sh runs them)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# _brain_argv: the words of the request as you typed them (quotes kept), into
+# _BA; e may have dropped a "please" from either end
+_brain_argv() {
+  local -a a=("${E_ARGV[@]}")
+  local s e n=${#a[@]}
+  for (( s=0; s<n; s++ )); do
+    for (( e=n; e>s; e-- )); do
+      [[ "${a[*]:s:e-s}" == "$INPUT" ]] && { _BA=("${a[@]:s:e-s}"); return 0; }
+    done
+  done
+  return 1
+}
+
+# _brain_raw first|last: a command typed by name. First, before e reads the
+# words: a name that isn't an English word ("lsblk", "git stash", "ip a"), or
+# one mostly typed as a command ("man ls"). Last, when nothing else fit: an
+# English word with what a command takes after it ("cat notes.txt").
+_brain_raw() {
+  _brain_argv || return 1
+  local w1="${_BA[0]}" w i
+  (( ${#_BA[@]} == 1 )) && [[ "$w1" == *[[:space:]]* ]] && return 1
+  _e_runnable "$w1" || return 1
+  [[ "$_E_RAW_NOT" == *" ${w1,,} "* ]] && return 1
+  if [[ "$_E_RAW_TEXT" == *" $w1 "* ]]; then
+    (( ${#_BA[@]} > 1 )) || return 1
+  else
+    # words that make it a sentence: "ip of google.com" asks something
+    for w in "${_BA[@]:1}"; do [[ "$_E_RAW_SENTENCE" == *" ${w,,} "* ]] && return 1; done
+    if [[ "$1" == first ]]; then
+      if _e_english "$w1"; then
+        [[ "$_E_RAW_FIRST" == *" $w1 "* ]] && (( ${#_BA[@]} > 1 )) || return 1
+      fi
+    else
+      # "cat notes.txt", "which python3": files, names and numbers after it
+      (( ${#_BA[@]} > 1 )) || return 1
+      _brain_tokens "$INPUT"
+      for (( i=1; i<${#_BT_KIND[@]}; i++ )); do
+        [[ "${_BT_KIND[i]}" == W ]] && _e_english "${_BT_WORD[i]}" && return 1
+      done
+    fi
+  fi
+  _e_raw_use "${_BA[@]}" || return 1
+  CMD="$E_RAW_CMD"; INTENT="$E_RAW_INTENT"; TARGET="$E_RAW_TARGET"
+}
+
+# _brain_cmd_near WORD: the programs on this computer WORD is a typo of, best first
+_brain_cmd_near() {
+  local w="$1" c
+  [[ "$w" =~ ^[a-z][a-z0-9._+-]*$ && ${#w} -ge 2 ]] || return 0
+  _e_english "$w" && return 0
+  compgen -c 2>/dev/null | awk -v w="$w" '
+    function osa(a, b,   la, lb, i, j, c, d) {
+      la = length(a); lb = length(b)
+      for (i = 0; i <= la; i++) D[i, 0] = i
+      for (j = 0; j <= lb; j++) D[0, j] = j
+      for (i = 1; i <= la; i++) for (j = 1; j <= lb; j++) {
+        c = (substr(a, i, 1) == substr(b, j, 1)) ? 0 : 1
+        d = D[i-1, j] + 1
+        if (D[i, j-1] + 1 < d) d = D[i, j-1] + 1
+        if (D[i-1, j-1] + c < d) d = D[i-1, j-1] + c
+        if (i > 1 && j > 1 && substr(a, i, 1) == substr(b, j-1, 1) && substr(a, i-1, 1) == substr(b, j, 1) && D[i-2, j-2] + 1 < d) d = D[i-2, j-2] + 1
+        D[i, j] = d
+      }
+      return D[la, lb]
+    }
+    BEGIN { L = length(w); max = (L >= 7) ? 2 : 1 }
+    $0 == w || seen[$0]++ || $0 ~ /^_/ { next }
+    {
+      c = $0; lc = length(c)
+      # the same first letter, or the first two swapped ("sl" for ls)
+      if (substr(c, 1, 1) != substr(w, 1, 1) && !(substr(c, 1, 2) == substr(w, 2, 1) substr(w, 1, 1))) next
+      if (lc - L > max || L - lc > max) next
+      d = osa(w, c)
+      if (d > max) next
+      # short names: two letters swapped ("sl" for ls), or (three letters) one missing or extra
+      if (L <= 3 && lc == L) {
+        sw = 0
+        for (k = 1; k < L; k++) if (substr(w, 1, k - 1) substr(w, k + 1, 1) substr(w, k, 1) substr(w, k + 2) == c) sw = 1
+        if (!sw) next
+      }
+      if (L <= 2 && lc != L) next
+      printf "%d %d %s\n", d, (lc > L ? lc - L : L - lc), c
+    }' | sort -k1,1n -k2,2n -k3,3 | while read -r _ _ c; do _e_runnable "$c" && printf '%s\n' "$c"; done | head -4
+}
+
+# _brain_cmd_typo: a typo in a command's name ("gti status", "lsbk"): e shows
+# what it read, and asks first unless the command only shows something
+_brain_cmd_typo() {
+  _brain_argv || return 1
+  local w1="${_BA[0]}" w pick c
+  local -a near=() fixed=() labels=()
+  (( ${#_BA[@]} == 1 )) && [[ "$w1" == *[[:space:]]* ]] && return 1
+  _e_runnable "$w1" && return 1
+  for w in "${_BA[@]:1}"; do [[ "$_E_RAW_SENTENCE" == *" ${w,,} "* ]] && return 1; done
+  mapfile -t near < <(_brain_cmd_near "$w1")
+  (( ${#near[@]} )) || return 1
+  if (( ${#near[@]} > 1 )); then
+    for c in "${near[@]}"; do labels+=("$(_e_argv_cmd "$c" "${_BA[@]:1}")"); done
+    if [[ "${DRY_RUN:-false}" == true ]]; then
+      echo -e "  ${CL:-}$(_t 'Did you mean:')${C0:-}"
+      for c in "${labels[@]}"; do echo -e "   ${CG:-}→${C0:-} ${CB:-}${c}${C0:-}"; done
+      echo -e "\n  ${CD:-}$(_t 'Dry run: nothing was changed.')${C0:-}"; exit 0
+    fi
+    pick=$(helper_box "e: $(_t 'did you mean?')" "$(_t 'Closest matches for "%s"' "$INPUT")" "${labels[@]}")
+    (( pick > 0 )) || exit 0
+    c="${near[pick-1]}"
+  else
+    c="${near[0]}"
+  fi
+  fixed=("$c" "${_BA[@]:1}")
+  echo -e "  ${CD:-}$(_t 'Reading that as: %s' "${C0:-}$(_e_argv_cmd "${fixed[@]}")${CD:-}")${C0:-}"
+  _e_raw_use "${fixed[@]}" || return 1
+  CMD="$E_RAW_CMD"; INTENT="$E_RAW_INTENT"; TARGET="$E_RAW_TARGET"; E_GUESSED=1
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -543,6 +626,8 @@ _brain_shows_only() {
 # ─────────────────────────────────────────────────────────────────────────────
 _brain() {
   local again said
+  # a command you know by name: "lsblk", "git stash", "nmcli dev wifi"
+  _brain_raw first && return 0
   # the first time: read the words again (the second time e already did)
   if [[ -z "${E_GUESSED:-}" ]]; then
     local -a w=(); read -ra w <<< "${INPUT//’/\'}"; said="${w[*]}"
@@ -551,5 +636,9 @@ _brain() {
   fi
   # a command found by what it does
   _brain_commands && return 0
+  # a command after all, with what it works on: "cat notes.txt", "which bash"
+  _brain_raw last && return 0
+  # a typo in a command's name: "gti status", "lsbk"
+  _brain_cmd_typo && return 0
   return 0
 }
