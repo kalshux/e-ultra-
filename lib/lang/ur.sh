@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='1 سے {num} تک کوئی رینڈم عدد چنتا ہے۔'
   ['Flips a coin.']='سکہ اچھالتا ہے۔'
   ['Rolls a die.']='پانسا پھینکتا ہے۔'
+  ['Cleared.']='صاف کر دیا۔'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='یہ فہرست صرف اسی کمپیوٹر پر ہے۔ e کو یہ سکھانے کے لیے اسے ایک issue میں بھیجیں: %s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='(ابھی کچھ نہیں: جو درخواستیں e نہیں سمجھتا وہ یہاں دکھائی دیتی ہیں)'
   [__help__]='e {v}: بتائیں کیا کرنا ہے، e صحیح کمانڈ ڈھونڈ لے گا۔
 
   e میری ریم کون استعمال کر رہا ہے
@@ -799,6 +802,7 @@ TR=(
   e -n ...     کمانڈ دکھاتا ہے، چلاتا نہیں
   e ai ...     AI سے کمانڈ پوچھتا ہے (Claude Code یا Ollama)
   e --history  پہلے کیا چلایا تھا
+  e --misses   جو e نہیں سمجھا (صرف اسی کمپیوٹر پر)
   e --version  ورژن دکھاتا ہے
   e --update   e ultra کو نئے ورژن میں اپڈیٹ کرتا ہے
 

@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='1부터 {num}까지 중에서 숫자 하나를 무작위로 고릅니다.'
   ['Flips a coin.']='동전을 던집니다.'
   ['Rolls a die.']='주사위를 굴립니다.'
+  ['Cleared.']='지웠습니다.'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='이 목록은 이 컴퓨터에만 있습니다. e가 배우도록 issue로 보내 주세요: %s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='(아직 없음: e가 이해하지 못한 요청이 여기에 표시됩니다)'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘
@@ -794,6 +797,7 @@ TR=(
   e -n ...     명령어를 보여 주기만 하고 실행하지 않아요
   e ai ...     AI에게 명령어를 물어봐요 (Claude Code 또는 Ollama)
   e --history  전에 실행한 것
+  e --misses   e가 이해하지 못한 것 (이 컴퓨터에만 저장)
   e --version  버전을 보여 줍니다
   e --update   e ultra를 최신 버전으로 업데이트합니다
 

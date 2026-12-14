@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='从 1 到 {num} 里随机选一个数。'
   ['Flips a coin.']='抛一枚硬币。'
   ['Rolls a die.']='掷一个骰子。'
+  ['Cleared.']='已清空。'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='这个列表只保存在这台电脑上。想让 e 学会这些，请在 issue 中发送：%s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='（暂无：e 看不懂的请求会列在这里）'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc
@@ -794,6 +797,7 @@ TR=(
   e -n ...     只显示命令，不运行
   e ai ...     让 AI 给出命令（Claude Code 或 Ollama）
   e --history  以前运行过的命令
+  e --misses   e 没看懂的请求（只保存在这台电脑上）
   e --version  显示版本
   e --update   把 e ultra 更新到最新版本
 

@@ -6,6 +6,7 @@ set -euo pipefail
 
 VERSION="2.0"
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
+MISSES_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/misses"
 E_HOOK="${E_HOOK:-}"
 SELF="$0"
 _TTY=""; { : >/dev/tty; } 2>/dev/null && _TTY="/dev/tty" || true
@@ -26,6 +27,17 @@ _tty_read() {
     || { read -r _r 2>/dev/null; } \
     || _r="$_d"
   [[ -z "$_r" ]] && _r="$_d" || true
+}
+
+# _log_miss WORDS  — notes a request e didn't understand; the last 500 stay
+_log_miss() {
+  [[ -n "${1// /}" ]] || return 0
+  mkdir -p "${MISSES_FILE%/*}" 2>/dev/null || return 0
+  echo "$(date +%F) | $1" >> "$MISSES_FILE" 2>/dev/null || return 0
+  if (( $(wc -l < "$MISSES_FILE") > 500 )); then
+    tail -n 500 "$MISSES_FILE" > "$MISSES_FILE.new" && mv -f "$MISSES_FILE.new" "$MISSES_FILE"
+  fi
+  return 0
 }
 
 # helper_box TITLE PROMPT item...  →  echoes selected 1-based index or 0
@@ -189,6 +201,7 @@ e ${VERSION}: say what you want, e finds the command.
   e -n ...     show the command without running it
   e ai ...     ask an AI for the command (Claude Code or Ollama)
   e --history  list what you ran before
+  e --misses   list what e didn't understand (kept only on this computer)
   e --version  print the version
   e --update   update e ultra to the newest version
 
@@ -209,6 +222,15 @@ case "${1:-}" in
   --version)      echo "e ${VERSION}"; exit 0 ;;
   -h|--help|help) show_help; exit 0 ;;
   --history)      cat "$HISTORY_FILE" 2>/dev/null || _t '(no history yet)'; echo; exit 0 ;;
+  --misses)
+    if [[ "${2:-}" == clear ]]; then : > "$MISSES_FILE" 2>/dev/null; _t 'Cleared.'; echo; exit 0; fi
+    if [[ -s "$MISSES_FILE" ]]; then
+      cat "$MISSES_FILE"; echo
+      _t 'This list is only on this computer. To help e learn these, send it in an issue: %s' "https://github.com/kalshux/e-ultra-/issues"; echo
+    else
+      _t "(nothing yet: requests e doesn't understand are listed here)"; echo
+    fi
+    exit 0 ;;
   --refresh-apps) _apps_force_refresh; exit 0 ;;
   -n|--dry-run)   DRY_RUN=true; shift ;;
 esac
@@ -1529,6 +1551,7 @@ if [[ -z "$CMD" ]]; then
   fi
 
   if [[ -z "$CMD" ]]; then
+    _log_miss "$E_SAID"
     (( ${#MATCH_LABELS[@]} )) || echo -e "  ${CR}e:${C0} $(_t 'not sure what you mean by %s' "${CB}\"$*\"${C0}")"
     _ai_rc=2
     if declare -f _ai_offer &>/dev/null; then _ai_offer "$E_SAID" "$_ai_now" && _ai_rc=0 || _ai_rc=$?; fi

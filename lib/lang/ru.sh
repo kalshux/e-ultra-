@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='Выбирает случайное число от 1 до {num}.'
   ['Flips a coin.']='Подбрасывает монетку.'
   ['Rolls a die.']='Бросает кубик.'
+  ['Cleared.']='Очищено.'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='Этот список есть только на этом компьютере. Чтобы e научился их понимать, отправьте его в issue: %s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='(пока пусто: здесь появляются запросы, которые e не понял)'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc
@@ -794,6 +797,7 @@ TR=(
   e -n ...     показывает команду, не запуская её
   e ai ...     спросить команду у ИИ (Claude Code или Ollama)
   e --history  что вы запускали раньше
+  e --misses   что e не понял (только на этом компьютере)
   e --version  показывает версию
   e --update   обновляет e ultra до новой версии
 

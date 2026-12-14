@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='Tire un nombre au hasard entre 1 et {num}.'
   ['Flips a coin.']='Lance une pièce.'
   ['Rolls a die.']='Lance un dé.'
+  ['Cleared.']='Effacé.'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='Cette liste reste sur cet ordinateur. Pour aider e à les apprendre, envoyez-la dans un ticket : %s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='(rien pour l'\''instant : les demandes que e ne comprend pas s'\''affichent ici)'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc
@@ -794,6 +797,7 @@ TR=(
   e -n ...     affiche la commande sans l'\''exécuter
   e ai ...     demande la commande à une IA (Claude Code ou Ollama)
   e --history  ce que vous avez lancé avant
+  e --misses   ce que e n'\''a pas compris (seulement sur cet ordinateur)
   e --version  affiche la version
   e --update   met e ultra à jour vers la dernière version
 

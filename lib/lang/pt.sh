@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='Sorteia um número de 1 a {num}.'
   ['Flips a coin.']='Joga uma moeda.'
   ['Rolls a die.']='Joga um dado.'
+  ['Cleared.']='Apagado.'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='Esta lista fica só neste computador. Para ajudar o e a aprender, envie-a numa issue: %s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='(nada ainda: os pedidos que o e não entende aparecem aqui)'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc
@@ -794,6 +797,7 @@ TR=(
   e -n ...     mostra o comando sem executar
   e ai ...     pede o comando a uma IA (Claude Code ou Ollama)
   e --history  o que você executou antes
+  e --misses   o que o e não entendeu (só neste computador)
   e --version  mostra a versão
   e --update   atualiza o e ultra para a versão mais nova
 

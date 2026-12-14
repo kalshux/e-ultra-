@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='1 থেকে {num}-এর মধ্যে একটা এলোমেলো সংখ্যা বাছে।'
   ['Flips a coin.']='একটা কয়েন টস করে।'
   ['Rolls a die.']='একটা পাশা চালে।'
+  ['Cleared.']='মুছে ফেলা হয়েছে।'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='এই তালিকা শুধু এই কম্পিউটারে থাকে। e-কে এগুলো শেখাতে একটি issue-তে পাঠান: %s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='(এখনো কিছু নেই: e যে অনুরোধ বোঝে না সেগুলো এখানে দেখাবে)'
   [__help__]='e {v}: কী করতে চান বলুন, e ঠিক কমান্ড খুঁজে দেবে।
 
   e আমার র‍্যাম কে ব্যবহার করছে        e vlc ইনস্টল করো
@@ -794,6 +797,7 @@ TR=(
   e -n ...     কমান্ড দেখায়, চালায় না
   e ai ...     AI-কে কমান্ড জিজ্ঞেস করে (Claude Code বা Ollama)
   e --history  আগে কী চালিয়েছিলেন
+  e --misses   e যা বোঝেনি (শুধু এই কম্পিউটারে)
   e --version  ভার্সন দেখায়
   e --update   e ultra-কে নতুন ভার্সনে আপডেট করে
 

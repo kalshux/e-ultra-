@@ -120,7 +120,7 @@ e what's listening on ports     e what version of python do i have
 
 On a minimal system without `free`, `ps`, `lscpu`, `ip`, `ss` or `find`, `e` reads the same answers from `/proc` and `/sys`. When a command needs a program that isn't there, `e` names the package to install (`e install procps`, not `e install free`).
 
-Run `e` on its own for a menu, `e help` for more examples, or `e ultra` for settings. Add `-n` to see the command without running it (`e -n restart bluetooth`). `e --history` lists what you ran before.
+Run `e` on its own for a menu, `e help` for more examples, or `e ultra` for settings. Add `-n` to see the command without running it (`e -n restart bluetooth`). `e --history` lists what you ran before. `e --misses` lists what `e` didn't understand. That list stays on your computer; if you'd like `e` to learn those, send it in an [issue](https://github.com/kalshux/e-ultra-/issues). `e --misses clear` empties it.
 
 When `gio` or `trash-put` is installed, deleting a single file or folder moves it to the trash. `e` refuses to delete `/`, your home folder or system directories.
 

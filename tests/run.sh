@@ -1517,6 +1517,24 @@ aip ""                            'Edit `/etc/fstab` by hand.'
 aip ""                            'None.'
 aip ""                            "I'm not sure what you mean."
 
+# what e didn't understand stays in a list on this computer: e --misses
+MISSES="$XDG_DATA_HOME/e-ultra/misses"; rm -f "$MISSES"
+check '[[ "$(run --misses)" == *"nothing yet"* ]]'          "misses: empty list says so"
+run ultra set ai_help no >/dev/null
+run florp the blarg >/dev/null
+run -n wibble wobble >/dev/null
+run list files >/dev/null
+check '[[ "$(run --misses)" == *"| florp the blarg"* ]]'    "misses: a request e didn't get is kept"
+check '[[ "$(run --misses)" == *"| wibble wobble"* ]]'      "misses: dry runs count too"
+check '[[ "$(run --misses)" != *"list files"* ]]'           "misses: understood requests are not kept"
+check '[[ "$(run --misses)" == *"send"* ]]'                 "misses: says how to send the list"
+for i in $(seq 1 520); do echo "2026-01-01 | old $i"; done >> "$MISSES"
+run zorp >/dev/null
+check '[[ $(wc -l < "$MISSES") -le 500 && "$(tail -1 "$MISSES")" == *"| zorp" ]]' "misses: the list stays short"
+run --misses clear >/dev/null
+check '[[ ! -s "$MISSES" ]]'                                "misses: e --misses clear empties it"
+run ultra set ai_help ask >/dev/null
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

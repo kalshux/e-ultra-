@@ -772,6 +772,9 @@ TR=(
   ['Picks a random number from 1 to {num}.']='يختار رقماً عشوائياً من 1 إلى {num}.'
   ['Flips a coin.']='يرمي قطعة نقود.'
   ['Rolls a die.']='يرمي حجر نرد.'
+  ['Cleared.']='تم المسح.'
+  ['This list is only on this computer. To help e learn these, send it in an issue: %s']='هذه القائمة موجودة على هذا الحاسوب فقط. لمساعدة e على تعلّمها، أرسلها في issue: %s'
+  ['(nothing yet: requests e doesn'\''t understand are listed here)']='(لا شيء بعد: الطلبات التي لا يفهمها e تظهر هنا)'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة
@@ -799,6 +802,7 @@ TR=(
   e -n ...     يعرض الأمر دون تشغيله
   e ai ...     يطلب الأمر من ذكاء اصطناعي (Claude Code أو Ollama)
   e --history  ما شغلته من قبل
+  e --misses   ما لم يفهمه e (على هذا الحاسوب فقط)
   e --version  يعرض الإصدار
   e --update   يحدّث e ultra إلى أحدث إصدار
 
