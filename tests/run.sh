@@ -1270,6 +1270,10 @@ cd "$HOME" || exit 1
 # stand-ins, so these don't depend on what this machine has
 RAWB="$SANDBOX/rawbin"; mkdir -p "$RAWB"
 for t in nmcli lsblk docker pacman fakeapp ping; do printf '#!/bin/sh\nexit 0\n' > "$RAWB/$t"; chmod +x "$RAWB/$t"; done
+# the release runs these tests on bare Arch and Fedora, which lack some of these
+for t in git man apt sudo which; do
+  command -v "$t" >/dev/null || { printf '#!/bin/sh\nexit 0\n' > "$RAWB/$t"; chmod +x "$RAWB/$t"; }
+done
 PATH="$RAWB:$PATH"
 printf 'hello\n' > "$HOME/raw.txt"
 printf '/dev/sdz2 / ext4 rw 0 0\n' > "$SANDBOX/rawmounts"
