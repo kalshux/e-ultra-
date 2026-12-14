@@ -110,162 +110,231 @@ def mirror(pts):
     return [(160 - x, y) for x, y in pts]
 
 
-def hair_spikes():
-    tips = [(80, 0), (62, 6), (98, 8), (46, 20), (114, 18), (34, 40), (126, 38), (40, 62), (122, 60),
-            (54, 30), (106, 28), (71, 14), (90, 12)]
-    out = []
-    shades = ["blue", "vio", "blue2", "vio2", "blue3"]
-    for i, (tx, ty) in enumerate(tips):
-        a = math.atan2(ty - 58, tx - 80)
-        b1 = (80 + 20 * math.cos(a - 0.45), 58 + 20 * math.sin(a - 0.45))
-        b2 = (80 + 20 * math.cos(a + 0.45), 58 + 20 * math.sin(a + 0.45))
-        out.append(([b1, (tx, ty), b2], shades[i % len(shades)]))
-    out.append(([(60, 50), (80, 36), (100, 50), (96, 60), (64, 60)], "vio"))
+# ── how he looks: 2D cartoon, galaxy hair, glitchy echo ─────────────────
+INK = "#1a1446"
+K = {"suit": "#3d5cf0", "suit2": "#2c3fc4", "pur": "#7a3fe0", "pur2": "#5a2fb8", "skin": "#eaf3ff",
+     "hair": "#7b3fe4", "hair2": "#3f5cf0", "eye": "#5fe8ff", "echo": "#8fd0ff", "echo2": "#c9b6ff",
+     "white": "#ffffff"}
+
+# joints, in his 160x300 space
+SH_L, EL_L, WR_L = (60, 104), (50, 144), (46, 182)
+SH_R, EL_R, WR_R = (100, 104), (110, 144), (114, 182)
+HIP_L, KNEE_L, ANK_L = (72, 178), (63, 231), (57, 281)
+HIP_R, KNEE_R, ANK_R = (88, 178), (99, 229), (106, 279)
+NECKP = (80, 96)
+SHOULDER_R, HAND_R = SH_R, (115, 192)
+
+
+def smooth(pts, n=4):
+    """A soft closed curve through the points."""
+    out, m = [], len(pts)
+    for i in range(m):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % m], pts[(i + 2) % m]
+        for k in range(n):
+            t = k / n
+            out.append(tuple(0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t
+                                    + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
+                                    + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in (0, 1)))
     return out
 
 
-HAIR = hair_spikes()
-HEAD = [
-    ([(62, 46), (80, 40), (98, 46), (96, 54), (64, 54)], "pur"),
-    ([(64, 52), (96, 52), (98, 66), (80, 72), (62, 66)], "white"),
-    ([(64, 68), (80, 74), (96, 68), (92, 84), (80, 91), (68, 84)], "teal"),
-    ([(80, 74), (96, 68), (92, 84), (80, 91)], "teal2"),
-]
-NECK = [([(74, 88), (86, 88), (88, 102), (72, 102)], "pur2")]
+def limb(joints, widths):
+    """A tapered limb along a chain of joints."""
+    left, right = [], []
+    for i, (x, y) in enumerate(joints):
+        a, b = joints[max(i - 1, 0)], joints[min(i + 1, len(joints) - 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        d = math.hypot(dx, dy) or 1
+        nx, ny, w = -dy / d, dx / d, widths[i] / 2
+        left.append((x + nx * w, y + ny * w))
+        right.append((x - nx * w, y - ny * w))
+    return left + right[::-1]
 
 
-def side(pts_colors_left, right_colors):
-    out = []
-    for (pts, c), rc in zip(pts_colors_left, right_colors):
-        out.append((pts, c))
-        out.append((mirror(pts), rc))
-    return out
+def claw(wx, wy, ang):
+    """A spiky cartoon hand at the wrist, pointing along ang."""
+    dx, dy = math.cos(ang), math.sin(ang)
+
+    def at(f, s):
+        return (wx + dx * f - dy * s, wy + dy * f + dx * s)
+    return [at(-1, -3.5), at(6, -5.5), at(9, -9), at(9, -4), at(15, -3), at(10, -1), at(16, 1.5),
+            at(10, 2.5), at(13, 6), at(7, 4.5), at(-1, 3.5)]
 
 
-TORSO = side([
-    ([(50, 104), (80, 108), (80, 150), (58, 146), (52, 128)], "pur"),
-    ([(56, 100), (74, 98), (66, 112)], "white"),
-    ([(60, 146), (80, 150), (80, 178), (64, 172)], "vio2"),
-    ([(62, 172), (80, 178), (80, 200), (60, 190)], "pur2"),
-], ["blue", "white", "blue2", "blue3"]) + [
-    ([(66, 118), (80, 124), (94, 118), (80, 140)], "white"),
-    ([(70, 180), (90, 180), (80, 198)], "blue2"),
-]
-
-ARM_L = [
-    ([(40, 120), (54, 120), (52, 160), (40, 158)], "pur"),
-    ([(39, 158), (52, 160), (50, 196), (40, 196)], "pur2"),
-    ([(39, 140), (26, 172), (39, 178)], "white"),
-    ([(40, 196), (52, 196), (54, 208), (48, 216), (42, 212), (38, 204)], "vio"),
-    ([(42, 210), (40, 222), (45, 213)], "vio2"),
-    ([(47, 214), (48, 226), (50, 214)], "vio2"),
-    ([(51, 210), (55, 220), (53, 208)], "vio2"),
-    ([(36, 104), (56, 98), (60, 114), (46, 124), (34, 116)], "white"),
-    ([(46, 124), (60, 114), (56, 126)], "white2"),
-]
-ARM_R = [(mirror(p), {"pur": "blue", "pur2": "blue3", "white": "blue2", "vio": "blue2",
-                      "vio2": "blue3", "white2": "blue"}[c]) for p, c in ARM_L]
-ARM_R[-2] = (mirror(ARM_L[-2][0]), "white")
-ARM_R[-1] = (mirror(ARM_L[-1][0]), "white2")
-
-LEG_L = [
-    ([(60, 190), (70, 195), (62, 226)], "white"),
-    ([(70, 195), (80, 198), (76, 240), (62, 238), (62, 226)], "pur2"),
-    ([(62, 238), (76, 240), (74, 280), (64, 280)], "pur"),
-    ([(62, 246), (48, 256), (54, 292), (60, 268)], "white"),
-    ([(60, 280), (76, 280), (80, 292), (56, 294)], "pur2"),
-]
-LEG_R = [(mirror(p), c) for p, c in [
-    ([(60, 190), (70, 195), (62, 226)], "blue2"),
-    ([(70, 195), (80, 198), (76, 240), (62, 238), (62, 226)], "blue"),
-    ([(62, 238), (76, 240), (74, 280), (64, 280)], "blue3"),
-    ([(62, 246), (48, 256), (54, 292), (60, 268)], "blue2"),
-    ([(60, 280), (76, 280), (80, 292), (56, 294)], "pur"),
-]]
-
-SHOULDER_L, SHOULDER_R = (48, 112), (112, 112)
-HAND_L, HAND_R = (46, 208), (114, 208)
-NECKP = (80, 98)
-
-# ── his picture, cut into parts that move ────────────────────────────────
-HERE = os.path.dirname(os.path.abspath(__file__))
-PHOTO = os.path.join(HERE, "cepro.png")
+def arm(sh, el, wr, a, bend):
+    e = rot([el], *sh, a)[0]
+    w = rot([rot([wr], *el, bend)[0]], *sh, a)[0]
+    ang = math.atan2(w[1] - e[1], w[0] - e[0])
+    return sh, e, w, ang
 
 
-def P(x, y):
-    """A point on the original picture, in his 160x300 space."""
-    return (16 + (x - 217) * 0.3, 3 + (y - 96) * 0.3)
+def hair_shape(t, scale, cx=80, cy=54, ph=0.0):
+    """Big wild galaxy hair: soft lobes with a few sharp points, moving a little."""
+    pts = []
+    n = 40
+    spikes = {3: 1.0, 9: 0.8, 14: 1.1, 20: 0.7, 27: 1.0, 33: 0.9, 37: 0.8}
+    for i in range(n):
+        th = -math.pi / 2 + 2 * math.pi * i / n
+        r = (52 + 11 * math.sin(3 * th + 1 + ph + 0.25 * math.sin(t * 0.9))
+             + 7 * math.sin(5 * th + 2 + ph) + 5 * math.sin(2 * th + 0.5 * math.sin(t * 0.7)))
+        ry = 1.0 if math.sin(th) < 0 else 1.55
+        x = cx + math.cos(th) * r * scale * 1.05
+        y = cy + math.sin(th) * r * scale * ry
+        pts.append((x, y))
+    out = smooth(pts, 2)
+    final, skip = [], 0
+    for i, (x, y) in enumerate(out):
+        if skip:
+            skip -= 1
+            continue
+        final.append((x, y))
+        k = i // 2
+        if i % 2 == 0 and k in spikes:
+            th = -math.pi / 2 + 2 * math.pi * (k + 0.75) / n
+            ln = 17 * spikes[k] * scale * (1 + 0.08 * math.sin(t * 1.8 + k))
+            bx, by = out[(i + 1) % len(out)]
+            final.append((bx + math.cos(th + 0.45) * ln, by + math.sin(th + 0.45) * ln))
+            skip = 1
+    return final
 
 
-PHOTO_PARTS = {
-    "arm_l": ([P(*q) for q in ((305, 390), (292, 333), (275, 400), (248, 470), (245, 560), (220, 600), (213, 685),
-                                (272, 685), (292, 640), (292, 580), (312, 545), (337, 500), (352, 440), (347, 400))],
-              P(335, 405)),
-    "arm_r": ([P(*q) for q in ((555, 395), (600, 385), (615, 430), (648, 440), (648, 520), (622, 570), (627, 620),
-                                (612, 712), (556, 715), (546, 660), (568, 600), (563, 520), (548, 440))],
-              P(580, 400)),
-    "head": ([P(*q) for q in ((292, 165), (350, 96), (470, 92), (548, 128), (548, 215), (526, 265), (522, 300),
-                               (497, 318), (456, 316), (428, 316), (398, 302), (370, 300), (352, 276), (326, 256),
-                               (296, 215))],
-             P(440, 305)),
-}
-PHOTO_RIG = (P(580, 400), P(585, 700))
-PHOTO_EYES = [[P(410, 251), P(431, 253), P(431, 264), P(411, 263)],
-              [P(447, 240), P(470, 237), P(470, 253), P(448, 256)]]
-MASK = "#d6e8ee"
-_photo = {}
+def band(j0, j1, f0, f1, w0, w1, slant=0.0):
+    """A stripe across a limb, between two points along it."""
+    def at(f, side):
+        x = j0[0] + (j1[0] - j0[0]) * f
+        y = j0[1] + (j1[1] - j0[1]) * f
+        d = math.hypot(j1[0] - j0[0], j1[1] - j0[1]) or 1
+        nx, ny = -(j1[1] - j0[1]) / d, (j1[0] - j0[0]) / d
+        w = (w0 + (w1 - w0) * f) / 2
+        return (x + nx * w * side, y + ny * w * side + slant * side)
+    return [at(f0, 1), at(f1, 1), at(f1, -1), at(f0, -1)]
 
 
-def photo_ok():
-    if "ok" not in _photo:
-        try:
-            import cairo
-            _photo["img"] = cairo.ImageSurface.create_from_png(PHOTO)
-            _photo["ok"] = True
-        except (ImportError, OSError, MemoryError, Exception):  # cairo raises its own errors
-            _photo["ok"] = False
-    return _photo["ok"]
+def figure(act, t, mood):
+    """His body as a list of draw items, in his own 160x300 space."""
+    p = pose(act, t, mood)
+    dx, up, hd = p["dx"], p["bob"], p["head"]
 
+    def b(pts):
+        return [(x + dx, y + up) for x, y in pts]
 
-def figure_photo(act, t, mood):
-    """His picture, moved part by part."""
-    p = pose(act, t, mood, PHOTO_RIG)
-    dx, up = p["dx"], p["bob"]
-    items = [("oval", 80, 296, 46, 6, "#000000", 0.25),
-             ("sprite", "base", dx, up, 0.0, (0, 0), 1.0, 1.0),
-             ("sprite", "arm_l", dx, up, p["al"] * 0.8, PHOTO_PARTS["arm_l"][1], 1.0, 1.0),
-             ("sprite", "arm_r", dx, up, p["ar"] * 0.8, PHOTO_PARTS["arm_r"][1], 1.0, 1.0),
-             ("sprite", "head", dx, up, p["head"], PHOTO_PARTS["head"][1], 1.0, 1.0)]
-    nx, ny = PHOTO_PARTS["head"][1]
+    def h(pts):
+        return b(rot(pts, *NECKP, hd))
 
-    def hd(pts):
-        return [(x + dx, y + up) for x, y in rot(pts, nx, ny, p["head"])]
+    shapes = []          # (points, fill) of everything with an outline, back to front
+    hair_o = h(hair_shape(t, 1.0))
+    hair_i = h(hair_shape(t + 1.3, 0.74, 78, 52, 1.7))
+    shapes += [(hair_o, K["hair"]), (hair_i, K["hair2"])]
+    sl = arm(SH_L, EL_L, WR_L, p["al"], -0.22)
+    sr = arm(SH_R, EL_R, WR_R, p["ar"], 0.22)
+    lx = dx * 0.3
+    legs, stripes = [], []
+    for (hp, kn, an), col, toe in (((HIP_L, KNEE_L, ANK_L), K["suit"], -1), ((HIP_R, KNEE_R, ANK_R), K["pur2"], 1)):
+        j = [(hp[0] + dx, hp[1] + up), (kn[0] + lx, kn[1] + up * 0.5), (an[0] + lx * 0.5, an[1])]
+        legs.append((limb(j, [20, 12, 7]), col))
+        ax, ay = j[2]
+        legs.append(([(ax - 4.5, ay - 5), (ax + 4.5, ay - 5), (ax - 5 * toe, 294), (ax + 15 * toe, 296),
+                      (ax + 5 * toe, 290)], K["suit2"] if toe < 0 else K["pur"]))
+        if toe < 0:
+            stripes.append((band(j[0], j[1], 0.25, 0.7, 20, 12, 4), K["white"]))
+            stripes.append((band(j[1], j[2], 0.35, 0.55, 12, 7, -3), K["white"]))
+        else:
+            stripes.append((band(j[0], j[1], 0.45, 0.9, 20, 12, -4), K["suit"]))
+            stripes.append((band(j[1], j[2], 0.2, 0.45, 12, 7, 3), K["white"]))
+    shapes += legs
+    torso = b([(57, 99), (80, 96), (103, 99), (106, 113), (97, 138), (89, 158), (96, 178), (80, 188),
+               (64, 178), (71, 158), (63, 138), (54, 113)])
+    shapes.append((smooth(torso, 3), K["suit"]))
+    shapes.append((b(limb([(80, 84), (80, 101)], [11, 13])), K["suit"]))
+    for s_, col in ((sl, K["suit"]), (sr, K["pur"])):
+        sh, e, w, ang = s_
+        shapes.append((b(limb([sh, e, w], [15, 11, 7])), col))
+        shapes.append((b(claw(w[0], w[1], ang)), K["pur2"] if col == K["suit"] else K["suit2"]))
+    face = [(66, 50), (80, 46), (94, 50), (97, 62), (93, 74), (84, 86), (80, 92), (76, 86), (67, 74), (63, 62)]
+    shapes += [(h([(64, 59), (55, 50), (65, 69)]), K["skin"]), (h([(96, 59), (105, 50), (95, 69)]), K["skin"]),
+               (h(face), K["skin"])]
+
+    items = []
+    for pts, _c in shapes:          # the glitchy echo behind him
+        items.append(("poly", [(x + 3.5, y + 2.5) for x, y in pts], K["echo2"] if _c in (K["hair"], K["hair2"])
+                      else K["echo"], 0.85))
+    items.insert(0, ("oval", 80, 296, 44, 5, "#000000", 0.22))
+    for pts, c in shapes:
+        items.append(("poly", pts, c, 1.0, INK, 1.4))
+        if c == K["hair2"] and pts is hair_i:
+            rnd = random.Random(3)
+            cx, cy = sum(x for x, _ in hair_o) / len(hair_o), sum(y for _, y in hair_o) / len(hair_o)
+            for k in range(46):
+                a_ = rnd.uniform(0, 2 * math.pi)
+                rr = rnd.uniform(0.15, 0.85)
+                x = cx + math.cos(a_) * 52 * rr
+                y = cy - 8 + math.sin(a_) * (46 if math.sin(a_) < 0 else 70) * rr
+                if 60 < x < 100 and 40 < y < 92:
+                    continue
+                r = rnd.uniform(0.6, 1.5)
+                al = 0.55 + 0.45 * math.sin(t * 2.3 + k)
+                items.append(("poly", [(x - r, y), (x, y - r), (x + r, y), (x, y + r)], K["white"], al))
+    fringe = [(61, 60), (65, 50), (70, 57), (74, 49), (80, 59), (86, 49), (90, 57), (95, 50), (99, 60)]
+    items.append(("poly", h([(58, 62), (60, 36), (100, 36), (102, 62)] [::-1][:0] + [(102, 62), (100, 36), (60, 36),
+                                                                                      (58, 62)] + fringe),
+                  K["hair2"], 1.0))
+    items.append(("line", h(fringe), INK, 1.4))
+    for pts, c in stripes:
+        items.append(("poly", pts, c, 1.0, INK, 0.9))
+    # chest lightning
+    items.append(("poly", b([(59, 102), (76, 120), (71, 124), (80, 143), (89, 124), (84, 120), (101, 102),
+                             (95, 101), (80, 115), (65, 101)]), K["white"], 1.0, INK, 1.0))
+    items.append(("poly", b([(84, 100), (103, 99), (106, 113), (97, 138), (89, 158), (92, 140), (96, 118)]),
+                  K["pur"], 1.0))
+    # eyes
     e = p["eyes"]
-    if e != "open":
-        for k, eye in enumerate(PHOTO_EYES):
-            items.append(("poly", hd(eye), MASK))
-            cx = sum(x for x, _ in eye) / 4
-            cy = sum(y for _, y in eye) / 4
-            sgn = -1 if k == 0 else 1
-            if e in ("blink", "closed"):
-                items.append(("line", hd([(cx - 4, cy), (cx + 4, cy)]), C["dark"], 1.6))
-            elif e == "happy":
-                items.append(("line", hd([(cx - 4, cy + 1.5), (cx, cy - 1.5), (cx + 4, cy + 1.5)]), C["dark"], 1.6))
-            elif e == "sad":
-                items.append(("line", hd([(cx - 4, cy - 1.5 * sgn), (cx + 4, cy + 1.5 * sgn)]), C["dark"], 1.6))
-            elif e == "dots":
-                items.append(("poly", hd([(cx - 1.2, cy - 1.2), (cx + 1.2, cy - 1.2), (cx + 1.2, cy + 1.2),
-                                          (cx - 1.2, cy + 1.2)]), C["dark"]))
+    for sgn in (-1, 1):
+        def m(pts):
+            return h([(80 + sgn * (80 - x), y) for x, y in pts])
+        if e in ("open", "blink"):
+            if e == "open":
+                items.append(("poly", m([(67, 60), (77, 64), (75, 68), (68, 66)]), K["eye"], 1.0, INK, 1.0))
+                lk = p["look"] * 0.5 * -sgn
+                items.append(("poly", m([(70 + lk, 63), (74 + lk, 64.5), (73 + lk, 66), (70 + lk, 65.5)]),
+                              K["white"]))
+            else:
+                items.append(("line", m([(67, 64), (76, 65)]), INK, 1.8))
+        elif e == "happy":
+            items.append(("line", m([(67, 66), (71.5, 61.5), (76, 66)]), K["eye"], 2.6))
+            items.append(("line", m([(67, 66), (71.5, 61.5), (76, 66)]), INK, 0.8))
+        elif e == "sad":
+            items.append(("poly", m([(67, 64), (77, 61), (76, 66), (68, 67)]), K["eye"], 1.0, INK, 1.0))
+        elif e == "closed":
+            items.append(("line", m([(67, 65), (71.5, 67), (76, 65)]), INK, 1.6))
+        elif e == "dots":
+            items.append(("poly", m([(70, 63), (73, 63), (73, 66), (70, 66)]), K["eye"], 1.0, INK, 0.8))
+    # mouth
+    if e in ("sad",) or mood == "sad":
+        items.append(("line", h([(73, 79), (80, 76), (87, 79)]), INK, 1.6))
+    elif e in ("closed", "dots"):
+        items.append(("line", h([(75, 77), (85, 77)]), INK, 1.4))
+    else:
+        items.append(("poly", h([(67, 71), (80, 74), (93, 71), (89, 78), (80, 82), (71, 78)]), K["white"], 1.0,
+                      INK, 1.2))
+        items.append(("line", h([(69, 73.5), (72, 77), (75, 74.5), (78, 78), (81, 74.8), (84, 78), (87, 74.5),
+                                 (90, 77), (92, 73)]), INK, 0.8))
+    # a little glitch now and then
+    if (t % 5.7) < 0.18:
+        rnd = random.Random(int(t / 5.7))
+        for _ in range(4):
+            gx, gy = rnd.uniform(30, 120), rnd.uniform(20, 260)
+            gw, gh = rnd.uniform(10, 34), rnd.uniform(3, 7)
+            items.append(("poly", [(gx, gy), (gx + gw, gy), (gx + gw, gy + gh), (gx, gy + gh)],
+                          rnd.choice([K["eye"], K["suit"], K["pur"], K["white"]]), 0.9))
     if p["ball"]:
         bx, by, spin = p["ball"]
         if act != "ball":
             bx, by = bx + dx, by + up
         ring = [(bx + 9 * math.cos(spin + k * math.pi / 4), by + 9 * math.sin(spin + k * math.pi / 4))
                 for k in range(8)]
-        items.append(("poly", ring, C["ball"]))
-        items.append(("poly", ring[0:3] + [(bx, by)], C["ball2"]))
-        items.append(("line", [ring[0], ring[4]], C["ball2"], 1.5))
-        items.append(("line", [ring[2], ring[6]], C["ball2"], 1.5))
+        items.append(("poly", ring, C["ball"], 1.0, INK, 1.2))
+        items.append(("line", [ring[0], ring[4]], INK, 1.0))
+        items.append(("line", [ring[2], ring[6]], INK, 1.0))
     if p["z"]:
         for k in range(3):
             ph = (t * 0.5 + k / 3) % 1.0
@@ -273,29 +342,11 @@ def figure_photo(act, t, mood):
     return items
 
 
-def body(act, t, mood):
-    """His picture where it can be drawn, his drawn shape where it can't (Windows)."""
-    if os.name != "nt" and not os.environ.get("E_CEPRO_SHAPES") and photo_ok():
-        return figure_photo(act, t, mood)
-    return figure(act, t, mood)
-
-
-def sprite_points(it):
-    """Where a part's outline ends up, for checks."""
-    _k, part, ox, oy, ang, (px, py), sx, sy = it[:8]
-    pts = [(16, 3), (144, 3), (144, 296), (16, 296)] if part == "base" else PHOTO_PARTS[part][0]
-    out = []
-    for x, y in rot(pts, px, py, ang):
-        out.append((ox + 80 + (x - 80) * sx, oy + 296 - (296 - y) * sy))
-    return out
-
-
 ACTS = ["idle", "ball", "shoot", "spin", "wave", "dance", "jump", "look", "stretch", "sleep"]
 
 
-def pose(act, t, mood, rig=None):
+def pose(act, t, mood):
     """Angles and offsets for one moment of an activity."""
-    SHOULDER_R, HAND_R = rig or (globals()["SHOULDER_R"], globals()["HAND_R"])
     p = {"bob": math.sin(t * 2.2) * 1.6, "dx": 0.0, "head": math.sin(t * 0.7) * 0.04,
          "al": 0.08 + math.sin(t * 2.2) * 0.03, "ar": -0.08 - math.sin(t * 2.2) * 0.03,
          "eyes": "open", "look": 0.0, "ball": None, "z": False}
@@ -376,75 +427,6 @@ def pose(act, t, mood, rig=None):
     return p
 
 
-def figure(act, t, mood):
-    """His body as a list of draw items, in his own 160x300 space."""
-    p = pose(act, t, mood)
-    items = []
-    up = p["bob"]
-
-    def add(polys, f):
-        for pts, c in polys:
-            items.append(("poly", f(pts), C[c]))
-
-    def body(pts):
-        return [(x + p["dx"], y + up) for x, y in pts]
-
-    def headf(pts):
-        return body(rot(pts, *NECKP, p["head"]))
-
-    items.append(("oval", 80, 296, 46, 6, "#000000", 0.25))
-    add(LEG_L, lambda q: [(x + p["dx"] * 0.3, y) for x, y in q])
-    add(LEG_R, lambda q: [(x + p["dx"] * 0.3, y) for x, y in q])
-    behind = p["ball"] and act == "ball"
-    add(TORSO, body)
-    add(NECK, body)
-    add(ARM_L, lambda q: body(rot(q, *SHOULDER_L, p["al"])))
-    add(ARM_R, lambda q: body(rot(q, *SHOULDER_R, p["ar"])))
-    glow = mood in ("think", "work")
-    for pts, c in HAIR:
-        cc = C[c]
-        if glow and int(t * 6 + pts[1][0]) % 3 == 0:
-            cc = C["glow"]
-        items.append(("poly", headf(pts), cc))
-    add(HEAD, headf)
-    # eyes
-    lk = p["look"]
-    for ex, sgn in ((71, -1), (89, 1)):
-        e = p["eyes"]
-        if e in ("open", "blink"):
-            h = 0.6 if e == "blink" else 1.0
-            sock = [(ex - 6, 58), (ex + 6, 60), (ex + 5, 58 + 6 * h), (ex - 5, 58 + 5 * h)]
-            if sgn > 0:
-                sock = [(2 * ex - x, y) for x, y in sock]
-            items.append(("poly", headf(sock), C["dark"]))
-            if e == "open":
-                items.append(("poly", headf([(ex - 2 + lk, 60), (ex + 2 + lk, 60), (ex + lk, 63)]), C["glow"]))
-        elif e == "happy":
-            items.append(("line", headf([(ex - 5, 62), (ex, 57), (ex + 5, 62)]), C["dark"], 2.5))
-        elif e == "sad":
-            items.append(("line", headf([(ex - 5, 58 + 2 * sgn), (ex + 5, 58 - 2 * sgn)]), C["dark"], 2.5))
-            items.append(("poly", headf([(ex - 4, 61), (ex + 4, 61), (ex, 64)]), C["dark"]))
-        elif e == "closed":
-            items.append(("line", headf([(ex - 5, 61), (ex + 5, 61)]), C["dark"], 2.5))
-        elif e == "dots":
-            items.append(("poly", headf([(ex - 2, 59), (ex + 2, 59), (ex + 2, 63), (ex - 2, 63)]), C["dark"]))
-    if p["ball"]:
-        bx, by, spin = p["ball"]
-        if not behind:
-            bx, by = bx + p["dx"], by + up
-        ring = [(bx + 11 * math.cos(spin + k * math.pi / 4), by + 11 * math.sin(spin + k * math.pi / 4))
-                for k in range(8)]
-        items.append(("poly", ring, C["ball"]))
-        items.append(("poly", ring[0:3] + [(bx, by)], C["ball2"]))
-        items.append(("line", [ring[0], ring[4]], C["ball2"], 1.5))
-        items.append(("line", [ring[2], ring[6]], C["ball2"], 1.5))
-    if p["z"]:
-        for k in range(3):
-            ph = (t * 0.5 + k / 3) % 1.0
-            items.append(("text", 108 + ph * 30, 40 - ph * 40, "z", C["vio"], 10 + ph * 10, 1 - ph))
-    return items
-
-
 def squash(items, sx, sy):
     """Squeeze him toward his middle, for teleporting."""
     def f(pts):
@@ -456,8 +438,6 @@ def squash(items, sx, sy):
             out.append((k, f(it[1])) + tuple(it[2:]))
         elif k == "oval":
             out.append(("oval", it[1], it[2], it[3] * max(sx, 0.05), it[4], it[5], it[6]))
-        elif k == "sprite":
-            out.append(it[:6] + (it[6] * max(sx, 0.0), it[7] * sy) + it[8:])
         elif k == "text":
             out.append(it)
     return out
@@ -495,8 +475,6 @@ def place(items, ox, oy):
             out.append(("oval", it[1] + ox, it[2] + oy, it[3], it[4], it[5], it[6]))
         elif k == "text":
             out.append(("text", it[1] + ox, it[2] + oy) + tuple(it[3:]))
-        elif k == "sprite":
-            out.append(it[:2] + (it[2] + ox, it[3] + oy) + it[4:])
     return out
 
 
@@ -650,7 +628,7 @@ class Cepro:
             self.hide()
         if now > self.act_until and not self.busy and not self.fx:
             self.next_act(now)
-        fig = body(self.act if not self.mood else "idle", t, self.mood)
+        fig = figure(self.act if not self.mood else "idle", t, self.mood)
         if self.fx:
             kind, start = self.fx
             p = min(1.0, (now - start) / 0.7)
@@ -941,48 +919,10 @@ def hexrgb(c):
     return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
-def cairo_sprite(cr, it):
-    _k, part, ox, oy, ang, (px, py), sx, sy = it[:8]
-    if sx <= 0.01 or not photo_ok():
-        return
-    cr.save()
-    cr.translate(ox, oy)
-    cr.translate(80, 296)
-    cr.scale(sx, sy)
-    cr.translate(-80, -296)
-    cr.translate(px, py)
-    cr.rotate(ang)
-    cr.translate(-px, -py)
-    if part == "base":
-        import cairo
-        cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
-        cr.rectangle(-60, -60, 280, 420)
-        for pts, _pv in PHOTO_PARTS.values():
-            cr.move_to(*pts[0])
-            for q in pts[1:]:
-                cr.line_to(*q)
-            cr.close_path()
-    else:
-        pts = PHOTO_PARTS[part][0]
-        cr.move_to(*pts[0])
-        for q in pts[1:]:
-            cr.line_to(*q)
-        cr.close_path()
-    cr.clip()
-    cr.translate(16, 3)
-    cr.scale(0.5, 0.5)
-    cr.set_source_surface(_photo["img"], 0, 0)
-    cr.paint()
-    cr.restore()
-
-
 def cairo_draw(cr, items):
     import cairo
     for it in items:
         k = it[0]
-        if k == "sprite":
-            cairo_sprite(cr, it)
-            continue
         if k == "poly":
             a = it[3] if len(it) > 3 else 1.0
             if a <= 0.01:
@@ -992,12 +932,18 @@ def cairo_draw(cr, items):
             for pt in it[1][1:]:
                 cr.line_to(*pt)
             cr.close_path()
-            if a < 1.0:
+            if len(it) > 4 and it[4]:
+                cr.fill_preserve()
+                cr.set_source_rgb(*hexrgb(it[4]))
+                cr.set_line_width(it[5])
+                cr.set_line_join(cairo.LINE_JOIN_ROUND)
+                cr.stroke()
+            elif a < 1.0:
                 cr.fill()
-                continue
-            cr.fill_preserve()
-            cr.set_line_width(0.6)
-            cr.stroke()
+            else:
+                cr.fill_preserve()
+                cr.set_line_width(0.6)
+                cr.stroke()
         elif k == "line":
             cr.set_source_rgb(*hexrgb(it[2]))
             cr.set_line_width(it[3])
@@ -1486,8 +1432,9 @@ class TkUI:
                 if a < 0.15:
                     continue
                 st = "" if a > 0.85 else ("gray75" if a > 0.5 else "gray25")
-                cv.create_polygon(*[c for pt in it[1] for c in pt], fill=it[2], outline="" if st else it[2],
-                                  stipple=st)
+                ol = it[4] if len(it) > 4 and it[4] else ("" if st else it[2])
+                cv.create_polygon(*[c for pt in it[1] for c in pt], fill=it[2], outline=ol,
+                                  width=it[5] if len(it) > 5 else 1, stipple=st)
             elif k == "line":
                 cv.create_line(*[c for pt in it[1] for c in pt], fill=it[2], width=it[3], capstyle="round")
             elif k == "oval":
@@ -1609,15 +1556,6 @@ def selftest():
                             assert math.isfinite(x) and math.isfinite(y)
                             assert -2 <= x <= W + 2 and -2 <= y <= H + 2, (act, mood, x, y)
                             n += 1
-    if photo_ok():
-        for act in ACTS:
-            for mood in (None, "think", "happy", "sad", "ask"):
-                for k in range(60):
-                    for it in place(figure_photo(act, k * 0.137, mood), SX, SY):
-                        pts = sprite_points(it) if it[0] == "sprite" else it[1] if it[0] in ("poly", "line") else []
-                        for x, y in pts:
-                            assert -2 <= x <= W + 2 and -2 <= y <= H + 2, ("photo", act, mood, it[1], x, y)
-                            n += 1
     for k in range(21):
         q = k / 20
         for it in place(squash(figure("idle", 1, None), max(0.0, 1 - q), 1 + 0.35 * q) + teleport_fx(q, 1), SX, SY):
@@ -1642,9 +1580,9 @@ def picture(path, act="idle", t=1.0, mood=None, text=""):
     cr.paint()
     if act.startswith("fx"):
         q = float(act[2:])
-        items = place(squash(body("idle", t, None), max(0.0, 1 - q * 1.05), 1 + 0.35 * q) + teleport_fx(q, t), SX, SY)
+        items = place(squash(figure("idle", t, None), max(0.0, 1 - q * 1.05), 1 + 0.35 * q) + teleport_fx(q, t), SX, SY)
     else:
-        items = place(body(act, t, mood), SX, SY)
+        items = place(figure(act, t, mood), SX, SY)
     if text:
         items = bubble(text, [("No", "no"), ("Run it", "run")] if "$ " in text else [], False)[0] + items
     cairo_draw(cr, items)
