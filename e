@@ -4,7 +4,7 @@
 # Usage: e <anything you'd say out loud>
 set -euo pipefail
 
-VERSION="1.9"
+VERSION="2.0"
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 E_HOOK="${E_HOOK:-}"
 SELF="$0"

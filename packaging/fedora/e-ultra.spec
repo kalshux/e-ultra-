@@ -1,5 +1,5 @@
 Name:           e-ultra
-Version:        1.9
+Version:        2.0
 Release:        1%{?dist}
 Summary:        Say what you want in plain words and get the right Linux command
 License:        MIT
@@ -42,6 +42,9 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %{_datadir}/e-ultra/
 
 %changelog
+* Mon Dec 14 2026 kalshux <kalshux@users.noreply.github.com> - 2.0-1
+- Understands typos, slang and typed commands, finds commands and apps by what they do, and can ask an AI
+
 * Sun Dec 13 2026 kalshux <kalshux@users.noreply.github.com> - 1.9-1
 - Small fixes
 

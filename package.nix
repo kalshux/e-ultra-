@@ -2,7 +2,7 @@
 
 stdenvNoCC.mkDerivation {
   pname = "e-ultra";
-  version = "1.9";
+  version = "2.0";
   src = lib.cleanSource ./.;
 
   buildInputs = [ bash ];
@@ -10,10 +10,11 @@ stdenvNoCC.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    install -d $out/bin $out/share/e-ultra/lib/lang
+    install -d $out/bin $out/share/e-ultra/lib/lang $out/share/e-ultra/lib/cepro
     install -m755 e $out/share/e-ultra/e
     install -m644 lib/*.sh $out/share/e-ultra/lib/
     install -m644 lib/lang/*.sh $out/share/e-ultra/lib/lang/
+    install -m644 lib/cepro/*.py lib/cepro/*.png $out/share/e-ultra/lib/cepro/
     ln -s $out/share/e-ultra/e $out/bin/e
     runHook postInstall
   '';

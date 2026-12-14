@@ -6,19 +6,19 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
-Packages for the latest release (1.9):
+Packages for the latest release (2.0):
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v1.9/e-ultra_1.9-1_all.deb
-sudo apt install ./e-ultra_1.9-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/download/v2.0/e-ultra_2.0-1_all.deb
+sudo apt install ./e-ultra_2.0-1_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v1.9/e-ultra-1.9-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v2.0/e-ultra-2.0-1.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-curl -LO https://github.com/kalshux/e-ultra-/releases/download/v1.9/e-ultra-1.9-1-any.pkg.tar.zst
-sudo pacman -U ./e-ultra-1.9-1-any.pkg.tar.zst
+curl -LO https://github.com/kalshux/e-ultra-/releases/download/v2.0/e-ultra-2.0-1-any.pkg.tar.zst
+sudo pacman -U ./e-ultra-2.0-1-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
@@ -124,6 +124,76 @@ Run `e` on its own for a menu, `e help` for more examples, or `e ultra` for sett
 
 When `gio` or `trash-put` is installed, deleting a single file or folder moves it to the trash. `e` refuses to delete `/`, your home folder or system directories.
 
+## Typos, slang and short forms
+
+```
+$ e plz instal vlc
+  Reading that as: install vlc
+   → sudo apt-get install -y vlc
+     Downloads and installs vlc.
+   Run it? [y/N]
+
+$ e hw much memmory do i hav
+  Reading that as: how much memory do i have
+   → free -h
+     Shows how much memory is in use.
+```
+
+`e` fixes typos, drops filler like "plz" and "thx", and turns slang and chat shorthand ("yeet vlc", "whats ur ip") into words it knows. It always says how it read you, and asks before running a guess that changes anything. Names of files, folders and packages keep their spelling.
+
+When none of its phrases fit, `e` looks through a dictionary of about 180 commands by what they do, and fills in the files, folders, names and numbers from your words:
+
+```
+$ e count words in notes.txt
+   → wc -w notes.txt
+     Counts the words in notes.txt.
+
+$ e whats the ip of google.com
+  Reading that as: what is the ip of google.com
+   → getent hosts google.com
+     Shows the IP address of google.com.
+```
+
+If a few fit, you pick one. If you left out a file or a name, `e` asks for it.
+
+## Typing commands
+
+You can also type a command the way you would in a terminal. With options, `sudo`, pipes or quotes it can only be a command, so `e` runs it as typed. Typos in command names are fixed: `e gti status` runs `git status`.
+
+A command that only shows something runs straight away. Anything else asks first, and `e` says what it would change:
+
+```
+$ e rm -rf build
+   → rm -rf build
+     Runs this command exactly as typed.
+     Deletes build and everything in it. Deleted files skip the trash.
+   Run it? [y/N]
+```
+
+Some it won't run at all: `rm -rf /` or your home folder, writing over the disk the computer runs from, a fork bomb. If you really mean it, you can type it in a terminal yourself. `cd`, `export` and `alias` only work in your own terminal, so for those `e` shows the line to type there.
+
+## Asking an AI
+
+When nothing else fits, `e` can ask an AI to write the command: Claude Code if you have it, or else a model you run yourself with Ollama. By default it asks you first ("Ask Claude Code for a command? [y/N]"). `e ai` asks straight away:
+
+```
+$ e ai show the 3 biggest files here
+  Asking Claude Code...
+   → find . -maxdepth 1 -type f -printf '%s\t%p\n' | sort -nr | head -n 3
+     Written by Claude Code. Read it before you say yes.
+   Run it? [y/N]
+```
+
+`e` always asks before running what the AI wrote, whatever your other settings, and checks it the same way as a command you type. If it needs a program you don't have, `e` installs that first, and says so. The AI gets your request and one line about your system (distro, package manager, desktop, and whether you're root), nothing else. With Ollama, nothing leaves your computer.
+
+```sh
+e ultra set ai_help ask    # ask me first (the default)
+e ultra set ai_help yes    # ask the AI without asking me
+e ultra set ai_help no     # never ask an AI (e ai still works)
+```
+
+To use something else, point `E_ULTRA_AI_CMD` at it: `e` runs it with the question as the last argument (your request, that line about your system, and how to answer) and reads the command from what it prints.
+
 ## Installing apps
 
 `e install` works out the package name for your distro before it installs anything. "obs studio" is one app, not two packages:
@@ -150,7 +220,22 @@ The boxes use [distrobox](https://distrobox.it). You can pick `ubuntu`, `debian`
 
 On NixOS, `e install` uses `nix-env` with whichever channel you have (`nixos` or `nixpkgs`), or `nix profile` if you only use flakes. Run `e ultra` to have it tell you what to add to `configuration.nix` instead.
 
-If you misspell a two-word app, `e` corrects it instead of installing two wrong packages: `e install beleana etcher` takes it to mean Balena Etcher.
+If you misspell a two-word app, `e` corrects it instead of installing two wrong packages: `e install beleana etcher` takes it to mean Balena Etcher. A typo in any package's name is fixed too (`e install thunderbrid`). When two names are just as close, `e` lists them instead of guessing.
+
+You don't need to know an app's name. Ask for the kind of app, and `e` offers a few good ones:
+
+```
+$ e install a video editor
+  A few apps fit:
+   → e install kdenlive
+     Kdenlive
+   → e install shotcut
+     Shotcut
+   → e install openshot
+     OpenShot
+```
+
+Apps that aren't made for Linux get the ones that do the same job: `e install photoshop` offers GIMP, Krita and Pinta. A command that comes in a package with another name installs that package (`e install dig` gets `dnsutils` on Debian and Ubuntu), and a Python library gets your distro's package for it (`e install numpy` gets `python3-numpy`).
 
 ## Hyprland
 
@@ -285,11 +370,13 @@ Without Claude Code, it asks a local model through [Ollama](https://ollama.com) 
 
 ## How it works
 
-`e` is a bash script, not an AI. It matches what you type against a list of patterns ("install X", "find pdfs bigger than 5mb", "what's eating my ram") and fills in the matching shell command. The same words always give the same command. Nothing you type is sent anywhere.
+`e` is a bash script, not an AI. It matches what you type against a list of patterns ("install X", "find pdfs bigger than 5mb", "what's eating my ram"), then against its dictionary of commands, and fills in the matching shell command. The same words always give the same command. Nothing you type is sent anywhere unless you let `e` ask an AI.
 
-The only network use is the obvious kind: installing packages, `e am i online`, `e what's my public ip` (asks ifconfig.me) and `e update yourself` (asks GitHub). After a system update, `e` also asks GitHub once whether there's a newer `e`.
+The only other network use is the obvious kind: installing packages, `e am i online`, `e what's my public ip` (asks ifconfig.me) and `e update yourself` (asks GitHub). After a system update, `e` also asks GitHub once whether there's a newer `e`.
 
-The coding commands are the one place AI comes in, and only if you've installed Claude Code or Ollama yourself (see [Coding](#coding)). Code from a model is labeled as such, and `e` asks before running it.
+AI only comes in if you've installed Claude Code or Ollama yourself: for the coding commands (see [Coding](#coding)), and when `e` doesn't know what you mean (see [Asking an AI](#asking-an-ai)). What a model writes is labeled as such, and `e` asks before running it.
+
+The English dictionary that helps `e` tell a typo from a real word comes from [SCOWL](http://wordlist.aspell.net/) by Kevin Atkinson; its copyright notice is in `lib/brain_english.sh`.
 
 ## Languages
 
@@ -344,7 +431,8 @@ $ e ultra
   11) Simplify level                         [0 full]
   12) Explain each command                   [on]
   13) Delete to trash if possible            [on]
-  14) Local AI model (Ollama)                [qwen2.5-coder]
+  14) Ask an AI when e doesn't know          [ask first]
+  15) Local AI model (Ollama)                [qwen2.5-coder]
 ```
 
 On NixOS there's one more: whether apps go in `configuration.nix` or through `nix-env`.
@@ -421,7 +509,7 @@ To add your own phrases, point `E_HOOK` at a script (see `hooks.example.sh`). `E
 tests/run.sh
 ```
 
-Most tests use `e -n`, so they never run anything. The rest work on copies in a temporary folder, with stand-ins for `sudo`, package managers, `nixos-rebuild`, Waydroid, distrobox and the Windows tools. `tests/windows.sh` runs the real Windows commands, on Windows, in CI.
+Most tests use `e -n`, so they never run anything. The rest work on copies in a temporary folder, with stand-ins for `sudo`, package managers, an AI, `nixos-rebuild`, Waydroid, distrobox and the Windows tools. `tests/windows.sh` runs the real Windows commands, on Windows, in CI.
 
 ## Support
 
