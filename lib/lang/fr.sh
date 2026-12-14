@@ -775,6 +775,9 @@ TR=(
   ['Cleared.']='Effacé.'
   ['This list is only on this computer. To help e learn these, send it in an issue: %s']='Cette liste reste sur cet ordinateur. Pour aider e à les apprendre, envoyez-la dans un ticket : %s'
   ['(nothing yet: requests e doesn'\''t understand are listed here)']='(rien pour l'\''instant : les demandes que e ne comprend pas s'\''affichent ici)'
+  ['This computer uses %s, not %s.']='Cet ordinateur utilise %s, pas %s.'
+  ['e changes installs, removals, updates and searches to %s, but not this.']='e convertit en %s les installations, suppressions, mises à jour et recherches, mais pas ceci.'
+  ['e does these one at a time:']='e fait ces choses une à la fois :'
   [__help__]='e {v} : dites ce que vous voulez, e trouve la commande.
 
   e qu'\''est-ce qui utilise ma ram     e installe vlc

@@ -172,6 +172,20 @@ $ e rm -rf build
 
 Some it won't run at all: `rm -rf /` or your home folder, writing over the disk the computer runs from, a fork bomb. If you really mean it, you can type it in a terminal yourself. `cd`, `export` and `alias` only work in your own terminal, so for those `e` shows the line to type there.
 
+### Guides for another Linux
+
+A guide written for Ubuntu says `sudo apt install vlc`, but your computer runs Arch? Type it after `e` anyway. `e` reads it as `install vlc` and uses your own package manager:
+
+```
+$ e sudo apt install vlc
+  This computer uses pacman, not apt. Reading that as: install vlc
+   → sudo pacman -S --needed --noconfirm vlc
+     Downloads and installs vlc.
+   Run it? [y/N]
+```
+
+This works for apt, dnf, yum, pacman, zypper, apk, xbps and snap commands, whichever one your computer has: installing, removing, updating, searching, listing what's installed and cleaning up. Put a line with `&&` in quotes: `e "sudo apt update && sudo apt install -y vlc"`. When a line asks for more than one thing, `e` lists them so you can run them one at a time. Anything else, like installing a `.deb` file, `e` says it can't change.
+
 ## Asking an AI
 
 When nothing else fits, `e` can ask an AI to write the command: Claude Code if you have it, or else a model you run yourself with Ollama. By default it asks you first ("Ask Claude Code for a command? [y/N]"). `e ai` asks straight away:

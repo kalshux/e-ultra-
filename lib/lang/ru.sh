@@ -775,6 +775,9 @@ TR=(
   ['Cleared.']='Очищено.'
   ['This list is only on this computer. To help e learn these, send it in an issue: %s']='Этот список есть только на этом компьютере. Чтобы e научился их понимать, отправьте его в issue: %s'
   ['(nothing yet: requests e doesn'\''t understand are listed here)']='(пока пусто: здесь появляются запросы, которые e не понял)'
+  ['This computer uses %s, not %s.']='На этом компьютере %s, а не %s.'
+  ['e changes installs, removals, updates and searches to %s, but not this.']='e переводит на %s установку, удаление, обновление и поиск, но не это.'
+  ['e does these one at a time:']='e делает это по одному:'
   [__help__]='e {v}: скажите, что нужно, а e подберёт команду.
 
   e что занимает мою память         e установи vlc

@@ -775,6 +775,9 @@ TR=(
   ['Cleared.']='Apagado.'
   ['This list is only on this computer. To help e learn these, send it in an issue: %s']='Esta lista fica só neste computador. Para ajudar o e a aprender, envie-a numa issue: %s'
   ['(nothing yet: requests e doesn'\''t understand are listed here)']='(nada ainda: os pedidos que o e não entende aparecem aqui)'
+  ['This computer uses %s, not %s.']='Este computador usa %s, não %s.'
+  ['e changes installs, removals, updates and searches to %s, but not this.']='e converte para %s instalações, remoções, atualizações e buscas, mas isto não.'
+  ['e does these one at a time:']='e faz estas coisas uma de cada vez:'
   [__help__]='e {v}: diga o que quer, o e encontra o comando.
 
   e o que está usando minha ram     e instala vlc

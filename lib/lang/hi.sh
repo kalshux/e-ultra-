@@ -775,6 +775,9 @@ TR=(
   ['Cleared.']='साफ़ कर दिया।'
   ['This list is only on this computer. To help e learn these, send it in an issue: %s']='यह सूची सिर्फ़ इसी कंप्यूटर पर है। e को ये सिखाने के लिए इसे एक issue में भेजें: %s'
   ['(nothing yet: requests e doesn'\''t understand are listed here)']='(अभी कुछ नहीं: जो अनुरोध e नहीं समझता, वे यहाँ दिखते हैं)'
+  ['This computer uses %s, not %s.']='यह कंप्यूटर %s इस्तेमाल करता है, %s नहीं।'
+  ['e changes installs, removals, updates and searches to %s, but not this.']='e इंस्टॉल, हटाना, अपडेट और खोज को %s में बदल देता है, पर इसे नहीं।'
+  ['e does these one at a time:']='e इन्हें एक-एक करके करता है:'
   [__help__]='e {v}: बताइए क्या करना है, e सही कमांड ढूँढ लेगा।
 
   e मेरी रैम कौन इस्तेमाल कर रहा है     e vlc इंस्टॉल करो

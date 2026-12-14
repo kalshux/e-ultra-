@@ -775,6 +775,9 @@ TR=(
   ['Cleared.']='تم المسح.'
   ['This list is only on this computer. To help e learn these, send it in an issue: %s']='هذه القائمة موجودة على هذا الحاسوب فقط. لمساعدة e على تعلّمها، أرسلها في issue: %s'
   ['(nothing yet: requests e doesn'\''t understand are listed here)']='(لا شيء بعد: الطلبات التي لا يفهمها e تظهر هنا)'
+  ['This computer uses %s, not %s.']='هذا الحاسوب يستخدم %s، وليس %s.'
+  ['e changes installs, removals, updates and searches to %s, but not this.']='يحوّل e التثبيت والإزالة والتحديث والبحث إلى %s، لكن ليس هذا.'
+  ['e does these one at a time:']='يقوم e بهذه واحدةً تلو الأخرى:'
   [__help__]='e {v}: قل ما تريد، و e يجد الأمر المناسب.
 
   e ما الذي يستهلك الذاكرة

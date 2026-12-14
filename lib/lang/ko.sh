@@ -775,6 +775,9 @@ TR=(
   ['Cleared.']='지웠습니다.'
   ['This list is only on this computer. To help e learn these, send it in an issue: %s']='이 목록은 이 컴퓨터에만 있습니다. e가 배우도록 issue로 보내 주세요: %s'
   ['(nothing yet: requests e doesn'\''t understand are listed here)']='(아직 없음: e가 이해하지 못한 요청이 여기에 표시됩니다)'
+  ['This computer uses %s, not %s.']='이 컴퓨터는 %s을(를) 씁니다(%s 아님).'
+  ['e changes installs, removals, updates and searches to %s, but not this.']='e는 설치, 제거, 업데이트, 검색을 %s 명령으로 바꿔 주지만 이것은 못 바꿉니다.'
+  ['e does these one at a time:']='e는 이것들을 하나씩 합니다:'
   [__help__]='e {v}: 하고 싶은 일을 말하면 e가 맞는 명령어를 찾아 줘요.
 
   e 내 램 누가 쓰고 있어              e vlc 설치해줘

@@ -775,6 +775,9 @@ TR=(
   ['Cleared.']='已清空。'
   ['This list is only on this computer. To help e learn these, send it in an issue: %s']='这个列表只保存在这台电脑上。想让 e 学会这些，请在 issue 中发送：%s'
   ['(nothing yet: requests e doesn'\''t understand are listed here)']='（暂无：e 看不懂的请求会列在这里）'
+  ['This computer uses %s, not %s.']='这台电脑用的是 %s，不是 %s。'
+  ['e changes installs, removals, updates and searches to %s, but not this.']='e 能把安装、卸载、更新和搜索换成 %s，但这个不行。'
+  ['e does these one at a time:']='e 一次只做一件事，请分开运行：'
   [__help__]='e {v}：说出你想做的事，e 帮你找到命令。
 
   e 什么占用了我的内存              e 安装 vlc

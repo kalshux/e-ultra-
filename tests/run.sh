@@ -1362,6 +1362,60 @@ check '[[ ! -e "$HOME/new.txt" ]]'                "raw: no answer, nothing done"
 check '[[ "$(run grep zzz raw.txt)" != *"didn"* ]]' "raw: grep finding nothing is not an error"
 check '[[ "$(run run echo hi)" == *hi* && "$(run run echo hi)" != *"Run it?"* ]]' "raw: e run runs a command that only shows at once"
 
+# a package manager this computer doesn't have, from a guide for another Linux:
+# e reads it as the same request in words ("sudo apt install vlc" on Arch)
+absent() { local t; for t; do command -v "$t" >/dev/null && return 1; done; return 0; }
+if absent zypper; then
+pk expect "pacman -S --needed --noconfirm vlc"          sudo zypper install vlc
+pk expect_says "This computer uses pacman, not zypper"  sudo zypper install vlc
+pk expect_says "Reading that as: install vlc gimp"      sudo zypper in -y vlc gimp
+pk expect "pacman -Rns --noconfirm vlc"                 sudo zypper rm vlc
+pk expect "pacman -Syu --noconfirm"                     sudo zypper dup
+pk expect "pacman -Ss vlc"                              zypper se vlc
+pk expect "pacman -S --needed --noconfirm vlc"          "sudo zypper refresh && sudo zypper install -y vlc"
+pk expect "pacman -Syu --noconfirm"                     "sudo zypper ref; sudo zypper up"
+# what e can't change for this computer: it says so, and keeps it in e --misses
+pk expect_says "but not this"                           sudo zypper addrepo https://example.com/r r
+pk expect_not "→"                                       sudo zypper addrepo https://example.com/r r
+check '[[ "$(run --misses)" == *"zypper addrepo"* ]]'   "foreign package manager: what e can't change is kept in e --misses"
+pk expect_says "but not this"                           "sudo zypper ref && sudo zypper addrepo https://example.com/r r"
+# more than one request: e says what each one is, to run one at a time
+pk expect_says "e uninstall vlc"                        "sudo zypper rm vlc && sudo zypper in mpv"
+pk expect_says "e install mpv"                          "sudo zypper rm vlc && sudo zypper in mpv"
+pk expect_not "→"                                       "sudo zypper rm vlc && sudo zypper in mpv"
+# a sentence that only starts with its name is still a sentence
+expect_not "This computer uses"                         zypper is a package manager
+fi
+if absent apt-get apt-cache; then   # every Linux but Debian and Ubuntu
+pk expect "pacman -S --needed --noconfirm vlc"          sudo apt-get install -y vlc
+pk expect_says "This computer uses pacman, not apt-get" sudo apt-get install vlc
+pk expect "pacman -S --needed --noconfirm vlc"          "sudo apt-get update && sudo apt-get install -y vlc"
+pk expect "pacman -Syu --noconfirm"                     "sudo apt-get update && sudo apt-get upgrade -y"
+pk expect "pacman -Rns --noconfirm vlc"                 sudo apt-get purge vlc
+pk expect "pacman -Ss vlc"                              apt-cache search vlc
+pk expect_says "but not this"                           sudo apt-get install ./thing.deb
+fi
+if absent dnf; then
+expect "apt-get install -y vlc"                         sudo dnf install -y vlc
+expect_says "This computer uses apt, not dnf"           sudo dnf install vlc
+expect "apt-get remove -y vlc && apt-get install -y vlc" sudo dnf reinstall vlc
+expect "apt-get update && apt-get upgrade -y"           sudo dnf upgrade --refresh
+expect "apt-mark showmanual"                            dnf list installed
+expect "apt-get autoremove -y"                          sudo dnf autoremove
+expect "apt-get clean"                                  sudo dnf clean all
+expect_says "e update everything"                       "sudo dnf check-update; sudo dnf upgrade -y && sudo dnf autoremove -y"
+expect_says "e remove unused packages"                  "sudo dnf check-update; sudo dnf upgrade -y && sudo dnf autoremove -y"
+fi
+absent apk && pk expect "pacman -S --needed --noconfirm vlc"          apk add vlc
+absent xbps-install && pk expect "pacman -S --needed --noconfirm vlc" sudo xbps-install -S vlc
+absent snap && expect "apt-get install -y vlc"                        sudo snap install vlc --classic
+# an Arch helper that isn't installed, on Arch: the same request, no note
+if absent paru; then
+pk expect "pacman -S --needed --noconfirm vlc"          paru -S vlc
+pk expect_not "This computer uses"                      paru -S vlc
+fi
+absent yay && expect_says "This computer uses apt, not yay"           yay -S vlc
+
 # ── 2.0: installing anything ────────────────────────────────────────────────
 # every package this pretend system has, instead of asking apt
 printf '%s\n' firefox thunderbird vlc mpv kdenlive shotcut openshot-qt gimp krita pinta \

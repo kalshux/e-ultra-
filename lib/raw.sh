@@ -151,6 +151,259 @@ _e_raw_split() {
   (( _RI < n ))
 }
 
+# ── package managers this computer doesn't have ─────────────────────────────
+# A guide for another Linux says "sudo apt install vlc": on Arch, e reads it as
+# "install vlc" and uses pacman. Installs, removals, updates, searches, the list
+# of installed packages and cleaning up are changed; for the rest e says so.
+
+# _e_pkg_family NAME: the package manager a program belongs to
+_e_pkg_family() {
+  case "$1" in
+    apt|apt-get|apt-cache|aptitude|nala|dpkg) echo apt ;;
+    dnf|dnf5|yum|microdnf|rpm)                echo dnf ;;
+    pacman|yay|paru)                          echo pacman ;;
+    zypper)                                   echo zypper ;;
+    apk)                                      echo apk ;;
+    xbps-install|xbps-remove|xbps-query)      echo xbps ;;
+    snap)                                     echo snap ;;
+    *) return 1 ;;
+  esac
+}
+
+# _e_pkg_one PROGRAM ARG...: what one package command asks for, in _PK_KIND
+# (install, reinstall, uninstall, refresh, update, search, list, autoremove or
+# clean) and _PK_NAMES. Returns 1 for one of its commands that e can't change,
+# and 2 for words that aren't one of its commands ("zypper is a ...").
+_e_pkg_one() {
+  local c="${1##*/}" a="${2:-}" w k="" flags="" skip=false n all
+  _PK_KIND=""; _PK_NAMES=()
+  (( $# >= 2 )) || return 2
+  # the names: words that aren't options or the value of one ("-t bookworm")
+  for w in "${@:3}"; do
+    if $skip; then skip=false; continue; fi
+    case "$w" in
+      -o|-t|-c|-r|-x|--repo|--from|--enablerepo|--disablerepo|--exclude|--releasever|--installroot|--target-release|--option|--type|--ignore) skip=true ;;
+      -*) ;;
+      *) _PK_NAMES+=("$w") ;;
+    esac
+  done
+  # xbps takes options and names in any order: "xbps-install -Su", "xbps-install -S vlc"
+  if [[ "$c" == xbps-* ]]; then
+    _PK_NAMES=()
+    for w in "${@:2}"; do [[ "$w" == -* ]] && flags+="${w#-}" || _PK_NAMES+=("$w"); done
+  fi
+  n=${#_PK_NAMES[@]}; all=" ${*:3} "
+  case "$c" in
+    apt|apt-get|aptitude|nala)
+      case "$a" in
+        install) k=install ;;
+        reinstall) k=reinstall ;;
+        remove|purge) k=uninstall ;;
+        autoremove|autopurge) k=autoremove ;;
+        update) k=refresh ;;
+        upgrade|full-upgrade|dist-upgrade|safe-upgrade) if (( n )); then k=install; else k=update; fi ;;
+        search) k=search ;;
+        list) [[ "$all" == *" --installed "* || "$all" == *" --manual-installed "* ]] && k=list ;;
+        clean|autoclean) k=clean ;;
+        show|policy|depends|rdepends|build-dep|source|download|changelog|edit-sources|satisfy|showsrc|mark|hold|unhold|markauto|unmarkauto) ;;
+        *) return 2 ;;
+      esac ;;
+    apt-cache)
+      case "$a" in
+        search) k=search ;;
+        show|policy|depends|rdepends|showpkg|pkgnames|madison|showsrc) ;;
+        *) return 2 ;;
+      esac ;;
+    dpkg)
+      case "$a" in
+        -l|--list) (( n )) || k=list ;;
+        -r|--remove|-P|--purge) k=uninstall ;;
+        -i|--install|-L|--listfiles|-S|--search|-s|--status|--configure|--get-selections|--set-selections) ;;
+        *) return 2 ;;
+      esac ;;
+    dnf|dnf5|yum|microdnf)
+      case "$a" in
+        install) k=install ;;
+        reinstall) k=reinstall ;;
+        remove|erase) k=uninstall ;;
+        autoremove) k=autoremove ;;
+        update|upgrade|distro-sync|upgrade-minimal|update-minimal) if (( n )); then k=install; else k=update; fi ;;
+        check-update|makecache) k=refresh ;;
+        search) k=search ;;
+        list) [[ "$all" == *" installed "* || "$all" == *" --installed "* ]] && { _PK_NAMES=(); n=0; k=list; } ;;
+        clean) _PK_NAMES=(); n=0; k=clean ;;
+        info|provides|whatprovides|group|groupinstall|groupremove|groupupdate|repolist|history|config-manager|copr|module|swap|downgrade|repoquery|mark|builddep|download) ;;
+        *) return 2 ;;
+      esac ;;
+    rpm)
+      case "$a" in
+        -qa) (( n )) || k=list ;;
+        -e|--erase) k=uninstall ;;
+        -i*|-U*|-F*|-q*|-V*|--install|--upgrade|--freshen|--query|--verify|--import) ;;
+        *) return 2 ;;
+      esac ;;
+    pacman|yay|paru)
+      case "$a" in
+        -S*|--sync)
+          w="${a#-S}"; [[ "$a" == --sync ]] && w=""
+          if [[ "$w" == *s* ]]; then k=search
+          elif [[ "$w" == *i* ]]; then :
+          elif [[ "$w" == *c* ]]; then k=clean
+          elif (( n )); then k=install
+          elif [[ "$w" == *u* ]]; then k=update
+          elif [[ "$w" == *y* ]]; then k=refresh
+          fi ;;
+        -R*|--remove) k=uninstall ;;
+        -Q*|--query) w="${a#-Q}"; [[ "$a" == --query ]] && w=""; (( n )) || [[ "$w" =~ [^eqnt] ]] || k=list ;;
+        -U*|--upgrade|-F*|--files|-D*|--database|-T*|--deptest) ;;
+        *) return 2 ;;
+      esac ;;
+    zypper)
+      case "$a" in
+        install|in) k=install ;;
+        remove|rm) k=uninstall ;;
+        update|up) if (( n )); then k=install; else k=update; fi ;;
+        dist-upgrade|dup|patch) k=update ;;
+        refresh|ref) k=refresh ;;
+        search|se) k=search ;;
+        clean|cc) k=clean ;;
+        info|if|addrepo|ar|removerepo|rr|repos|lr|packages|pa|patches|lu|list-updates|verify|ve|source-install|si|addlock|al|removelock|rl) ;;
+        *) return 2 ;;
+      esac ;;
+    apk)
+      case "$a" in
+        add) k=install ;;
+        del) k=uninstall ;;
+        update) k=refresh ;;
+        upgrade) k=update ;;
+        search) k=search ;;
+        info) (( n )) || k=list ;;
+        cache) [[ "${3:-}" == clean ]] && { _PK_NAMES=(); n=0; k=clean; } ;;
+        fix|policy|version|stats|audit|fetch|dot|manifest) ;;
+        *) return 2 ;;
+      esac ;;
+    xbps-install)
+      if (( n )); then k=install; elif [[ "$flags" == *u* ]]; then k=update; elif [[ "$flags" == *S* ]]; then k=refresh; else return 2; fi ;;
+    xbps-remove)
+      if (( n )); then k=uninstall; elif [[ "$flags" == *o* ]]; then k=autoremove; elif [[ "$flags" == *O* ]]; then k=clean; else return 2; fi ;;
+    xbps-query)
+      if [[ "$flags" == *R* && "$flags" == *s* ]]; then k=search
+      elif [[ "$flags" == *[lm]* ]]; then (( n )) || k=list
+      elif [[ -z "$flags" ]]; then return 2; fi ;;
+    snap)
+      case "$a" in
+        install) k=install ;;
+        remove) k=uninstall ;;
+        refresh) if (( n )); then k=install; else k=update; fi ;;
+        find) k=search ;;
+        list) (( n )) || k=list ;;
+        info|run|connect|disconnect|alias|unalias|services|start|stop|restart|logs|set|get|unset|revert|enable|disable|switch|download|ack|known|login|logout|version|changes|tasks|interfaces|connections|save|saved|restore|forget|wait|watch|pack|try) ;;
+        *) return 2 ;;
+      esac ;;
+    *) return 2 ;;
+  esac
+  [[ -n "$k" ]] || return 1
+  # installs, removals and searches name packages, and nothing else names one
+  case "$k" in
+    install|reinstall|uninstall) (( n )) || return 1 ;;
+    search) (( n == 1 )) || return 1 ;;
+    *) (( n == 0 )) || return 1 ;;
+  esac
+  for w in "${_PK_NAMES[@]}"; do [[ "$w" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || return 1; done
+  _PK_KIND="$k"
+}
+
+# _e_pkg_req KIND NAME...: what a package command asks for, in e's words
+_e_pkg_req() {
+  local k="$1"; shift
+  case "$k" in
+    install|reinstall|uninstall) echo "$k $*" ;;
+    refresh|update) echo "update everything" ;;
+    search)     echo "search for package $1" ;;
+    list)       echo "list installed packages" ;;
+    autoremove) echo "remove unused packages" ;;
+    clean)      echo "clean package cache" ;;
+  esac
+}
+
+# _e_pkg_foreign: for the words in _RW, a command line for a package manager
+# this computer doesn't have: e runs the same request in words ("install vlc"),
+# lists the requests when there are several, or says what it can't change.
+# Returns if the words aren't a package command.
+_e_pkg_foreign() {
+  local -a seg=() req=() args=() asked=() steps=() names=() plan=()
+  local w c="" k="" native="" note="" ok=true first=true rc i
+  # one command at a time: "sudo apt update && sudo apt install -y vlc"
+  for w in "${_RW[@]}" ';'; do
+    if [[ "$w" != '&&' && "$w" != *';' ]]; then seg+=("$w"); continue; fi
+    if [[ "$w" == *';' && "$w" != ';' ]]; then seg+=("${w%;}"); fi
+    (( ${#seg[@]} )) || continue
+    # past VAR=value, and sudo with its options
+    while (( ${#seg[@]} )) && [[ "${seg[0]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do seg=("${seg[@]:1}"); done
+    if (( ${#seg[@]} )) && [[ "${seg[0]}" == sudo || "${seg[0]}" == doas ]]; then
+      seg=("${seg[@]:1}")
+      while (( ${#seg[@]} )) && [[ "${seg[0]}" == -* ]]; do
+        case "${seg[0]}" in -u|-g|-h|-p|-C|-D|-R|-T|-U|-r|-t) seg=("${seg[@]:1}") ;; esac
+        (( ${#seg[@]} )) && seg=("${seg[@]:1}")
+      done
+    fi
+    rc=2
+    if (( ${#seg[@]} )) && _e_pkg_family "${seg[0]##*/}" >/dev/null; then
+      rc=0; _e_pkg_one "${seg[@]}" || rc=$?
+    fi
+    if $first; then
+      # words that only start with its name ("zypper is a package manager") stay words
+      (( rc == 2 )) && return 0
+      c="${seg[0]##*/}"; first=false
+    fi
+    if (( rc )); then ok=false
+    else
+      asked+=("$_PK_KIND"); steps+=("$(_e_pkg_req "$_PK_KIND" "${_PK_NAMES[@]}")")
+      case "$_PK_KIND" in install|reinstall|uninstall|search) names+=("${_PK_NAMES[@]}") ;; esac
+    fi
+    seg=()
+  done
+  # refreshing the package lists only matters before something else
+  for k in "${asked[@]}"; do
+    [[ "$k" == refresh || " ${plan[*]} " == *" $k "* ]] || plan+=("$k")
+  done
+  (( ${#plan[@]} == 0 && ${#asked[@]} )) && plan=(update)
+  # one kind of request: one request, with every package it names
+  if $ok && (( ${#plan[@]} == 1 )) && ! [[ "${plan[0]}" == search && ${#names[@]} -gt 1 ]]; then
+    for w in "${names[@]}"; do [[ " ${req[*]} " == *" $w "* ]] || req+=("$w"); done
+    read -ra req <<< "$(_e_pkg_req "${plan[0]}" "${req[@]}")"
+  fi
+  case "${E_PKG_MGR:-}" in
+    pacman|apt|dnf|zypper|xbps|apk|pkg|brew) native="$E_PKG_MGR" ;;
+    nix|nix-env) native=nix ;;
+  esac
+  if declare -f _e_on_windows &>/dev/null && _e_on_windows; then native=winget; fi
+  if [[ -n "$native" && "$(_e_pkg_family "$c")" != "$native" ]]; then
+    note=$(_t 'This computer uses %s, not %s.' "$native" "$c")
+  fi
+  if (( ${#req[@]} == 0 )) && $ok && (( ${#steps[@]} > 1 )); then
+    # several requests: e runs one at a time, so it says what each one is
+    echo -e "  ${CY:-}${note:+$note }$(_t 'e does these one at a time:')${C0:-}"
+    w=$'\n'
+    for i in "${!steps[@]}"; do
+      [[ "${asked[i]}" == refresh || "$w" == *$'\n'"${steps[i]}"$'\n'* ]] && continue
+      w+="${steps[i]}"$'\n'
+      echo -e "    ${CB:-}e ${steps[i]}${C0:-}"
+    done
+    exit 1
+  fi
+  if (( ${#req[@]} == 0 )); then
+    # the same package manager's helper, or no package manager e knows: e goes on as before
+    [[ -n "$note" ]] || return 0
+    echo -e "  ${CR:-}e:${C0:-} $note $(_t 'e changes installs, removals, updates and searches to %s, but not this.' "$native")"
+    if declare -f _log_miss &>/dev/null; then _log_miss "${E_SAID:-${_RW[*]}}"; fi
+    exit 1
+  fi
+  [[ "${DRY_RUN:-false}" == true ]] && args+=(-n)
+  echo -e "  ${CD:-}${note:+$note }$(_t 'Reading that as: %s' "${C0:-}${req[*]}${CD:-}")${C0:-}"
+  exec bash "$SELF" "${args[@]}" "${req[@]}"
+}
+
 # _e_raw ARG...: true, with the command in E_RAW_CMD, if what you typed can only
 # be a command: options (-la), sudo, a program's path, VAR=value, or shell symbols
 _e_raw() {
@@ -169,7 +422,11 @@ _e_raw() {
   _e_raw_split "$@" || return 1
   c="${_RW[_RI]}"
   [[ "$_E_RAW_NOT" == *" ${c,,} "* ]] && return 1
-  _e_runnable "$c" || return 1
+  if ! _e_runnable "$c"; then
+    # a package manager this computer doesn't have: "sudo apt install vlc" on Arch
+    if _e_pkg_family "${c##*/}" >/dev/null; then _e_pkg_foreign; fi
+    return 1
+  fi
   (( _RI > 0 )) && [[ -z "$_RS" ]] && sig=true
   [[ "$c" == */* ]] && sig=true
   for w in "${_RW[@]:_RI+1}"; do
