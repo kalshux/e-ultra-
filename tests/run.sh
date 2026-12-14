@@ -1343,6 +1343,70 @@ check '[[ ! -e "$HOME/new.txt" ]]'                "raw: no answer, nothing done"
 check '[[ "$(run grep zzz raw.txt)" != *"didn"* ]]' "raw: grep finding nothing is not an error"
 check '[[ "$(run run echo hi)" == *hi* && "$(run run echo hi)" != *"Run it?"* ]]' "raw: e run runs a command that only shows at once"
 
+# ── 2.0: installing anything ────────────────────────────────────────────────
+# every package this pretend system has, instead of asking apt
+printf '%s\n' firefox thunderbird vlc mpv kdenlive shotcut openshot-qt gimp krita pinta \
+  python3-numpy python3-requests dnsutils net-tools nano nana htop > "$SANDBOX/pkgs.txt"
+PN="$SANDBOX/pkgs.txt"
+# a kind of app: e offers a few good ones
+E_PKG_NAMES="$PN" expect "e install kdenlive"          install a video editor
+E_PKG_NAMES="$PN" expect_says "A few apps fit"         install a video editor
+E_PKG_NAMES="$PN" expect_says "e install shotcut"      install a video editor
+E_PKG_NAMES="$PN" expect "e install kdenlive"          install video editing software
+E_PKG_NAMES="$PN" expect "e install kdenlive"          get me a video editor
+E_PKG_NAMES="$PN" expect "e install kdenlive"          i need something to edit videos
+E_PKG_NAMES="$PN" expect "e install kdenlive"          install an app to edit videos
+E_PKG_NAMES="$PN" expect "e install gimp"              install photoshop
+E_PKG_NAMES="$PN" expect_says "isn't made for Linux"   install photoshop
+E_PKG_NAMES="$PN" expect "libreoffice"                 install microsoft office
+E_PKG_NAMES="$PN" expect_says "Chromium"              get me a browser
+E_PKG_NAMES="$PN" expect_not "A few apps fit"          get my email
+E_PKG_NAMES="$PN" expect "e install gimp"              i want to edit photos
+E_PKG_NAMES="$PN" expect "e install kdenlive"          video editor
+E_PKG_NAMES="$PN" expect_says "Teams isn't made for Linux" install teams
+# words around the name aren't part of it
+E_PKG_NAMES="$PN" expect "apt-get install -y firefox"  install the latest version of firefox
+E_PKG_NAMES="$PN" expect "apt-get install -y vlc"      install an app called vlc
+E_PKG_NAMES="$PN" expect "apt-get install -y vlc"      install vlc media player
+E_PKG_NAMES="$PN" expect "apt-get install -y vlc"      download vlc
+E_PKG_NAMES="$PN" expect_not "apt-get"                  download the report
+# not in this system's packages: Flathub has it, or on Arch the AUR
+printf '#!/bin/sh\ncase "$1" in remotes) echo flathub ;; search) [ "$3" = postman ] && printf "com.getpostman.Postman\\tPostman\\n" ;; esac\nexit 0\n' > "$RAWB/flatpak"
+printf '#!/bin/sh\n[ "$1" = -Si ] && [ "$2" = yay-only-app ] && exit 0\nexit 1\n' > "$RAWB/yay"
+chmod +x "$RAWB/flatpak" "$RAWB/yay"
+E_PKG_NAMES="$PN" expect "flathub com.getpostman.Postman" install postman
+E_PKG_NAMES="$PN" expect_says "Flathub has it"         install postman
+E_PKG_NAMES="$PN" expect_says "Can't find zzqxw"       install zzqxw
+E_PKG_MGR=pacman E_PKG_NAMES="$PN" expect "yay-only-app" install yay-only-app
+E_PKG_MGR=pacman E_PKG_NAMES="$PN" expect_says "the AUR has it" install yay-only-app
+rm -f "$RAWB/flatpak" "$RAWB/yay"
+# "get a screenshot" takes one; it isn't asking for a screenshot app
+expect_says "Takes a screenshot"                        get a screenshot
+expect_says "Takes a screenshot"                        i need a screenshot
+# one you have already: e opens it
+printf '#!/bin/sh\nexit 0\n' > "$RAWB/vlc"; chmod +x "$RAWB/vlc"
+E_PKG_NAMES="$PN" expect "e open vlc"                  install a video player
+E_PKG_NAMES="$PN" expect_says "VLC (installed)"        install a video player
+rm -f "$RAWB/vlc"
+# a single app by name still installs at once
+E_PKG_NAMES="$PN" expect "apt-get install -y vlc"      install vlc
+# a command that comes in a package with another name
+E_PKG_NAMES="$PN" expect "apt-get install -y dnsutils" install dig
+E_PKG_NAMES="$PN" expect "apt-get install -y net-tools" install ifconfig
+# a Python library is its python3- package
+E_PKG_NAMES="$PN" expect "apt-get install -y python3-numpy" install numpy
+E_PKG_NAMES="$PN" expect_says 'Taking "numpy" to mean python3-numpy' install numpy
+# a typo in any package's name
+E_PKG_NAMES="$PN" expect "apt-get install -y thunderbird" install thunderbrid
+E_PKG_NAMES="$PN" expect_says 'Taking "thunderbrid" to mean thunderbird' install thunderbrid
+# two names as close: e asks which one
+E_PKG_NAMES="$PN" expect_says "Did you mean: nana, nano" install nanu
+E_PKG_NAMES="$PN" expect_not "apt-get"                  install nanu
+# nothing close: e says so
+E_PKG_NAMES="$PN" expect_says "Can't find zzqxw"       install zzqxw
+check '[[ "$(source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/raw.sh"; E_PKG_NAMES="$PN" _pkg_near thunderbrid)" == thunderbird ]]' "install: thunderbrid is near thunderbird"
+check '[[ -z "$(source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/raw.sh"; E_PKG_NAMES="$PN" _pkg_near zzqxw)" ]]' "install: nothing is near zzqxw"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))

@@ -556,39 +556,7 @@ _brain_cmd_near() {
   local w="$1" c
   [[ "$w" =~ ^[a-z][a-z0-9._+-]*$ && ${#w} -ge 2 ]] || return 0
   _e_english "$w" && return 0
-  compgen -c 2>/dev/null | awk -v w="$w" '
-    function osa(a, b,   la, lb, i, j, c, d) {
-      la = length(a); lb = length(b)
-      for (i = 0; i <= la; i++) D[i, 0] = i
-      for (j = 0; j <= lb; j++) D[0, j] = j
-      for (i = 1; i <= la; i++) for (j = 1; j <= lb; j++) {
-        c = (substr(a, i, 1) == substr(b, j, 1)) ? 0 : 1
-        d = D[i-1, j] + 1
-        if (D[i, j-1] + 1 < d) d = D[i, j-1] + 1
-        if (D[i-1, j-1] + c < d) d = D[i-1, j-1] + c
-        if (i > 1 && j > 1 && substr(a, i, 1) == substr(b, j-1, 1) && substr(a, i-1, 1) == substr(b, j, 1) && D[i-2, j-2] + 1 < d) d = D[i-2, j-2] + 1
-        D[i, j] = d
-      }
-      return D[la, lb]
-    }
-    BEGIN { L = length(w); max = (L >= 7) ? 2 : 1 }
-    $0 == w || seen[$0]++ || $0 ~ /^_/ { next }
-    {
-      c = $0; lc = length(c)
-      # the same first letter, or the first two swapped ("sl" for ls)
-      if (substr(c, 1, 1) != substr(w, 1, 1) && !(substr(c, 1, 2) == substr(w, 2, 1) substr(w, 1, 1))) next
-      if (lc - L > max || L - lc > max) next
-      d = osa(w, c)
-      if (d > max) next
-      # short names: two letters swapped ("sl" for ls), or (three letters) one missing or extra
-      if (L <= 3 && lc == L) {
-        sw = 0
-        for (k = 1; k < L; k++) if (substr(w, 1, k - 1) substr(w, k + 1, 1) substr(w, k, 1) substr(w, k + 2) == c) sw = 1
-        if (!sw) next
-      }
-      if (L <= 2 && lc != L) next
-      printf "%d %d %s\n", d, (lc > L ? lc - L : L - lc), c
-    }' | sort -k1,1n -k2,2n -k3,3 | while read -r _ _ c; do _e_runnable "$c" && printf '%s\n' "$c"; done | head -4
+  compgen -c 2>/dev/null | _e_near "$w" | while IFS=$'\t' read -r _ c; do _e_runnable "$c" && printf '%s\n' "$c"; done | head -4
 }
 
 # _brain_cmd_typo: a typo in a command's name ("gti status", "lsbk"): e shows

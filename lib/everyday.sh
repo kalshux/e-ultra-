@@ -1130,7 +1130,7 @@ _everyday() {
   elif [[ "$i" =~ ^(what.?s|show(${S}me)?|paste)${S}(in${S})?(on${S})?(my${S}|the${S})?clipboard$ ]]; then
     CMD="_e_clip paste"; X_SHOW=$(_e_clip_show paste); INTENT="x"; _X 'Shows what you last copied.'
   # screen, sound
-  elif [[ "$i" =~ ^(take${S}(a${S})?|grab${S}(a${S})?|make${S}a${S})?screen${O}shot$|^(capture|take${S}a${S}picture${S}of)${S}(my${S}|the${S})?screen$ ]]; then
+  elif [[ "$i" =~ ^(take${S}(a${S})?|grab${S}(a${S})?|make${S}a${S}|get${S}(a${S})?|(i${S})?(need|want)${S}a${S})?screen${O}shot$|^(capture|take${S}a${S}picture${S}of)${S}(my${S}|the${S})?screen$ ]]; then
     CMD="_e_screenshot"; X_SHOW=$(_e_tool_show screenshot); INTENT="x"
     _X 'Takes a screenshot and saves it in %s.' "$(_human_path "${XDG_PICTURES_DIR:-$HOME/Pictures}")"
   elif [[ "$i" =~ ^(un)?mute(${S}(the${S}|my${S})?(sound|volume|audio|speakers?|computer))?$ ]]; then

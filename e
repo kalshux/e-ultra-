@@ -603,6 +603,15 @@ if [[ -z "$CMD" ]] && declare -f _e_shell_only &>/dev/null && _shl=$(_e_shell_on
   fi
   exit 1
 fi
+# "install a video editor", "get me a pdf reader", "i need something to edit
+# photos": a kind of app, not an app's name (lib/appkinds.sh)
+_E_AK_RE='^(install|download|get([[:space:]]+me)?|give[[:space:]]+me|i[[:space:]]+(need|want)|need|want|recommend([[:space:]]+me)?|suggest)[[:space:]]+(.+)$'
+if [[ -z "$CMD" && "$I" =~ $_E_AK_RE ]] && [[ -f "$_E_LIB_DIR/appkinds.sh" ]]; then
+  _ak_verb="${BASH_REMATCH[1]}"; _ak_what="${BASH_REMATCH[5]}"
+  declare -f _app_kind_offer &>/dev/null || source "$_E_LIB_DIR/appkinds.sh"
+  _ak_mode=strict; [[ "$_ak_verb" == install || "$_ak_verb" == download ]] && _ak_mode=""
+  _app_kind_offer "$_ak_what" "$_ak_mode" || true
+fi
 # installs, removals, closing apps and power: ask first, like on Linux
 $_E_WIN && case "$INTENT" in power-cancel) ;; package-install|package-remove|package-update-*|x-install|kill|restart-app|x-delete|power-*|x-power) IS_DESTRUCTIVE=true ;; esac
 
@@ -1157,7 +1166,7 @@ _pkg_list() {
   local pl="" pw
   for pw in $1; do
     pw="${pw%,}"; pw="${pw,,}"
-    case "$pw" in and|the|a|an|package|packages|app|apps|program|programs|please|for|me|"&"|"") continue ;; esac
+    case "$pw" in and|the|a|an|package|packages|app|apps|program|programs|please|for|me|latest|newest|version|of|called|named|"&"|"") continue ;; esac
     [[ "$pw" =~ ^[a-z0-9@][a-z0-9._+@/-]*$ ]] || { echo "BAD:$pw"; return 1; }
     pl+="${pl:+ }$pw"
   done
@@ -1171,6 +1180,13 @@ if [[ -z "$CMD" ]] && declare -f _e_self_update &>/dev/null; then
   elif [[ "$I" =~ ^(check[[:space:]]+for[[:space:]]+(e[[:space:]-]?ultra|e)[[:space:]]+updates?|is[[:space:]]+there[[:space:]]+an?[[:space:]]+new(er)?[[:space:]]+(version[[:space:]]+of[[:space:]]+)?(e[[:space:]-]?ultra|e)|what[[:space:]]+version[[:space:]]+(are[[:space:]]+you|is[[:space:]]+this|of[[:space:]]+e([[:space:]-]?ultra)?[[:space:]]+(is[[:space:]]+this|do[[:space:]]+i[[:space:]]+have)))$ ]]; then
     CMD="_e_self_update check"; INTENT="self-check"
   fi
+fi
+
+# "get a browser", "i need a calculator": one word for a kind of app counts
+# only here, after the rules that know other meanings ("get a screenshot")
+if [[ -z "$CMD" && "$I" =~ $_E_AK_RE ]] && declare -f _app_kind_offer &>/dev/null; then
+  _ak_verb="${BASH_REMATCH[1]}"; _ak_what="${BASH_REMATCH[5]}"
+  [[ "$_ak_verb" == install || "$_ak_verb" == download ]] || _app_kind_offer "$_ak_what" late || true
 fi
 
 if [[ -z "$CMD" ]]; then
@@ -1207,6 +1223,12 @@ if [[ -z "$CMD" ]]; then
     PKG="${BASH_REMATCH[6]}"; CMD=$(_pkg search "$PKG"); INTENT="package-search"
   elif [[ "$I" =~ ^get[[:space:]]+(the[[:space:]]+)?(.+)$ ]] && _get="${BASH_REMATCH[2]}" && declare -f _pkg_table &>/dev/null && _pkg_table "$_get" >/dev/null; then
     # "get" only installs apps e knows by name, so "get the time" isn't an install
+    INTENT="package-install"
+    if PKG=$(_pkg_list "$_get"); then _pkg_install_cmd "$PKG"; fi
+    IS_DESTRUCTIVE=true
+  elif [[ "$I" =~ ^download[[:space:]]+(the[[:space:]]+)?([a-z0-9][a-z0-9._+-]*)$ ]] && _get="${BASH_REMATCH[2]}" && declare -f _pkg_table &>/dev/null &&
+       { _pkg_table "$_get" >/dev/null || { ! _e_english "$_get" && _pkg_exists "$_get"; }; }; then
+    # "download vlc": a package is installed; "download the report" isn't one
     INTENT="package-install"
     if PKG=$(_pkg_list "$_get"); then _pkg_install_cmd "$PKG"; fi
     IS_DESTRUCTIVE=true
@@ -1387,6 +1409,13 @@ if [[ -z "$CMD" ]]; then
       *) exit 0 ;;
     esac
   fi
+fi
+
+# "edit photos", "video editor": a kind of app named with no verb (and in two
+# words or more, so it can't be anything else)
+if [[ -z "$CMD" && -f "$_E_LIB_DIR/appkinds.sh" ]]; then
+  declare -f _app_kind_offer &>/dev/null || source "$_E_LIB_DIR/appkinds.sh"
+  _app_kind_offer "$I" words || true
 fi
 
 # words e didn't know: typos, slang, short forms (lib/brain.sh)

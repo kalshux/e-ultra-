@@ -75,6 +75,45 @@ _e_shell_only() {
   esac
 }
 
+# _e_near WORD < NAMES: the names a letter or two off from WORD, closest first,
+# each after how far off it is ("1<TAB>thunderbird"): the same first letter (or
+# the first two swapped), one letter wrong, missing, extra or swapped with the
+# next (two for words of 7 letters or more). A short word must be close: in 3
+# letters a swap ("vcl" for vlc) or one letter missing or extra, in 2 a swap.
+_e_near() {
+  awk -v w="$1" '
+    function osa(a, b,   la, lb, i, j, c, d) {
+      la = length(a); lb = length(b)
+      for (i = 0; i <= la; i++) D[i, 0] = i
+      for (j = 0; j <= lb; j++) D[0, j] = j
+      for (i = 1; i <= la; i++) for (j = 1; j <= lb; j++) {
+        c = (substr(a, i, 1) == substr(b, j, 1)) ? 0 : 1
+        d = D[i-1, j] + 1
+        if (D[i, j-1] + 1 < d) d = D[i, j-1] + 1
+        if (D[i-1, j-1] + c < d) d = D[i-1, j-1] + c
+        if (i > 1 && j > 1 && substr(a, i, 1) == substr(b, j-1, 1) && substr(a, i-1, 1) == substr(b, j, 1) && D[i-2, j-2] + 1 < d) d = D[i-2, j-2] + 1
+        D[i, j] = d
+      }
+      return D[la, lb]
+    }
+    BEGIN { L = length(w); max = (L >= 7) ? 2 : 1 }
+    $0 == w || $0 == "" || seen[$0]++ || $0 ~ /^_/ { next }
+    {
+      c = $0; lc = length(c)
+      if (substr(c, 1, 1) != substr(w, 1, 1) && !(substr(c, 1, 2) == substr(w, 2, 1) substr(w, 1, 1))) next
+      if (lc - L > max || L - lc > max) next
+      d = osa(w, c)
+      if (d > max) next
+      if (L <= 3 && lc == L) {
+        sw = 0
+        for (k = 1; k < L; k++) if (substr(w, 1, k - 1) substr(w, k + 1, 1) substr(w, k, 1) substr(w, k + 2) == c) sw = 1
+        if (!sw) next
+      }
+      if (L <= 2 && lc != L) next
+      printf "%d\t%d\t%s\n", d, (lc > L ? lc - L : L - lc), c
+    }' | sort -t$'\t' -k1,1n -k2,2n -k3,3 | cut -f1,3
+}
+
 # _e_english WORD: true if WORD is an English word (lib/brain_english.sh)
 _e_english() {
   grep -qxF -- "${1,,}" "$_E_RAW_DIR/brain_english.sh" 2>/dev/null

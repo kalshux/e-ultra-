@@ -38,20 +38,75 @@ claude,claude code|aur:claude-code|@claude|@claude|claude-code|-
 ollama|ollama|@ollama|@ollama|ollama|-
 node,nodejs,node js|nodejs|nodejs|nodejs|nodejs|-
 python,python3|python|python3|python3|python3|-
-java,jdk,openjdk|jdk-openjdk|default-jdk|java-latest-openjdk|jdk|-
+java,jdk,openjdk,javac|jdk-openjdk|default-jdk|java-latest-openjdk|jdk|-
 docker|docker|docker.io|moby-engine|docker|-
 balena etcher,etcher,balenaetcher,balena-etcher|aur:balena-etcher|-|-|-|-
 procps,procps-ng|procps-ng|procps|procps-ng|procps|-
-iproute2,iproute|iproute2|iproute2|iproute|iproute2|-
+iproute2,iproute,ip,ss|iproute2|iproute2|iproute|iproute2|-
 iputils,ping|iputils|iputils-ping|iputils|iputils|-
 networkmanager,network manager,nmcli|networkmanager|network-manager|NetworkManager|networkmanager|-
 lm_sensors,lm sensors,sensors|lm_sensors|lm-sensors|lm_sensors|lm_sensors|-
 wireplumber|wireplumber|wireplumber|wireplumber|wireplumber|-
+dig,nslookup,dnsutils,bind-utils|bind|dnsutils|bind-utils|dnsutils|-
+ifconfig,netstat,route,arp,net-tools,net tools|net-tools|net-tools|net-tools|nettools|-
+7z,7zip,7-zip,p7zip|p7zip|p7zip-full|p7zip|p7zip|-
+pip,pip3|python-pip|python3-pip|python3-pip|python3Packages.pip|-
+pipx|python-pipx|pipx|pipx|pipx|-
+fd,fd-find|fd|fd-find|fd-find|fd|-
+rg,ripgrep|ripgrep|ripgrep|ripgrep|ripgrep|-
+nvim,neovim|neovim|neovim|neovim|neovim|io.neovim.nvim
+convert,magick,imagemagick,image magick|imagemagick|imagemagick|ImageMagick|imagemagick|-
+adb,fastboot,android tools,android-tools|android-tools|adb fastboot|android-tools|android-tools|-
+go,golang|go|golang|golang|go|-
+rust,rustc|rust|rustc|rust|rustc|-
+cargo|rust|cargo|cargo|cargo|-
+ssh,openssh,ssh client|openssh|openssh-client|openssh-clients|openssh|-
+sshd,ssh server,openssh server,openssh-server|openssh|openssh-server|openssh-server|openssh|-
+psql,postgres client,postgresql client|postgresql|postgresql-client|postgresql|postgresql|-
+mysql,mysql client,mariadb client|mariadb-clients|mariadb-client|mariadb|mariadb|-
+wl-copy,wl-paste,wl clipboard,wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard|-
+notify-send,libnotify|libnotify|libnotify-bin|libnotify|libnotify|-
+docker compose,docker-compose|docker-compose|docker-compose|docker-compose|docker-compose|-
+pdftotext,pdfinfo,poppler|poppler|poppler-utils|poppler-utils|poppler_utils|-
+killall,pstree,fuser,psmisc|psmisc|psmisc|psmisc|psmisc|-
+nc,netcat,ncat|openbsd-netcat|netcat-openbsd|nmap-ncat|netcat|-
+npm|npm|npm|nodejs-npm|nodejs|-
+yarn|yarn|yarnpkg|yarnpkg|yarn|-
+gh,github cli|github-cli|gh|gh|gh|-
+lspci,pciutils|pciutils|pciutils|pciutils|pciutils|-
+lsusb,usbutils|usbutils|usbutils|usbutils|usbutils|-
+telnet|inetutils|telnet|telnet|inetutils|-
+gcc,g++,build tools,build essential,build-essential,compiler|base-devel|build-essential|gcc gcc-c++ make|gcc|-
+neofetch|aur:neofetch|neofetch|neofetch|neofetch|-
+kdenlive|kdenlive|kdenlive|kdenlive|kdePackages.kdenlive|org.kde.kdenlive
+openshot|openshot|openshot-qt|-|openshot-qt|org.openshot.OpenShot
+transmission|transmission-gtk|transmission-gtk|transmission-gtk|transmission_4-gtk|com.transmissionbt.Transmission
+kooha|kooha|-|-|kooha|io.github.seadve.Kooha
+spectacle|spectacle|kde-spectacle|spectacle|kdePackages.spectacle|-
+vscodium,codium|aur:vscodium-bin|-|-|vscodium|com.vscodium.codium
+onlyoffice,only office|aur:onlyoffice-bin|-|-|-|org.onlyoffice.desktopeditors
+bitwarden|bitwarden|-|-|bitwarden-desktop|com.bitwarden.desktop
+signal|signal-desktop|-|-|signal-desktop|org.signal.Signal
+element|element-desktop|-|-|element-desktop|im.riot.Riot
+obsidian|obsidian|-|-|obsidian|md.obsidian.Obsidian
+joplin|aur:joplin-appimage|-|-|joplin-desktop|net.cozic.joplin_desktop
+clamtk|aur:clamtk|clamtk|clamtk|-|-
+drawio,draw.io|aur:drawio-desktop|-|-|drawio|com.jgraph.drawio.desktop
+ardour|ardour|ardour|ardour8|ardour|-
+teams-for-linux|aur:teams-for-linux|-|-|teams-for-linux|com.github.IsmaelMartinez.teams_for_linux
 '
 
 # 0 = exists, 1 = doesn't exist, 2 = can't tell (no package list, offline, unknown manager)
 _pkg_exists() {
   local p="$1" out
+  # E_PKG_NAMES: a file with every package name, one per line (the tests use it)
+  if [[ -n "${E_PKG_NAMES:-}" ]]; then grep -qxF -- "$p" "$E_PKG_NAMES" 2>/dev/null; return; fi
+  # e's copy of the package list answers at once, and it's made again
+  # whenever the package manager's own lists change
+  if _pkg_lists_dir >/dev/null && out=$(_pkg_names_file); then
+    grep -qxF -- "$p" "$out" && return 0
+    return 1
+  fi
   case "${E_PKG_MGR:-}" in
     pacman)  command -v pacman >/dev/null || return 2
              pacman -Si "$p" >/dev/null 2>&1 && return 0
@@ -120,8 +175,8 @@ _pkg_flatpak_name() {
 
 # set CMD (and INTENT) to install what was typed, or explain what can't be found
 _pkg_install_cmd() {
-  local res t s
-  local -a plain=() extra=() missing=()
+  local res t s sel nw=""
+  local -a plain=() extra=() missing=() near=()
   res=$(_pkg_resolve "$1")
   PKG_SHOW=""
   for t in $res; do
@@ -130,8 +185,12 @@ _pkg_install_cmd() {
       @missing:*) t="${t#@missing:}"; missing+=("${t//_/ }") ;;
       @typo:*)    t="${t#@typo:}"; t="${t//_/ }"
                   echo -e "  ${CD}$(_t 'Taking "%s" to mean %s.' "${t%%=*}" "${t#*=}")${C0}" >&2 ;;
-      @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")"); PKG_SHOW+="${PKG_SHOW:+|}${t#@aur:}" ;;
-      @flatpak:*) extra+=("_src_install flathub $(_q "${t#@flatpak:}")"); PKG_SHOW+="${PKG_SHOW:+|}$(_pkg_flatpak_name "${t#@flatpak:}")" ;;
+      # not in this system's packages, but Flathub or the AUR has it
+      @from:*)    t="${t#@from:}"; nw="${t%%=*}"
+                  if [[ "${t#*=}" == aur ]]; then echo -e "  ${CD}$(_t "%s isn't in the Arch packages, but the AUR has it." "$nw")${C0}" >&2
+                  else echo -e "  ${CD}$(_t "%s isn't in your system's packages. Flathub has it." "$nw")${C0}" >&2; fi ;;
+      @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")"); PKG_SHOW+="${PKG_SHOW:+|}${t#@aur:}"; nw="" ;;
+      @flatpak:*) extra+=("_src_install flathub $(_q "${t#@flatpak:}")"); PKG_SHOW+="${PKG_SHOW:+|}${nw:-$(_pkg_flatpak_name "${t#@flatpak:}")}"; nw="" ;;
       @claude)    extra+=("curl -fsSL https://claude.ai/install.sh | bash"); PKG_SHOW+="${PKG_SHOW:+|}claude code" ;;
       @ollama)    extra+=("curl -fsSL https://ollama.com/install.sh | sh"); PKG_SHOW+="${PKG_SHOW:+|}ollama" ;;
       *)          plain+=("$t"); PKG_SHOW+="${PKG_SHOW:+|}$t" ;;
@@ -139,8 +198,15 @@ _pkg_install_cmd() {
   done
   if (( ${#missing[@]} )); then
     for t in "${missing[@]}"; do
+      mapfile -t near < <(_pkg_near "$t")
+      # one name asked for, and a few packages close to it: pick one
+      if (( ${#near[@]} )) && [[ "$1" == "$t" && "${DRY_RUN:-false}" != true && -t 0 ]] && declare -f helper_box &>/dev/null; then
+        sel=$(helper_box "e: $(_t 'did you mean?')" "$(_t "Can't find %s." "$t")" "${near[@]}")
+        (( sel > 0 )) || exit 0
+        exec bash "$SELF" install "${near[sel-1]}"
+      fi
       echo -e "  ${CR}e:${C0} $(_t "Can't find %s." "$t")"
-      s=$(_pkg_suggest "$t")
+      if (( ${#near[@]} )); then s=$(printf '%s, ' "${near[@]}"); s="${s%, }"; else s=$(_pkg_suggest "$t"); fi
       [[ -n "$s" ]] && echo -e "  ${CD}$(_t 'Did you mean: %s' "$s")${C0}"
     done
     if [[ " ${missing[*]} " =~ (etcher|rufus|unetbootin|balena) ]]; then
@@ -242,7 +308,15 @@ _pkg_resolve() {
     done
     if [[ -z "$r" ]]; then
       len=1
-      if (( ok[i] )); then r="${w[i]}"; else r="@missing:${w[i]}"; fi
+      if (( ok[i] )); then r="${w[i]}"
+      # "vlc media player", "firefox web browser": words that say what it is
+      elif [[ " media player browser web editor client launcher desktop suite software tool tools manager viewer reader " == *" ${w[i]} "* ]]; then
+        (( i += 1 )); continue
+      elif fx=$(_pkg_python "${w[i]}"); then out+=("@typo:${w[i]}=$fx"); r="$fx"
+      elif [[ "${E_PKG_MGR:-}" == pacman ]] && _pkg_aur_has "${w[i]}"; then out+=("@from:${w[i]}=aur"); r="@aur:${w[i]}"
+      elif fx=$(_pkg_flathub_id "${w[i]}"); then out+=("@from:${w[i]}=flathub"); r="@flatpak:$fx"
+      elif fx=$(_pkg_alt "${w[i]}"); then out+=("@typo:${w[i]}=$fx"); r="$fx"
+      else r="@missing:${w[i]}"; fi
     fi
     out+=("$r")
     (( i += len ))
@@ -250,9 +324,118 @@ _pkg_resolve() {
   echo "${out[*]}"
 }
 
-# up to 5 package names that contain WORD, from a package search
+# _pkg_lists_dir: where the package manager keeps the lists of what it can install
+_pkg_lists_dir() {
+  case "${E_PKG_MGR:-}" in
+    apt)    printf '%s' /var/lib/apt/lists ;;
+    pacman) printf '%s' /var/lib/pacman/sync ;;
+    dnf)    if [[ -d /var/cache/libdnf5 ]]; then printf '%s' /var/cache/libdnf5; else printf '%s' /var/cache/dnf; fi ;;
+    zypper) printf '%s' /var/cache/zypp/solv ;;
+    xbps)   printf '%s' /var/db/xbps ;;
+    *)      return 1 ;;
+  esac
+}
+
+# _pkg_names_file: a file with every package name this system can install, one
+# per line, in e's cache: made again after a day, or when the package manager's
+# lists change (fails if the package manager can't say)
+_pkg_names_file() {
+  if [[ -n "${E_PKG_NAMES:-}" ]]; then [[ -s "$E_PKG_NAMES" ]] && printf '%s' "$E_PKG_NAMES"; return; fi
+  local d="${XDG_CACHE_HOME:-$HOME/.cache}/e-ultra" f t l
+  f="$d/pkgnames-${E_PKG_MGR:-none}.txt"
+  if [[ -s "$f" && -z "$(find "$f" -mmin +1440 2>/dev/null)" ]]; then
+    l=$(_pkg_lists_dir) || l=""
+    if [[ -z "$l" || ! -d "$l" || -z "$(find "$l" -newer "$f" ! -name lock ! -name '*.lock' ! -name partial -print -quit 2>/dev/null)" ]]; then
+      printf '%s' "$f"; return 0
+    fi
+  fi
+  mkdir -p "$d" 2>/dev/null || return 1
+  t="$f.$$"
+  {
+    case "${E_PKG_MGR:-}" in
+      pacman) pacman -Slq; pacman -Sg | awk '{ print $1 }' ;;
+      apt)    apt-cache pkgnames ;;
+      dnf)    dnf -q -C repoquery --qf '%{name}\n' ;;
+      zypper) zypper -q se -t package | awk -F'|' 'NR > 2 { gsub(/ /, "", $2); print $2 }' ;;
+      apk)    apk search -q ;;
+      xbps)   xbps-query -Rs '' | awk '{ print $2 }' | sed -E 's/-[^-]+$//' ;;
+      brew)   brew formulae ;;
+      *)      false ;;
+    esac
+  } 2>/dev/null | awk 'NF' | sort -u > "$t"
+  if [[ -s "$t" ]]; then mv -f "$t" "$f"; printf '%s' "$f"; return 0; fi
+  rm -f "$t"
+  [[ -s "$f" ]] && { printf '%s' "$f"; return 0; }
+  return 1
+}
+
+# _pkg_near WORD: up to 4 packages WORD looks like a typo of, closest first
+_pkg_near() {
+  local f
+  [[ "$1" =~ ^[a-z0-9][a-z0-9._+-]+$ ]] || return 0
+  f=$(_pkg_names_file) || return 0
+  _e_near "$1" < "$f" | head -4 | cut -f2
+}
+
+# _pkg_python WORD: a Python library's package, when no package has the name
+# itself (numpy is python3-numpy)
+_pkg_python() {
+  local word="$1" p=""
+  [[ "$word" =~ ^[a-z0-9][a-z0-9._+-]+$ && "$word" != py* ]] || return 1
+  case "${E_PKG_MGR:-}" in
+    apt|dnf|xbps) p="python3-$word" ;;
+    pacman)       p="python-$word" ;;
+    apk)          p="py3-$word" ;;
+    *)            return 1 ;;
+  esac
+  _pkg_exists "$p" && printf '%s' "$p"
+}
+
+# _pkg_flathub_id NAME: the Flathub app called NAME, when Flathub is set up here
+_pkg_flathub_id() {
+  command -v flatpak &>/dev/null || return 1
+  flatpak remotes --columns=name 2>/dev/null | grep -qx flathub || return 1
+  local want="${1,,}" id name last
+  while IFS=$'\t' read -r id name; do
+    [[ -n "$id" && -n "$name" ]] || continue
+    last="${id##*.}"
+    if [[ "${name,,}" == "$want" || "${last,,}" == "$want" ]]; then printf '%s' "$id"; return 0; fi
+  done < <({ if command -v timeout &>/dev/null; then timeout 10 flatpak search --columns=application,name "$1"
+             else flatpak search --columns=application,name "$1"; fi; } 2>/dev/null)
+  return 1
+}
+
+# _pkg_aur_has NAME: true if the AUR has NAME, on Arch with an AUR helper set up
+_pkg_aur_has() {
+  local h
+  for h in paru yay ""; do [[ -n "$h" ]] && command -v "$h" &>/dev/null && break; done
+  [[ -n "$h" ]] || return 1
+  if command -v timeout &>/dev/null; then timeout 15 "$h" -Si "$1" &>/dev/null; else "$h" -Si "$1" &>/dev/null; fi
+}
+
+# _pkg_alt WORD: the one package a letter or two off from WORD, when no
+# package has that name (thunderbrid is thunderbird)
+_pkg_alt() {
+  local word="$1" p="" f best="" n=0 d c
+  [[ "$word" =~ ^[a-z0-9][a-z0-9._+-]+$ ]] || return 1
+  f=$(_pkg_names_file) || return 1
+  while IFS=$'\t' read -r d c; do
+    [[ -n "$best" ]] || best="$d"
+    [[ "$d" == "$best" ]] || break
+    n=$((n + 1)); p="$c"
+  done < <(_e_near "$word" < "$f" | head -5)
+  (( n == 1 )) && { printf '%s' "$p"; return 0; }
+  return 1
+}
+
+# up to 5 package names that contain WORD, shortest first
 _pkg_suggest() {
-  local word="$1" cmd
+  local word="$1" cmd f
+  if f=$(_pkg_names_file); then
+    grep -F -- "$word" "$f" | awk '{ print length($0) "\t" $0 }' | sort -t$'\t' -k1,1n -k2,2 | cut -f2 |
+      head -5 | paste -sd, - | sed 's/,/, /g'
+    return 0
+  fi
   cmd=$(_pkg search "$word") || return 0
   [[ -n "$cmd" ]] || return 0
   { if command -v timeout >/dev/null; then timeout 15 bash -c "$cmd"; else bash -c "$cmd"; fi; } 2>/dev/null |
