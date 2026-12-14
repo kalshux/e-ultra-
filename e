@@ -646,6 +646,9 @@ if [[ -z "$CMD" ]] && ! [[ "$I" =~ (package|pkg) ]]; then
   [[ "$I" =~ (^|[[:space:]])(big|bigger|biggest|large|larger|largest|huge)[[:space:]]+files ]] && ! parse_size "$I" && _find_trigger=false
   # "where is my sway config" asks where that config file lives (handled in CONFIG FILES)
   [[ "$I" =~ ^where[[:space:]]+is[[:space:]].*[[:space:]](config|configuration)([[:space:]]+file)?$ ]] && _find_trigger=false
+  # "search for todo in notes.txt" looks inside that file (lib/brain.sh), not for file names
+  _in_re='[[:space:]]in[[:space:]]+("[^"]+"|[^[:space:]"]+)$'
+  [[ "$INPUT" =~ $_in_re ]] && [[ -f "$(_path "${BASH_REMATCH[1]}")" ]] && _find_trigger=false
   if $_find_trigger; then
     INTENT="find"
     FTYPE=""
@@ -666,7 +669,7 @@ if [[ -z "$CMD" ]] && ! [[ "$I" =~ (package|pkg) ]]; then
     LOC=$(extract_location "$INPUT")
     extract_time "$I"
 
-    NAME=""
+    NAME=""; _left=""
     if [[ "$INPUT" =~ (named|called)[[:space:]]+\"([^\"]+)\" || "$INPUT" =~ (named|called)[[:space:]]+([^[:space:]]+) ]]; then
       NAME="${BASH_REMATCH[2]}"
     elif [[ -z "$FTYPE" && -z "$SIZE_FIND" && -z "${MTIME_ARG:-}" ]]; then
@@ -675,14 +678,19 @@ if [[ -z "$CMD" ]] && ! [[ "$I" =~ (package|pkg) ]]; then
       for w in $INPUT; do
         $_skip && { _skip=false; continue; }
         case "${w,,}" in
-          find|search|locate|look|where|is|are|for|me|my|all|the|a|an|file|files|show|list|get|any|every|that|with|of|folder) ;;
+          find|search|locate|look|where|is|are|for|me|my|all|the|a|an|file|files|show|list|get|any|every|that|with|of|folder|empty) ;;
           in|inside|from|within|under) _skip=true ;;
           *) _left+="${_left:+ }$w" ;;
         esac
       done
       [[ -n "$_left" && "$_left" != *" "* ]] && NAME="$_left"
     fi
-
+  fi
+  # "find broken links": nothing here to search files by, so the brain may know a command
+  _empty=""; [[ " $I " == *" empty "* ]] && _empty=" -empty"
+  if $_find_trigger && [[ -z "$FTYPE$NAME$SIZE_FIND${MTIME_ARG:-}$_empty" && "$_left" == *" "* ]]; then
+    INTENT=""
+  elif $_find_trigger; then
     FIND_CMD="find $(_q "$LOC") -type f"
     [[ -n "$FTYPE" ]]         && FIND_CMD+=" \( $(filetype_patterns "$FTYPE") \)"
     if [[ -n "$NAME" ]]; then
@@ -691,7 +699,7 @@ if [[ -z "$CMD" ]] && ! [[ "$I" =~ (package|pkg) ]]; then
     fi
     [[ -n "$SIZE_FIND" ]]       && FIND_CMD+=" ${SIZE_FIND}"
     [[ -n "${MTIME_ARG:-}" ]]   && FIND_CMD+=" -mtime ${MTIME_ARG}"
-    FIND_CMD+=" -not -path '*/.*' 2>/dev/null"
+    FIND_CMD+="${_empty} -not -path '*/.*' 2>/dev/null"
 
     if [[ "$I" =~ (biggest|largest|sort by size|by size) ]]; then
       CMD="${FIND_CMD} -exec du -h {} + | sort -rh | head -20"
@@ -854,7 +862,7 @@ if [[ -z "$CMD" ]]; then
     CMD="ss -tlnp";                                            INTENT="network"
   elif [[ "$I" =~ (public|external|outside)[[:space:]]+ip ]]; then
     CMD="curl -s https://ifconfig.me; echo";                   INTENT="public-ip"
-  elif [[ "$I" =~ (my ip|ip address|what.s (my|the) ip|what is (my|the) ip|local ip) ]]; then
+  elif [[ "$I" =~ (my ip|ip address|what.s (my|the) ip|what is (my|the) ip|local ip) && ! "$I" =~ ip([[:space:]]+address)?[[:space:]]+(of|for)[[:space:]]+[^[:space:]] ]]; then
     if command -v ip &>/dev/null; then CMD="ip addr show | grep 'inet ' | awk '{print \$2}'"
     else CMD="awk '/32 host/ {print f} {f=\$2}' /proc/net/fib_trie 2>/dev/null | grep -v '^127\\.' | sort -u"; fi;                                          INTENT="network"
   elif [[ "$I" =~ (network|wifi|interface)[[:space:]]*(status|info|up|down) ]]; then
@@ -1081,7 +1089,8 @@ fi
 if [[ -z "$CMD" ]]; then
   FORCE=false
   [[ "$I" =~ (force|-9|won.t close|frozen|not responding|hung) ]] && FORCE=true
-  if [[ -z "${KILL_NAME:-}" && "$I" =~ ^(force[[:space:]]+)?(kill|close|quit|exit|end|stop)[[:space:]]+(the[[:space:]]+)?((process|program|app|application)[[:space:]]+)?([a-z0-9_.+-]+)([[:space:]].*)?$ ]]; then
+  # "kill whatever is on port 3000" is about a port, not a program called whatever
+  if [[ -z "${KILL_NAME:-}" && ! "$I" =~ port[[:space:]]+[0-9]+ && "$I" =~ ^(force[[:space:]]+)?(kill|close|quit|exit|end|stop)[[:space:]]+(the[[:space:]]+)?((process|program|app|application)[[:space:]]+)?([a-z0-9_.+-]+)([[:space:]].*)?$ ]]; then
     KILL_NAME="${BASH_REMATCH[6]}"
   fi
   if [[ -n "${KILL_NAME:-}" ]]; then
@@ -1478,6 +1487,7 @@ _and() {
 _explain() {
   case "$INTENT" in
     plugin*)          printf '%s' "$E_PLUGIN_WHY" ;;
+    brain)            printf '%s' "$BRAIN_WHY" ;;
     x|x-*)            if [[ -n "${X_A2:-}" ]]; then _t "$X_WHY" "$X_A1" "$X_A2"
                       elif [[ -n "${X_A1:-}" ]]; then _t "$X_WHY" "$X_A1"
                       else _t "$X_WHY"; fi ;;

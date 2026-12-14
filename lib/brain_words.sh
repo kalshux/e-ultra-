@@ -5,7 +5,9 @@
 # Used only when e didn't understand a request. Each line is
 #   word e knows: other ways to say it, comma separated
 # "-" on the left means "leave it out" (filler like "pls" or "how do i").
-# "^" before the word means the other ways count only as the first word,
+# "^" before it means only at the start: "hello" goes in "hello, show my ip"
+# but stays in "search for hello world".
+# "^" before a word means the other ways count only as the first word,
 # so "yeet vlc" is "remove vlc" but "the yeet song" stays as it is.
 # Lines starting with "=" list words e knows: a word that is one or two
 # letters off from one of these is taken as a typo of it ("batery" -> battery).
@@ -15,8 +17,9 @@
 
 E_BRAIN_WORDS='
 # ── filler: left out ────────────────────────────────────────────────────────
--: pls, plz, plez, pleez, pleaz, plss, please, pleeease, pleaseee, kindly, thx, thanx, thnx, thnks, thanks, thank you, thank u, ty, tysm, thanks in advance, ty in advance, lol, lmao, bro, bruh, dude, fam, yo, hey, hi, hello, hiya, oi, ok, okay, okey, rn, right now, asap, real quick, quickly, for me, if you can, if u can, if possible, if you could, just, simply, actually, basically, literally, kinda, sorta, maybe, perhaps, um, umm, uh, uhh, hmm, hmmm, so yeah, yeah, idk, i guess, i think, i mean
--: can you, can u, could you, could u, would you, would u, will you, will u, can ya, could ya, cud u, can i, could i, may i, help me, help me to, i need help to, i need help with, i want to, i wanna, i want u to, i want you to, i need to, i need you to, i need u to, i would like to, id like to, i would like you to, i gotta, i have to, how do i, how do you, how can i, how would i, how should i, how 2, how to, how do u, how can u, is there a way to, is it possible to, is there any way to, show me how to, tell me how to, teach me how to, i was wondering if you could, i wonder if you could, let me, lemme, go ahead and, try to, please could you, you should, you need to, u need to, lets, let us, gotta, wanna
+^-: yo, hey, hi, hello, hiya, oi, ok, okay, okey
+-: pls, plz, plez, pleez, pleaz, plss, please, pleeease, pleaseee, kindly, thx, thanx, thnx, thnks, thanks, thank you, thank u, ty, tysm, thanks in advance, ty in advance, lol, lmao, bro, bruh, dude, fam, rn, right now, asap, real quick, quickly, for me, if you can, if u can, if possible, if you could, just, simply, actually, basically, literally, kinda, sorta, maybe, perhaps, um, umm, uh, uhh, hmm, hmmm, so yeah, yeah, idk, i guess, i think, i mean
+^-: can you, can u, could you, could u, would you, would u, will you, will u, can ya, could ya, cud u, can i, could i, may i, help me, help me to, i need help to, i need help with, i want to, i wanna, i want u to, i want you to, i need to, i need you to, i need u to, i would like to, id like to, i would like you to, i gotta, i have to, how do i, how do you, how can i, how would i, how should i, how 2, how to, how do u, how can u, is there a way to, is it possible to, is there any way to, show me how to, tell me how to, teach me how to, i was wondering if you could, i wonder if you could, let me, lemme, go ahead and, try to, please could you, you should, you need to, u need to, lets, let us, gotta, wanna
 # ── what you want done (first word only) ───────────────────────────────────
 ^install: instal, instll, isntall, intall, insall, installl, innstall, instlal, intsall, download and install
 ^uninstall: uninstal, unistall, uninstll, unintall, unisntall, deinstall

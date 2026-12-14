@@ -534,7 +534,8 @@ expect "_e_android_app"            "run android apps"
 expect_says "is an Android app"    "install f droid"
 expect_says "runs Android apps"    "set up waydroid"
 expect "apt-get update && "        "install updates"
-expect_says "not sure what you mean" "get the time"
+expect "date +%H:%M"                "get the time"
+expect_not "install"               "get the time"
 expect "apt-get install -y vlc"    "get me vlc"
 says "is an Android app"           install f droid
 mkdir -p "$SANDBOX/adbin" "$SANDBOX/aptmiss"
@@ -1187,6 +1188,51 @@ expect "nmcli radio wifi off"            "turn off the wi fi"
 expect "notes.txt"                       "throw away notes.txt"
 expect_not "Reading that as"             "how much ram"
 expect_says "not sure what you mean"     "purple elephant"
+# a guess that changes something is asked about first; one that only shows runs
+says "Run it?"                           turn the vol up
+check '[[ "$(run hw much memmory do i hav)" != *"Run it?"* ]]' "brain: a guess that only shows runs right away"
+
+# what may run without asking
+check 'br _brain_readonly "ls -la /tmp"'                         "brain: ls only shows"
+check '! br _brain_readonly "rm -rf /tmp/x"'                     "brain: rm changes things"
+check '! br _brain_readonly "cat a > b"'                         "brain: writing a file changes things"
+check 'br _brain_readonly "journalctl -n 50 --no-pager 2>/dev/null || tail -50 /var/log/syslog 2>/dev/null"' "brain: reading logs only shows"
+check '! br _brain_readonly "find . -name x -delete"'            "brain: find -delete changes things"
+check 'br _brain_readonly "systemctl status nginx"'              "brain: a service status only shows"
+check '! br _brain_readonly "systemctl restart nginx"'           "brain: restarting a service changes things"
+check '! br _brain_readonly "sudo ls"'                           "brain: sudo never runs without asking"
+check 'br _brain_readonly "curl -s wttr.in"'                     "brain: reading a page only shows"
+check '! br _brain_readonly "curl -o x https://example.com"'     "brain: saving a download changes things"
+
+# the command dictionary: commands found by what they do, blanks filled from your words
+touch "$HOME/a.txt" "$HOME/b.txt" "$HOME/run.sh" "$HOME/my notes.txt"
+expect "wc -w notes.txt"                          "count words in notes.txt"
+expect "wc -l notes.txt"                          "how many lines are in notes.txt"
+expect_says "Counts the words in notes.txt."      "count words in notes.txt"
+expect "lspci"                                    "show me pci stuff"
+expect "stat -c %U notes.txt"                     "who owns notes.txt"
+expect "diff a.txt b.txt"                         "compare a.txt and b.txt"
+expect "ffmpeg -i clip.mp4 -vn clip.mp3"          "convert clip.mp4 to mp3"
+expect "ffmpeg -i clip.mp4 -vf fps=12"            "turn clip.mp4 into a gif"
+expect "chmod +x run.sh"                          "make run.sh executable"
+expect "fuser -k 3000/tcp"                        "kill whatever is on port 3000"
+expect "getent hosts google.com"                  "whats the ip of google.com"
+expect "timedatectl set-timezone Europe/Berlin"   "change timezone to Europe/Berlin"
+expect "timedatectl list-timezones"               "list all timezones"
+expect "ln -s notes.txt mynotes"                  "make a symlink to notes.txt called mynotes"
+expect "shuf -i 1-50 -n 1"                        "random number up to 50"
+expect "systemd-analyze blame"                    "why is my boot slow"
+expect "useradd -m bob"                           "add user bob"
+expect "usermod -aG docker"                       "add me to the docker group"
+expect "grep -n -- todo notes.txt"                "search for todo in notes.txt"
+expect "wc -w my\\ notes.txt"                     'count words in "my notes.txt"'
+expect "wc -w <file>"                             "count the words in my file"
+expect "find . -xtype l"                          "find broken links"
+expect " -empty "                                 "find empty files in downloads"
+expect_says "A few commands fit"                  "convert clip.mp4"
+expect_says "not sure what you mean"              "count the stars in the sky"
+says "1 notes.txt"                                count words in notes.txt
+says "Run it?"                                    make run.sh executable
 
 echo
 echo "$pass passed, $fail failed"
