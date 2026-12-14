@@ -110,7 +110,10 @@ _detect_lang() {
     *[ٹڈڑںےہھکگیپچ]*) echo ur; return ;;
     *[؀-ۿ]*)     _ar_or_ur "$s"; return ;;
   esac
-  local -a w=() lw="${s,,}"; read -ra w <<< "${lw//-/ }"
+  local -a w=() lw=" ${s,,} "
+  # "e os" and "e ultra" are names, not the Portuguese word for "and"
+  lw="${lw// e os / }"; lw="${lw// e ultra / }"
+  read -ra w <<< "${lw//-/ }"
   # words only one language uses count 10, shared ones (es/pt "instala") 1.
   # A tie goes to the system language, then to the first in the list.
   # Any other word the language knows only breaks ties ("move" is Portuguese

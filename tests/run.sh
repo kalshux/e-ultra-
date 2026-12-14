@@ -389,7 +389,16 @@ PLUG
 expect "echo hello from plugin"   "say hello"
 expect_says "Says hello."         "say hello"
 expect "df -h"                    "show disk space"
-rm -f "$HOME/.config/e-ultra/plugins/hello.sh"
+# "e os" is a name: the "e" in it isn't Portuguese for "and"
+cat > "$HOME/.config/e-ultra/plugins/eos.sh" <<'PLUG'
+e_plugin_eos() {
+  [[ "$I" == "install e os" ]] || return 0
+  CMD="echo eos installer"; INTENT=plugin-eos; E_PLUGIN_WHY="Starts it."
+}
+PLUG
+expect "echo eos installer"       "install e os"
+expect_not "Não"                  "install e os"
+rm -f "$HOME/.config/e-ultra/plugins/hello.sh" "$HOME/.config/e-ultra/plugins/eos.sh"
 expect_not "hello from plugin"    "say hello"
 
 # safe config edits: back up, change, check, and put it back if it's broken
