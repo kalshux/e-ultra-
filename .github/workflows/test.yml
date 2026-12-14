@@ -20,6 +20,25 @@ jobs:
           ./uninstall.sh --user </dev/null
           test ! -e ~/.local/bin/e
 
+  # the release builds the Arch and Fedora packages in these containers, and both builds run the tests
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel >/dev/null
+      - uses: actions/checkout@v4
+      - name: tests, as a normal user like makepkg
+        run: useradd -m b && chown -R b . && su b -c "bash tests/run.sh"
+
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf -y -q install rpm-build rpmdevtools diffutils
+      - uses: actions/checkout@v4
+      - name: tests, as root like rpmbuild
+        run: bash tests/run.sh
+
   windows:
     runs-on: windows-latest
     defaults:
