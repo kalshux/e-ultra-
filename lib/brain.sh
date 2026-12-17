@@ -269,6 +269,8 @@ BEGIN {
     for (j = 1; j <= m; j++) same[stem(alts[j])] = head
   }
   m = split(ENVIRON["BRAIN_STOP"], sw, " "); for (j = 1; j <= m; j++) stop[sw[j]] = 1
+  # verbs that say what to do, not which command: "make" fits many
+  m = split("show search count remove stop start make change", sw, " "); for (j = 1; j <= m; j++) verb[canon(sw[j])] = 1
   nr = split(ENVIRON["BRAIN_WORDS"], rw, " ")
   for (j = 1; j <= nr; j++) {
     c = index(rw[j], ":"); ri[j] = substr(rw[j], 1, c - 1); w = tolower(substr(rw[j], c + 1))
@@ -297,24 +299,28 @@ BEGIN {
 }
 END {
   for (e = 1; e <= N; e++) {
-    me = 0; te = 0; real = 0; said = 0; split("", used)
+    me = 0; te = 0; real = 0; said = 0; own = 0; split("", used)
     for (j = 1; j <= nc[e]; j++) {
       # a word counts as much as its most common form ("devices/cards" as "devices")
       m = split(trim(con[e, j]), alts, " "); w = -1
       for (k = 1; k <= m; k++) { x = idf(alts[k]); if (w < 0 || x < w) w = x }
       if (!opt[e, j]) te += w
-      hit = 0
-      for (r = 1; r <= nr; r++) if (rs[r] != "" && index(con[e, j], " " rs[r] " ")) { used[r] = 1; hit = 1 }
-      if (hit) { real += w; said++ }
-      if (!hit) for (k = 1; k <= m; k++) if (alts[k] in implied) hit = 1
+      hit = 0; noun = 0
+      for (r = 1; r <= nr; r++) if (rs[r] != "" && index(con[e, j], " " rs[r] " ")) { used[r] = 1; hit = 1; if (!(rs[r] in verb)) noun = 1 }
+      if (hit) { real += w; said++; own += noun }
+      # a file, folder or address you typed says "file", "folder" and so on
+      if (!hit) for (k = 1; k <= m; k++) if (alts[k] in implied) { hit = 1; said++; break }
       if (hit) { me += w; if (opt[e, j]) te += w }
     }
     # your own words must say something more than "show" or "make"
     if (real < 1.5 || te == 0) continue
     texty = (tpl[e] ~ /\{text\}/); words = (tpl[e] ~ /\{name\}/) + (tpl[e] ~ /\{user\}/)
     # {name} and {user} take any word, so a command that changes something
-    # needs two of its own words: "delete photos" is not "remove user photos"
-    if (words && flag[e] == "ask" && said < 2) continue
+    # needs two of its own words, one of them more than a verb like "make" or
+    # "delete": "delete photos" is not "remove user photos", and "make docs" is
+    # not "make a link to docs". A file you typed counts where the command takes
+    # one: "symlink notes.txt mylink".
+    if (words && flag[e] == "ask" && (said < 2 || !own)) continue
     free = ""; nfree = 0; ur = 0; xr = 0; twin = ""
     for (r = 1; r <= nr; r++) {
       if (rs[r] == "") continue

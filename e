@@ -821,8 +821,10 @@ if [[ -z "$CMD" ]]; then
     INTENT="empty-trash"; IS_DESTRUCTIVE=true
   elif [[ "$I" =~ ^(clear|clean|empty)[[:space:]]+(up[[:space:]]+)?(the[[:space:]]+)?(package[[:space:]]+|apt[[:space:]]+|installer[[:space:]]+)?cache$ ]]; then
     CMD="$(_pkg_clean)"; INTENT="clean-cache"; IS_DESTRUCTIVE=true
-  elif [[ "$INPUT" =~ ^([Mm]ake|[Cc]reate|[Nn]ew)[[:space:]]+(a[[:space:]]+)?(new[[:space:]]+)?(empty[[:space:]]+)?file[[:space:]]+(called[[:space:]]+|named[[:space:]]+)?(.+)$ ]]; then
-    TARGET=$(_path "${BASH_REMATCH[6]}")
+  elif [[ "$INPUT" =~ ^([Mm]ake|[Cc]reate|[Nn]ew)[[:space:]]+(a[[:space:]]+)?(new[[:space:]]+)?(empty[[:space:]]+)?file[[:space:]]+(called[[:space:]]+|named[[:space:]]+)?(.+)$ ||
+          "$INPUT" =~ ^([Mm]ake|[Cc]reate|[Nn]ew)[[:space:]]+([^[:space:]]+\.[A-Za-z][A-Za-z0-9]{0,7})$ ]]; then
+    # "create notes.txt": a name with an ending says "file" on its own
+    TARGET=$(_path "${BASH_REMATCH[-1]}")
     if [[ -e "$TARGET" ]]; then
       echo -e "  ${CY}e:${C0} $(_t '%s already exists. Nothing to do.' "${CB}${TARGET}${C0}")"; exit 0
     fi

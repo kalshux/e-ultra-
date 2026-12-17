@@ -267,6 +267,13 @@ expect "touch todo.txt"                    "make a new file called todo.txt"
 expect "tail -n 20"                        "show me the last 20 lines of Documents/notes.txt"
 expect "head -n 3"                         "first 3 lines of Documents/notes.txt"
 expect_says "already exists"               "make a file called Documents/notes.txt"
+# a name with an ending says "file" on its own
+expect "touch todo.md"                     "create todo.md"
+expect "touch index.html"                  "make index.html"
+expect_says "already exists"               "create Documents/notes.txt"
+check '[[ "$(picked make v1.2)" != touch* && "$(picked make a shortcut to Documents/notes.txt called n)" == "ln -s"* ]]' "make without a file name isn't a new file"
+check '[[ "$(picked make documents)" != "ln -s"* && "$(picked make it 2.5x)" != "ln -s"* ]]' "make and a folder's name isn't a shortcut"
+expect "ln -s Documents/notes.txt mylink"  "create a link to Documents/notes.txt called mylink"
 expect_says "no file called"               "last 5 lines of nope.txt"
 if command -v zip >/dev/null; then expect "zip -r" "zip my documents folder"
 else expect "tar -czvf" "zip my documents folder"; fi
@@ -1390,6 +1397,8 @@ expect "useradd -m bob"                           "add user bob"
 expect "usermod -aG docker"                       "add me to the docker group"
 expect "userdel bob"                              "delete user bob"
 check '[[ "$(picked delete photos)" != *userdel* && "$(picked delete the cache)" != *userdel* && "$(picked wipe xyzzy)" != *userdel* ]]' "a word e doesn't know isn't taken for a user to delete"
+# one of the command's own words is enough with a file it fits
+expect "ln -s notes.txt mylink"                    "symlink notes.txt mylink"
 expect "grep -n -- todo notes.txt"                "search for todo in notes.txt"
 expect "wc -w my\\ notes.txt"                     'count words in "my notes.txt"'
 expect "wc -w <file>"                             "count the words in my file"
