@@ -1023,6 +1023,11 @@ _everyday() {
     _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[5]}}"
   elif [[ "$i" =~ ^((make|create)${S}(an?${S})?${VM}${S}(from|with|for|of|out${S}of)${S})(.+\.iso)$ ]]; then
     _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[6]}}"
+  # try an ISO: a VM or a USB stick
+  elif [[ "$i" =~ ^((try|open|install|boot)${S}(the${S}|this${S})?(iso${S}|image${S})?)(.+\.iso)$ ]]; then
+    _e_vm_lib; _ev_try "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[5]}}"
+  elif [[ "$i" =~ ^try(${S}(an?|the|my|this))?(${S}(linux${S})?(iso|distro))?$ ]]; then
+    _e_vm_lib; _ev_try ""
   # start or delete a VM by (part of) its name
   elif [[ "$i" =~ ^(start|boot|run|open|launch)${S}(up${S})?(the${S}|my${S}|a${S})?((.+)${S})?(vm|virtual${S}machine)$ ]]; then
     _e_vm_lib; _ev_vm_start "${BASH_REMATCH[5]}"

@@ -941,6 +941,19 @@ check '[[ "$(echo y | vmenv bash "$E" delete the debian vm 2>&1)" == *"debian-12
 check '[[ "$(vm start the vm)" == *"-name ubuntu-24.04-desktop-amd64 "* ]]' "one vm left: start the vm starts it"
 rm -rf "$HOME/VMs"
 check '[[ "$(vm_says start the vm)" == *"no VMs yet"* ]]' "no VMs yet: says how to make one"
+# try an ISO: a virtual machine or a USB stick
+touch -d "2 days ago" "$HOME/Downloads/nixos.iso"; touch -d "1 day ago" "$HOME/Downloads/Fedora Workstation 41.iso"
+check '[[ "$(vm try "Fedora Workstation 41.iso")" == "e run ~/Downloads/Fedora Workstation 41.iso in a vm" ]]' "try an ISO: a vm first"
+check '[[ "$(vm_says try "Fedora Workstation 41.iso")" == *"virtual machine, or put it on a USB stick?"*"e burn ~/Downloads/Fedora Workstation 41.iso to usb"*"install it on a computer"* ]]' "try an ISO: or a USB stick"
+check '[[ "$(vm open "Fedora Workstation 41.iso")" == "e run "*"in a vm" ]]' "open an ISO asks the same"
+check '[[ "$(vm install "Fedora Workstation 41.iso")" == "e run "*"in a vm" ]]' "install an ISO asks the same"
+check '[[ "$(vm try)" == "e run ~/Downloads/My Distro, v2.iso in a vm" ]]' "try on its own: the newest ISO"
+check '[[ "$(printf "1\n" | vmenv bash "$E" try nixos.iso 2>&1)" == *"Run it in a virtual machine"* && "$(cat "$SANDBOX/qemu.args")" == *"nixos.iso,media=cdrom"* ]]' "picking the vm runs it"
+check '[[ "$(printf "2\nn\n" | E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" vmenv bash "$E" try nixos.iso 2>&1)" == *"of=/dev/sdb"*"Run it?"* ]]' "picking the USB stick burns it, after asking"
+check '[[ "$(printf "q\n" | vmenv bash "$E" try nixos.iso 2>&1)" == *"Cancelled"* ]]' "the question can be cancelled"
+check '[[ "$(cd "$SANDBOX" && HOME=$SANDBOX/empty vm_says try)" == *"No ISO files"* ]]' "try with no ISO anywhere"
+check '[[ "$(E_OS=windows vm_says try nixos.iso)" == *"e burn"* ]]' "try on Windows asks too"
+check '[[ "$(printf "2\n" | E_OS=windows vmenv bash "$E" try nixos.iso 2>&1)" == *"Rufus"* ]]' "on Windows the USB stick is Rufus"
 
 # ── Hyprland ─────────────────────────────────────────────────────────────────
 HYB="$SANDBOX/hyprbin"; mkdir -p "$HYB" "$SANDBOX/hypics"

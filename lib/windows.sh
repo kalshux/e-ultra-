@@ -326,10 +326,15 @@ _windows_match() {
     w=$(_path "${BASH_REMATCH[5]}"); [[ "$w" == /* ]] || w="$PWD/$w"
     CMD="_win_wallpaper $(_q "$w")"; X_SHOW="powershell SystemParametersInfo(SPI_SETDESKWALLPAPER, $(_winpath "$w"))"; INTENT="x"; _X 'Sets %s as your wallpaper.' "${w##*/}"; return 0
   elif [[ "$i" =~ ^(burn|flash|write)${S}.*(iso|img|usb)|bootable${S}usb ]]; then
-    CMD="winget install --id Rufus.Rufus -e --accept-package-agreements --accept-source-agreements"; INTENT="x-install"
-    _X 'e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.'; return 0
+    _win_burn; return 0
   fi
   return 1
+}
+
+# an ISO onto a USB stick: on Windows, Rufus does it
+_win_burn() {
+  CMD="winget install --id Rufus.Rufus -e --accept-package-agreements --accept-source-agreements"; INTENT="x-install"
+  _X 'e writes ISOs to USB drives only on Linux. On Windows, Rufus does it: this installs Rufus.'
 }
 
 # a Linux-only command picked for a Windows request: say so instead of failing

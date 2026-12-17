@@ -274,6 +274,32 @@ _ev_vm_delete() {
   _X 'Deletes the %s virtual machine and its disk (%s). Whatever is installed in it is gone for good.' "$name" "${size:-?}"
 }
 
+# _ev_try [ISO]: "try ISO": run it in a virtual machine, or put it on a USB stick?
+# No ISO named: the newest one in Downloads or this folder.
+_ev_try() {
+  local iso="" f n ask q1 q2
+  if [[ -z "$1" ]]; then
+    while IFS= read -r f; do [[ "${f,,}" == *.iso ]] && { iso="$f"; break; }; done < <(_e_iso_files)
+    [[ -n "$iso" ]] || { echo -e "  ${CR}e:${C0} $(_t 'No ISO files in Downloads or this folder. Say which one, like: e try ~/linux.iso')"; exit 1; }
+  else
+    _e_iso_path "$1"; iso="$_E_ISO"
+  fi
+  ask=$(_t 'Run it in a virtual machine, or put it on a USB stick?')
+  q1=$(_t 'Run it in a virtual machine'); q2=$(_t 'Put it on a USB stick to install it on a computer')
+  if $DRY_RUN; then
+    echo -e "  ${CL}${ask}${C0}"
+    printf "   ${CG}→${C0} ${CB}%s${C0}\n     ${CD}%s${C0}\n" "e run $(_human_path "$iso") in a vm" "$q1" "e burn $(_human_path "$iso") to usb" "$q2"
+    echo -e "\n  ${CD}$(_t 'Dry run: nothing was changed.')${C0}"
+    exit 0
+  fi
+  n=$(helper_box "e: ${iso##*/}" "$ask" "$q1" "$q2")
+  case "$n" in
+    1) _ev_vm "$iso" ;;
+    2) if $_E_WIN; then _win_burn; else _ev_burn "$iso" usb; fi ;;
+    *) echo "   $(_t 'Cancelled. Nothing was changed.')"; exit 0 ;;
+  esac
+}
+
 # _ev_vm ISO: "run ISO in a vm" (sets CMD and the rest for e)
 _ev_vm() {
   local iso name mb
