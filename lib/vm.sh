@@ -329,12 +329,15 @@ _e_vm_win_hint() { echo -e "  ${CD}$(_t 'To install Windows, click the VM window
 # _e_vm_running NAME: the VM's QEMU from an earlier start is still running
 _e_vm_running() {
   local p s
-  [[ -r "$(_e_vm_dir)/$1/qemu.pid" ]] && p=$(<"$(_e_vm_dir)/$1/qemu.pid") || return 1
+  p=$(cat "$(_e_vm_dir)/$1/qemu.pid" 2>/dev/null) || return 1
   [[ "$p" =~ ^[0-9]+$ ]] && kill -0 "$p" 2>/dev/null || return 1
-  if [[ -r "/proc/$p/stat" ]]; then
-    # a process that ended but wasn't collected yet (a zombie) isn't running
-    s=$(<"/proc/$p/stat"); s="${s##*) }"; [[ "${s%% *}" != Z ]] || return 1
-    [[ "$(<"/proc/$p/comm")" == *qemu* ]]
+  if [[ -d "/proc/$p" ]]; then
+    # a process that ended but wasn't collected yet (a zombie) isn't running,
+    # and a process number used again after a restart is some other program
+    s=$(cat "/proc/$p/stat" 2>/dev/null) || return 1
+    s="${s##*) }"; [[ "${s%% *}" != Z ]] || return 1
+    s=$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null) || return 1
+    [[ "$s" == *qemu*" -name $1 "* ]]
   else
     [[ "$(ps -o comm= -p "$p" 2>/dev/null)" == *qemu* ]]
   fi

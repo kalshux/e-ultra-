@@ -983,9 +983,11 @@ if [[ -z "$CMD" ]]; then
     [[ -n "$FTYPE" && ! "$_no_loc" =~ [[:space:]](files|file)[[:space:]] && ! "$FTYPE" =~ s$ ]] && FTYPE=""
     # "delete all .tmp files here": the files with that ending
     FEXT=""
-    # "the files .tmp" (Spanish and French word order), "files with extension .bak"
-    if [[ "$_no_loc" =~ [[:space:]]\*?\.([a-z0-9]{1,10})[[:space:]]+files?[[:space:]] ||
-          "$_no_loc" =~ [[:space:]]files?[[:space:]]+(with[[:space:]]+(the[[:space:]]+)?(extension|ending)[[:space:]]+)?\*?\.([a-z0-9]{1,10})[[:space:]] ]]; then
+    # "the files .tmp" (Spanish and French word order), "files with extension .bak".
+    # One file ("the .bashrc file") is that file
+    if [[ "$_no_loc" =~ [[:space:]]\*?\.([a-z0-9]{1,10})[[:space:]]+files[[:space:]] ||
+          "$_no_loc" =~ [[:space:]](every|each|any)[[:space:]]+\*?\.([a-z0-9]{1,10})[[:space:]]+file[[:space:]] ||
+          "$_no_loc" =~ [[:space:]]files[[:space:]]+(with[[:space:]]+(the[[:space:]]+)?(extension|ending)[[:space:]]+)?\*?\.([a-z0-9]{1,10})[[:space:]] ]]; then
       FEXT="${BASH_REMATCH[-1]}"; FTYPE=""
     fi
     SIZE_FIND=""
@@ -1012,8 +1014,13 @@ if [[ -z "$CMD" ]]; then
       _what="${BASH_REMATCH[4]}"
       TARGET=$(_path "$_what")
       if [[ ! -e "$TARGET" && "$_what" =~ ^(.+)[[:space:]]+(in|from|inside)[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?([^[:space:]]+)$ ]]; then
-        _dir=$(_path "${BASH_REMATCH[4]}")
-        [[ -d "$_dir" ]] && TARGET="$_dir/${BASH_REMATCH[1]}"
+        _nm="${BASH_REMATCH[1]}"; _dir=$(_path "${BASH_REMATCH[4]}")
+        # "the old.bak file in documents": the word after the name says what it is
+        [[ -d "$_dir" && ! -e "$_dir/$_nm" && "$_nm" =~ ^(.+)[[:space:]]+(file|folder|directory)$ ]] && _nm="${BASH_REMATCH[1]}"
+        [[ -d "$_dir" ]] && TARGET="$_dir/$_nm"
+      fi
+      if [[ ! -e "$TARGET" && "$_what" =~ ^(.+)[[:space:]]+(file|folder|directory)$ && -e "$(_path "${BASH_REMATCH[1]}")" ]]; then
+        TARGET=$(_path "${BASH_REMATCH[1]}")
       fi
       if [[ -e "$TARGET" || -L "$TARGET" ]]; then
         if _protected_path "$TARGET"; then
@@ -1184,8 +1191,8 @@ if [[ -z "$CMD" ]]; then
     [[ "$KILL_NAME" == -* ]] && KILL_NAME=""
   fi
   # "firefox is frozen", "firefox is not responding": force it closed
-  if [[ -z "${KILL_NAME:-}" && "$I" =~ ^([a-z0-9_.+-]+)[[:space:]]+((is|has)[[:space:]]+)?(frozen|froze|stuck|hung|hanging|not[[:space:]]+responding|unresponsive|locked[[:space:]]+up)$ ]] &&
-     _fz="${BASH_REMATCH[1]}" && ! [[ "$_fz" =~ ^(it|this|everything|computer|pc|laptop|system|screen|mouse|keyboard|desktop|machine)$ ]]; then
+  if [[ -z "${KILL_NAME:-}" && "$I" =~ ^((my|the)[[:space:]]+)?([a-z0-9_.+-]+)[[:space:]]+((is|has)[[:space:]]+)?(frozen|froze|stuck|hung|hanging|not[[:space:]]+responding|unresponsive|locked[[:space:]]+up)$ ]] &&
+     _fz="${BASH_REMATCH[3]}" && ! [[ "$_fz" =~ ^(it|this|that|everything|computer|pc|laptop|system|screen|display|monitor|mouse|cursor|keyboard|touchpad|trackpad|desktop|machine|wifi|wi-fi|internet|network|connection|sound|audio|printer|phone|update|download)$ ]]; then
     KILL_NAME="$_fz"; FORCE=true
   fi
   # "kill 1234": a process number

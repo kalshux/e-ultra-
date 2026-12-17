@@ -131,6 +131,13 @@ expect "-mtime +30"                "delete log files older than 30 days in downl
 expect_says "Nothing matches"      "delete log files older than 90 days in downloads"
 fi
 expect_not "-delete"               "delete notes.txt in documents"
+# one file whose name starts with a dot, or is followed by "file", is just that file
+touch "$HOME/Documents/.bashrc" "$HOME/Documents/old.bak"
+expect "Documents/.bashrc"         "delete the file .bashrc in documents"
+expect_not "-delete"               "delete the file .bashrc in documents"
+expect "Documents/old.bak"         "delete the old.bak file in documents"
+expect "Documents/.bashrc"         "delete the .bashrc file in documents"
+rm -f "$HOME/Documents/.bashrc" "$HOME/Documents/old.bak"
 expect_says "refusing"             "delete /"
 expect_says "refusing"             "delete ~"
 expect_says "not bulk-deleting"    "delete log files older than 1 day in /"
@@ -816,6 +823,9 @@ expect "pkill -9 -x sleep"                           "sleep is frozen"
 expect "pkill -9 -x sleep"                           "sleep is not responding"
 expect "pkill -9 -x sleep"                           "sleep froze"
 expect_not "pkill"                                   "my computer is frozen"
+expect_says "Nothing called firefox is running"     "my firefox is frozen"
+expect_not "pkill"                                   "the wifi is not responding"
+expect_not "pkill"                                   "my mouse is stuck"
 for q in "reconnect wifi" "reconnect to the wifi" "turn wifi off and on" "turn the wifi off and on again" "turn off and on the wifi"; do
   expect "nmcli radio wifi off && sleep 2 && nmcli radio wifi on" "$q"
 done
