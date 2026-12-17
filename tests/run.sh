@@ -909,6 +909,7 @@ printf 'MemTotal: 16303456 kB\n' > "$SANDBOX/meminfo"
 check '[[ "$(E_DEV_KVM=/nonexistent vm run "Fedora Workstation 41.iso" in a vm)" == *"-accel tcg -cpu max"* ]]' "no KVM: QEMU's own CPU"
 check '[[ "$(E_DEV_KVM=/nonexistent vm_says run "Fedora Workstation 41.iso" in a vm)" == *"VT-x or AMD-V"* ]]' "no KVM: says how to turn it on"
 check '[[ "$(vm make a vm from "Fedora Workstation 41.iso")" == qemu-system-x86_64* ]]' "make a vm from an ISO"
+check '[[ "$(vm run in a vm "Fedora Workstation 41.iso")" == qemu-system-x86_64*"Fedora Workstation 41.iso,media=cdrom"* ]]' "run in a vm, then the ISO"
 check '[[ "$(PATH="$VMB:$PATH" E_FW_ROOT="$FW" E_DEV_KVM="$SANDBOX/kvm" said run "Fedora Workstation 41.iso" in a vm)" == *"needs a screen"* ]]' "no screen: says so"
 check '[[ "$(E_VM_QEMU=no-qemu-here E_PKG_MGR=pacman vm run "Fedora Workstation 41.iso" in a vm)" == "pacman -S --needed --noconfirm qemu-desktop edk2-ovmf && "* ]]' "no QEMU: installs it first (Arch)"
 check '[[ "$(E_VM_QEMU=no-qemu-here vm run "Fedora Workstation 41.iso" in a vm)" == "apt-get install -y qemu-system-x86 qemu-system-gui qemu-utils ovmf && "* ]]' "no QEMU: installs it first (Debian)"
@@ -929,6 +930,10 @@ check 'grep -qxF "file=$HOME/Downloads/My Distro,, v2.iso,media=cdrom,readonly=o
 rm -rf "$HOME/VMs"; mkdir -p "$HOME/VMs/ubuntu-24.04-desktop-amd64" "$HOME/VMs/debian-12"; touch "$HOME/VMs/ubuntu-24.04-desktop-amd64/disk.qcow2" "$HOME/VMs/debian-12/disk.qcow2"
 check '[[ "$(vm start the ubuntu vm)" == "qemu-system-x86_64 -name ubuntu-24.04-desktop-amd64 "* && "$(vm start the ubuntu vm)" != *cdrom* ]]' "start a vm by part of its name, without the ISO"
 check '[[ "$(vm boot my debian-12 virtual machine)" == *"-name debian-12 "* ]]' "boot a vm by its whole name"
+check '[[ "$(vm start the vm called debian)" == *"-name debian-12 "* ]]' "start the vm called NAME"
+check '[[ "$(vm delete the virtual machine ubuntu)" == "rm -r ~/VMs/ubuntu-24.04-desktop-amd64" ]]' "delete the virtual machine NAME"
+check '[[ "$(vm_says open virtual machine manager)" != *"VM called"* && "$(vm_says remove virtual machine manager)" != *"VM called"* ]]' "a name that's no VM is left to other rules"
+check '[[ "$(vm start vm nixos.iso)" == qemu-system-x86_64*"nixos.iso,media=cdrom"* ]]' "start vm X.iso runs the ISO"
 check '[[ "$(vm_says start the arch vm)" == *"no VM called arch"*"debian-12"*"ubuntu-24.04-desktop-amd64"* ]]' "an unknown name lists the VMs"
 check '[[ "$(vm_says start the vm)" == *"More than one VM"* ]]' "several VMs and no name: says so in a dry run"
 check '[[ "$(printf "2\n" | vmenv bash "$E" start the vm 2>&1)" == *"Which VM?"* && "$(cat "$SANDBOX/qemu.args")" == *"-name"*"ubuntu-24.04-desktop-amd64"* ]]' "several VMs and no name: a menu"
@@ -967,6 +972,48 @@ check 'grep -q "^createvm --name nixos" "$SANDBOX/vbox.args" && grep -q "^startv
 mkdir -p "$HOME/VMs/nixos"; touch "$HOME/VMs/nixos/nixos.vbox"
 check '[[ "$(vbox vm start the nixos vm)" == *"--medium emptydrive && VBoxManage startvm nixos" ]]' "Windows: start without the ISO"
 check '[[ "$(vbox vm delete the nixos vm)" == "VBoxManage unregistervm nixos --delete && rm -r ~/VMs/nixos" ]]' "Windows: delete"
+# in every language
+while IFS='|' read -r vl vq; do
+  check '[[ "$(E_LANG=$vl vm "$vq")" =~ ^(qemu-system-x86_64|e\ run\ ).*nixos\.iso ]]' "vm in $vl: $vq"
+done <<'VMS'
+es|ejecuta nixos.iso en una máquina virtual
+es|prueba nixos.iso
+pt|roda nixos.iso numa máquina virtual
+pt|experimenta nixos.iso
+fr|lance nixos.iso dans une machine virtuelle
+fr|essaie nixos.iso
+ru|запусти nixos.iso в виртуальной машине
+ru|попробуй nixos.iso
+zh|在虚拟机里运行 nixos.iso
+zh|试试 nixos.iso
+hi|nixos.iso को वर्चुअल मशीन में चलाओ
+hi|nixos.iso आज़माओ
+ur|nixos.iso کو ورچوئل مشین میں چلاؤ
+ur|nixos.iso آزماؤ
+ar|شغل nixos.iso في آلة افتراضية
+ar|جرب nixos.iso
+bn|nixos.iso ভার্চুয়াল মেশিনে চালাও
+bn|nixos.iso চালিয়ে দেখো
+ko|nixos.iso 가상 머신에서 실행해
+ko|nixos.iso 체험해 봐
+VMS
+# start or delete the nixos VM (made above), whichever side of "vm" the name is on
+while IFS='|' read -r vl vw vq; do
+  : "$vw"
+  check '[[ "$(E_LANG=$vl vm "$vq")" == "$vw"* ]]' "vm in $vl: $vq"
+done <<'VMS'
+es|qemu-system-x86_64 -name nixos |inicia la máquina virtual nixos
+es|rm -r ~/VMs/nixos|borra la máquina virtual nixos
+pt|qemu-system-x86_64 -name nixos |inicia a máquina virtual nixos
+fr|rm -r ~/VMs/nixos|supprime la machine virtuelle nixos
+ru|qemu-system-x86_64 -name nixos |запусти виртуальную машину nixos
+zh|rm -r ~/VMs/nixos|删除虚拟机 nixos
+ar|qemu-system-x86_64 -name nixos |شغل الآلة الافتراضية nixos
+hi|rm -r ~/VMs/nixos|nixos वर्चुअल मशीन हटाओ
+ur|qemu-system-x86_64 -name nixos |nixos ورچوئل مشین چلاؤ
+bn|qemu-system-x86_64 -name nixos |nixos ভার্চুয়াল মেশিন চালু করো
+ko|rm -r ~/VMs/nixos|nixos 가상 머신 지워
+VMS
 
 # ── Hyprland ─────────────────────────────────────────────────────────────────
 HYB="$SANDBOX/hyprbin"; mkdir -p "$HYB" "$SANDBOX/hypics"

@@ -1012,7 +1012,7 @@ _ev_secs() {
 }
 
 _everyday() {
-  local i="$I" m loc w
+  local i="$I" m loc w vmn
   local S='[[:space:]]+' O='[[:space:]]*'
   X_SHOW=""; X_DIR="."
   local U='(usb|usb[[:space:]]+(drive|stick|key)|flash[[:space:]]+drive|thumb[[:space:]]+drive|pen[[:space:]]*drive|stick|[uU][[:space:]]*盘|优盘|/dev/[a-z0-9]+)'
@@ -1021,6 +1021,8 @@ _everyday() {
   # lowercase; the file name is taken as it was typed, from the same place.
   if [[ "$i" =~ ^((run|boot|start|open|try|test)${S}(the${S})?(iso${S}|image${S})?)(.+\.iso)${S}(in|on|inside|with)${S}(an?${S}|the${S}|my${S})?${VM}$ ]]; then
     _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[5]}}"
+  elif [[ "$i" =~ ^((run|boot|start|open|try)${S}(it${S})?(in|on|inside|with)${S}(an?${S}|the${S}|my${S})?${VM}${S})(.+\.iso)$ ]]; then
+    _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[7]}}"
   elif [[ "$i" =~ ^((make|create)${S}(an?${S})?${VM}${S}(from|with|for|of|out${S}of)${S})(.+\.iso)$ ]]; then
     _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[6]}}"
   # try an ISO: a VM or a USB stick
@@ -1033,6 +1035,16 @@ _everyday() {
     _e_vm_lib; _ev_vm_start "${BASH_REMATCH[5]}"
   elif [[ "$i" =~ ^(delete|remove|erase)${S}(the${S}|my${S})?((.+)${S})?(vm|virtual${S}machine)$ ]]; then
     _e_vm_lib; _ev_vm_delete "${BASH_REMATCH[4]}"
+  # the name after "vm" (Spanish, French, Russian, Chinese and Arabic say it so),
+  # only when a VM has that name: "open virtual machine manager" is an app
+  elif [[ "$i" =~ ^((start|boot|run|open|launch)${S}(up${S})?(the${S}|my${S}|a${S})?(vm|virtual${S}machine)${S}((called|named)${S})?)(.+\.iso)$ ]]; then
+    _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[8]}}"
+  elif [[ "$i" =~ ^(start|boot|run|open|launch)${S}(up${S})?(the${S}|my${S}|a${S})?(vm|virtual${S}machine)${S}((called|named)${S})?(.+)$ ]] &&
+       vmn="${BASH_REMATCH[7]}" && _e_vm_lib && _e_vm_has "$vmn"; then
+    _ev_vm_start "$vmn"
+  elif [[ "$i" =~ ^(delete|remove|erase)${S}(the${S}|my${S})?(vm|virtual${S}machine)${S}((called|named)${S})?(.+)$ ]] &&
+       vmn="${BASH_REMATCH[6]}" && _e_vm_lib && _e_vm_has "$vmn"; then
+    _ev_vm_delete "$vmn"
   # burn an ISO to a USB drive
   elif [[ "$INPUT" =~ ^(burn|flash|write|put|copy|image)${S}(the${S})?(iso${S}|image${S})?(.+\.(iso|img))(${S}(to|on|onto|in|into))?${S}(a${S}|the${S}|my${S})?${U}$ ]]; then
     m="${BASH_REMATCH[9]}"; [[ "$m" == /dev/* ]] || m=usb

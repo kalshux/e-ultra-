@@ -240,6 +240,18 @@ _e_vm_list() {
   return 0
 }
 
+# _e_vm_has WORDS: there's a VM the words name (its name, or every word in it)
+_e_vm_has() {
+  local v w ok
+  while IFS= read -r v; do
+    [[ "${v,,}" == "${1,,}" ]] && return 0
+    ok=1
+    for w in $1; do [[ "${v,,}" == *"${w,,}"* ]] || { ok=0; break; }; done
+    (( ok )) && return 0
+  done < <(_e_vm_list)
+  return 1
+}
+
 # _e_vm_pick WORDS VERB: sets _E_VM to the VM the words name: the one with that
 # name, else the only one whose name has every word. No words: the only VM.
 # More than one: a menu. VERB is for the example when e can't ask.
@@ -382,7 +394,7 @@ _ev_vm() {
   if $_E_WIN; then
     _ev_vbox_ready "e run $(_human_path "$iso") in a vm" "_e_vm_run $(_q "$iso")" || return 0
     CMD="_e_vm_run $(_q "$iso")"; X_SHOW=$(_e_vbox_show "$name" "$iso"); INTENT="x-vm"
-    _X 'Runs %s in a virtual machine: %s. The VM keeps what you install on it.' "${iso##*/}" "$(_t '%s memory, %s CPU cores, 30 GB disk' "$(_e_vm_gb "$(_e_vm_mem)") GB" "$(_e_vm_cpus)")"
+    _X 'Runs %s in a virtual machine: %s. The VM keeps what you install on it.' "${iso##*/}" "$(_t '%s GB memory, %s CPU cores, 30 GB disk' "$(_e_vm_gb "$(_e_vm_mem)")" "$(_e_vm_cpus)")"
     return 0
   fi
   if ! _ev_vm_ready; then
@@ -396,5 +408,5 @@ _ev_vm() {
   CMD="_e_vm_run $(_q "$iso")"
   X_SHOW=$(_e_vm_show "$name" "$iso")
   INTENT="x-vm"
-  _X 'Runs %s in a virtual machine: %s. The VM keeps what you install on it.' "${iso##*/}" "$(_t '%s memory, %s CPU cores, 30 GB disk' "$(_e_vm_gb "$mb") GB" "$(_e_vm_cpus)")"
+  _X 'Runs %s in a virtual machine: %s. The VM keeps what you install on it.' "${iso##*/}" "$(_t '%s GB memory, %s CPU cores, 30 GB disk' "$(_e_vm_gb "$mb")" "$(_e_vm_cpus)")"
 }
