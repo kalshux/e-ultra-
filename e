@@ -612,9 +612,10 @@ CMD=""
 INTENT=""
 IS_DESTRUCTIVE=false
 AI_PRE=""; AI_WHY=""
+# X_SHOW is the command line e shows when CMD is a function; a plugin may set it
+X_SHOW=""; X_DIR="."
 declare -f _plugins_run &>/dev/null && _plugins_run
 # on Windows (Git Bash), answer with winget, PowerShell and the rest first
-X_SHOW=""; X_DIR="."
 _E_WIN=false; declare -f _e_on_windows &>/dev/null && _e_on_windows && _E_WIN=true
 [[ -z "$CMD" ]] && $_E_WIN && { _windows_match || true; }
 # a command typed as in a terminal, found before e read any words (lib/raw.sh)

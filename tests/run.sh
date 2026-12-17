@@ -393,9 +393,14 @@ e_plugin_hello() {
   [[ "$I" == "say hello" ]] || return 0
   CMD="echo hello from plugin"; INTENT=plugin-hello; E_PLUGIN_WHY="Says hello."
 }
+e_plugin_shown() {
+  [[ "$I" == "say hi" ]] || return 0
+  CMD="_hi_func"; X_SHOW="echo hi"; INTENT=plugin-hi; E_PLUGIN_WHY="Says hi."
+}
 PLUG
 expect "echo hello from plugin"   "say hello"
 expect_says "Says hello."         "say hello"
+check '[[ "$(picked say hi)" == "echo hi" ]]' "a plugin can set the command line e shows"
 expect "df -h"                    "show disk space"
 # "e os" is a name: the "e" in it isn't Portuguese for "and"
 cat > "$HOME/.config/e-ultra/plugins/eos.sh" <<'PLUG'

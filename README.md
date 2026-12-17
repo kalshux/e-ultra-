@@ -498,7 +498,7 @@ e_plugin_weather() {
 }
 ```
 
-Set `IS_DESTRUCTIVE=true` if `e` should ask before running it. Plugins run before the built-in phrases, so they can also change what an existing phrase does.
+Set `IS_DESTRUCTIVE=true` if `e` should ask before running it. `CMD` can also be a function the plugin defines; then set `X_SHOW` to the command line `e` should show for it. Plugins run before the built-in phrases, so they can also change what an existing phrase does.
 
 ## Uninstall
 
