@@ -28,6 +28,10 @@ has "taskkill /IM chrome.exe" -n close chrome
 has "shutdown /s /t 600"   -n shutdown in 10 minutes
 has "doesn't do this on Windows yet" show temperature
 
+# a VM is VirtualBox (installed with winget when it isn't there)
+WISO="$(mktemp -d)/test.iso"; head -c 4096 /dev/zero > "$WISO"
+check 'o=$(run -n run "$WISO" in a vm </dev/null); [[ "$o" == *Oracle.VirtualBox* || "$o" == *"VBoxManage createvm"* ]]' "a vm on Windows: VirtualBox"
+
 # /flags reach the program: ipconfig answers instead of complaining
 has "DNS"                  flush dns
 

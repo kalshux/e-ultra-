@@ -954,6 +954,19 @@ check '[[ "$(printf "q\n" | vmenv bash "$E" try nixos.iso 2>&1)" == *"Cancelled"
 check '[[ "$(cd "$SANDBOX" && HOME=$SANDBOX/empty vm_says try)" == *"No ISO files"* ]]' "try with no ISO anywhere"
 check '[[ "$(E_OS=windows vm_says try nixos.iso)" == *"e burn"* ]]' "try on Windows asks too"
 check '[[ "$(printf "2\n" | E_OS=windows vmenv bash "$E" try nixos.iso 2>&1)" == *"Rufus"* ]]' "on Windows the USB stick is Rufus"
+# Windows: VirtualBox
+mkdir -p "$SANDBOX/vboxbin" "$SANDBOX/wgbin"
+printf '#!/bin/sh\necho "$*" >> "%s"\n' "$SANDBOX/vbox.args" > "$SANDBOX/vboxbin/VBoxManage"
+printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/wgbin/winget"; chmod +x "$SANDBOX/vboxbin/VBoxManage" "$SANDBOX/wgbin/winget"
+vbox() { PATH="$SANDBOX/vboxbin:$SANDBOX/wgbin:$PATH" E_OS=windows "$@"; }
+check '[[ "$(vbox vm run nixos.iso in a vm)" == "VBoxManage createvm --name nixos --ostype Linux_64 --basefolder $HOME/VMs --register && VBoxManage modifyvm nixos --memory 4096 --cpus 4 --firmware efi "* ]]' "Windows: a VirtualBox vm"
+check '[[ "$(vbox vm run nixos.iso in a vm)" == *"--type dvddrive --medium $HOME/Downloads/nixos.iso && VBoxManage startvm nixos" ]]' "Windows: boots the ISO"
+check '[[ "$(PATH="$SANDBOX/wgbin:$PATH" E_OS=windows vm run nixos.iso in a vm)" == "winget install --id Oracle.VirtualBox -e "*"&& e run ~/Downloads/nixos.iso in a vm" ]]' "Windows: no VirtualBox installs it first"
+rm -f "$SANDBOX/vbox.args"; vbox vmenv run run nixos.iso in a vm >/dev/null
+check 'grep -q "^createvm --name nixos" "$SANDBOX/vbox.args" && grep -q "^startvm nixos" "$SANDBOX/vbox.args"' "Windows: the steps run"
+mkdir -p "$HOME/VMs/nixos"; touch "$HOME/VMs/nixos/nixos.vbox"
+check '[[ "$(vbox vm start the nixos vm)" == *"--medium emptydrive && VBoxManage startvm nixos" ]]' "Windows: start without the ISO"
+check '[[ "$(vbox vm delete the nixos vm)" == "VBoxManage unregistervm nixos --delete && rm -r ~/VMs/nixos" ]]' "Windows: delete"
 
 # ── Hyprland ─────────────────────────────────────────────────────────────────
 HYB="$SANDBOX/hyprbin"; mkdir -p "$HYB" "$SANDBOX/hypics"

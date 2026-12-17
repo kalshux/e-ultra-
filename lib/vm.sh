@@ -4,6 +4,7 @@
 # On Linux a VM is QEMU with UEFI (OVMF), using KVM when the computer has it.
 # Each VM is a folder in ~/VMs named after its ISO, with its disk (only as big
 # as what's written to it), its own UEFI settings and QEMU's log.
+# On Windows a VM is VirtualBox's, in the same folder.
 # e loads this file when a request is about a VM (lib/everyday.sh).
 # shellcheck disable=SC2034  # CMD, INTENT, X_SHOW and IS_DESTRUCTIVE are read by e
 
@@ -136,6 +137,54 @@ _e_vm_pkgs() {
   esac
 }
 
+# ── Windows: VirtualBox ──────────────────────────────────────────────────────
+# VBoxManage's path: VirtualBox doesn't put itself on PATH
+_e_vbox() {
+  local p
+  p=$(command -v VBoxManage 2>/dev/null || command -v VBoxManage.exe 2>/dev/null) && { echo "$p"; return 0; }
+  if [[ -n "${VBOX_MSI_INSTALL_PATH:-}" ]]; then
+    p="${VBOX_MSI_INSTALL_PATH%\\}\\VBoxManage.exe"
+    command -v cygpath &>/dev/null && p=$(cygpath -u "$p")
+    [[ -f "$p" ]] && { echo "$p"; return 0; }
+  fi
+  p="/c/Program Files/Oracle/VirtualBox/VBoxManage.exe"
+  [[ -f "$p" ]] || return 1
+  echo "$p"
+}
+_e_vbox_line() { local s="" x; for x in "$@"; do s+="${s:+ }$(_e_vm_word "$x")"; done; echo "$s"; }
+# _e_vbox_steps NAME [ISO|-]: VBoxManage's arguments for each step, one step a
+# line. A new VM is made first. "-" empties the CD drive instead of putting an ISO in.
+_e_vbox_steps() {
+  local name="$1" iso="${2:-}" d vdi
+  d="$(_e_vm_dir)/$name"; vdi="$d/$name.vdi"
+  if [[ ! -f "$d/$name.vbox" ]]; then
+    _e_vbox_line createvm --name "$name" --ostype Linux_64 --basefolder "$(_winpath "$(_e_vm_dir)")" --register
+    _e_vbox_line modifyvm "$name" --memory "$(_e_vm_mem)" --cpus "$(_e_vm_cpus)" --firmware efi --graphicscontroller vmsvga --vram 128 --nic1 nat --mouse usbtablet --usbohci on
+    _e_vbox_line createmedium disk --filename "$(_winpath "$vdi")" --size 30720
+    _e_vbox_line storagectl "$name" --name SATA --add sata --controller IntelAhci --portcount 2
+    _e_vbox_line storageattach "$name" --storagectl SATA --port 0 --device 0 --type hdd --medium "$(_winpath "$vdi")"
+  fi
+  if [[ "$iso" == - ]]; then _e_vbox_line storageattach "$name" --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive
+  elif [[ -n "$iso" ]]; then _e_vbox_line storageattach "$name" --storagectl SATA --port 1 --device 0 --type dvddrive --medium "$(_winpath "$iso")"
+  fi
+  _e_vbox_line startvm "$name"
+}
+_e_vbox_show() {
+  local s="" l
+  while IFS= read -r l; do s+="${s:+ && }VBoxManage $l"; done < <(_e_vbox_steps "$@")
+  echo "$s"
+}
+# _e_vbox_do NAME [ISO|-]: runs the steps
+_e_vbox_do() {
+  local vbox l
+  local -a steps
+  vbox=$(_e_vbox) || return 1
+  mkdir -p "$(_e_vm_dir)" || return 1
+  mapfile -t steps < <(_e_vbox_steps "$@")
+  for l in "${steps[@]}"; do eval "\"\$vbox\" $l" || return 1; done
+  _t 'The %s VM is running in its own window. Start it again later with: %s' "$1" "e start the $1 vm"; echo
+}
+
 # _e_vm_launch NAME [ISO]: starts QEMU on its own and checks it's still running a moment later
 _e_vm_launch() {
   local name="$1" iso="${2:-}" d log pid l q="${E_VM_QEMU:-qemu-system-x86_64}"
@@ -160,6 +209,7 @@ _e_vm_launch() {
 _e_vm_run() {
   local iso="$1" name d fw
   name=$(_e_vm_name "$iso"); d="$(_e_vm_dir)/$name"
+  if $_E_WIN; then _e_vbox_do "$name" "$iso"; return; fi
   mkdir -p "$d" || return 1
   if [[ ! -f "$d/disk.qcow2" ]]; then qemu-img create -f qcow2 "$d/disk.qcow2" 30G >/dev/null || return 1; fi
   if [[ ! -f "$d/efivars.fd" ]]; then
@@ -224,10 +274,14 @@ _e_vm_pick() {
 }
 
 # _e_vm_start NAME: starts a VM again, without its ISO
-_e_vm_start() { _e_vm_launch "$1"; }
+_e_vm_start() { if $_E_WIN; then _e_vbox_do "$1" -; else _e_vm_launch "$1"; fi; }
 
 # _e_vm_delete NAME
 _e_vm_delete() {
+  local vbox
+  if $_E_WIN && [[ -f "$(_e_vm_dir)/$1/$1.vbox" ]] && vbox=$(_e_vbox); then
+    "$vbox" unregistervm "$1" --delete || return 1
+  fi
   rm -rf -- "$(_e_vm_dir)/${1:?}" || return 1
   _t 'Deleted the %s VM.' "$1"; echo
 }
@@ -246,10 +300,29 @@ _ev_vm_ready() {
   return 1
 }
 
+# Windows: status 1 when VirtualBox has to be installed first, and CMD is set to
+# install it and then run THEN (SAY is the sentence that does it later)
+_ev_vbox_ready() {
+  local say="$1" then="$2" wg
+  _e_vbox >/dev/null && return 0
+  _win_need_winget >/dev/null || { CMD="_win_need_winget"; INTENT="x"; return 1; }
+  wg="winget install --id Oracle.VirtualBox -e --accept-package-agreements --accept-source-agreements"
+  CMD="$wg && $then"; X_SHOW="$wg && $say"
+  INTENT="x-install"; IS_DESTRUCTIVE=true
+  _X 'Installs VirtualBox to run virtual machines, then does this: %s' "$say"
+  return 1
+}
+
 # _ev_vm_start WORDS: "start the WORDS vm"
 _ev_vm_start() {
   local name
   _e_vm_pick "$1" start; name="$_E_VM"
+  if $_E_WIN; then
+    _ev_vbox_ready "e start the $name vm" "_e_vm_start $(_q "$name")" || return 0
+    CMD="_e_vm_start $(_q "$name")"; X_SHOW=$(_e_vbox_show "$name" -); INTENT="x-vm"
+    _X 'Starts the %s virtual machine again, without the ISO.' "$name"
+    return 0
+  fi
   if ! _ev_vm_ready; then
     CMD="$_E_VM_INST && _e_vm_start $(_q "$name")"
     X_SHOW="$_E_VM_INST && e start the $name vm"
@@ -270,6 +343,7 @@ _ev_vm_delete() {
   read -r size _r < <(du -sh -- "$(_e_vm_dir)/$name" 2>/dev/null) || true
   CMD="_e_vm_delete $(_q "$name")"
   X_SHOW="rm -r $(_human_path "$(_e_vm_dir)/$name")"
+  if $_E_WIN && [[ -f "$(_e_vm_dir)/$name/$name.vbox" ]]; then X_SHOW="VBoxManage unregistervm $name --delete && $X_SHOW"; fi
   INTENT="x-vm-delete"; IS_DESTRUCTIVE=true
   _X 'Deletes the %s virtual machine and its disk (%s). Whatever is installed in it is gone for good.' "$name" "${size:-?}"
 }
@@ -305,6 +379,12 @@ _ev_vm() {
   local iso name mb
   _e_iso_path "$1"; iso="$_E_ISO"
   name=$(_e_vm_name "$iso")
+  if $_E_WIN; then
+    _ev_vbox_ready "e run $(_human_path "$iso") in a vm" "_e_vm_run $(_q "$iso")" || return 0
+    CMD="_e_vm_run $(_q "$iso")"; X_SHOW=$(_e_vbox_show "$name" "$iso"); INTENT="x-vm"
+    _X 'Runs %s in a virtual machine: %s. The VM keeps what you install on it.' "${iso##*/}" "$(_t '%s memory, %s CPU cores, 30 GB disk' "$(_e_vm_gb "$(_e_vm_mem)") GB" "$(_e_vm_cpus)")"
+    return 0
+  fi
   if ! _ev_vm_ready; then
     CMD="$_E_VM_INST && _e_vm_run $(_q "$iso")"
     X_SHOW="$_E_VM_INST && e run $(_human_path "$iso") in a vm"
