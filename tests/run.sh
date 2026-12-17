@@ -878,6 +878,54 @@ bn|downloads/nixos.iso usb-তে লেখো
 ko|downloads/nixos.iso usb에 구워줘
 BURNS
 
+# ── run an ISO in a virtual machine ──────────────────────────────────────────
+VMB="$SANDBOX/vmbin"; FW="$SANDBOX/fw"; mkdir -p "$VMB" "$FW/usr/share/OVMF"
+cat > "$VMB/qemu-system-x86_64" <<STUB
+#!/bin/sh
+printf '%s\n' "\$@" > "$SANDBOX/qemu.args"
+if [ -n "\${FAKE_QEMU_ERR:-}" ]; then echo "qemu-system-x86_64: \$FAKE_QEMU_ERR" >&2; exit 1; fi
+sleep 3
+STUB
+cat > "$VMB/qemu-img" <<STUB
+#!/bin/sh
+printf '%s\n' "\$@" > "$SANDBOX/qemu-img.args"
+: > "\$4"
+STUB
+printf '#!/bin/sh\necho "${FAKE_NPROC:-8}"\n' > "$VMB/nproc"
+chmod +x "$VMB"/*
+head -c 1024 /dev/zero > "$FW/usr/share/OVMF/OVMF_CODE_4M.fd"; head -c 540672 /dev/zero > "$FW/usr/share/OVMF/OVMF_VARS_4M.fd"
+: > "$SANDBOX/kvm"; chmod 600 "$SANDBOX/kvm"
+printf 'MemTotal: 16303456 kB\n' > "$SANDBOX/meminfo"
+head -c 4096 /dev/zero > "$HOME/Downloads/Fedora Workstation 41.iso"
+vmenv() { PATH="$VMB:$PATH" DISPLAY=:0 E_FW_ROOT="${E_FW_ROOT:-$FW}" E_DEV_KVM="${E_DEV_KVM:-$SANDBOX/kvm}" E_PROC_MEMINFO="$SANDBOX/meminfo" E_VM_WAIT=1 "$@"; }
+vm() { vmenv picked "$@"; }
+vm_says() { vmenv said "$@"; }
+check '[[ "$(vm run "Fedora Workstation 41.iso" in a vm)" == "qemu-system-x86_64 -name Fedora-Workstation-41 -machine q35 -accel kvm -cpu host -m 4096 -smp 4 "* ]]' "run an ISO in a vm: QEMU with KVM, 4 GB, 4 cores"
+check '[[ "$(vm run "Fedora Workstation 41.iso" in a vm)" == *"OVMF_CODE_4M.fd"*"efivars.fd"*"disk.qcow2"*"media=cdrom"* ]]' "the vm boots with UEFI from the ISO"
+check '[[ "$(vm_says run "Fedora Workstation 41.iso" in a virtual machine)" == *"4 GB memory, 4 CPU cores, 30 GB disk"* ]]' "says the VM's size"
+printf 'MemTotal: 3000000 kB\n' > "$SANDBOX/meminfo"
+check '[[ "$(FAKE_NPROC=2 vm run "Fedora Workstation 41.iso" in a vm)" == *"-m 1464 -smp 1 "* ]]' "a small computer: half its memory and cores"
+printf 'MemTotal: 16303456 kB\n' > "$SANDBOX/meminfo"
+check '[[ "$(E_DEV_KVM=/nonexistent vm run "Fedora Workstation 41.iso" in a vm)" == *"-accel tcg -cpu max"* ]]' "no KVM: QEMU's own CPU"
+check '[[ "$(E_DEV_KVM=/nonexistent vm_says run "Fedora Workstation 41.iso" in a vm)" == *"VT-x or AMD-V"* ]]' "no KVM: says how to turn it on"
+check '[[ "$(vm make a vm from "Fedora Workstation 41.iso")" == qemu-system-x86_64* ]]' "make a vm from an ISO"
+check '[[ "$(PATH="$VMB:$PATH" E_FW_ROOT="$FW" E_DEV_KVM="$SANDBOX/kvm" said run "Fedora Workstation 41.iso" in a vm)" == *"needs a screen"* ]]' "no screen: says so"
+check '[[ "$(E_VM_QEMU=no-qemu-here E_PKG_MGR=pacman vm run "Fedora Workstation 41.iso" in a vm)" == "pacman -S --needed --noconfirm qemu-desktop edk2-ovmf && "* ]]' "no QEMU: installs it first (Arch)"
+check '[[ "$(E_VM_QEMU=no-qemu-here vm run "Fedora Workstation 41.iso" in a vm)" == "apt-get install -y qemu-system-x86 qemu-system-gui qemu-utils ovmf && "* ]]' "no QEMU: installs it first (Debian)"
+check '[[ "$(E_FW_ROOT=$SANDBOX/nofw vm run "Fedora Workstation 41.iso" in a vm)" == *"apt-get install -y "*ovmf* ]]' "no UEFI firmware: installs it"
+check '[[ "$(vm_says run missing.iso in a vm)" == *"find"*"missing.iso"* ]]' "says when the ISO isn't there"
+# the real thing, with the stand-in QEMU
+vmenv run run "Fedora Workstation 41.iso" in a vm >/dev/null
+check '[[ -f "$HOME/VMs/Fedora-Workstation-41/disk.qcow2" && -f "$HOME/VMs/Fedora-Workstation-41/efivars.fd" ]]' "the vm gets a disk and its own UEFI settings"
+check 'grep -qx "30G" "$SANDBOX/qemu-img.args"' "the disk is 30 GB"
+echo installed > "$HOME/VMs/Fedora-Workstation-41/disk.qcow2"; rm -f "$SANDBOX/qemu-img.args"
+vmenv run run "Fedora Workstation 41.iso" in a vm >/dev/null
+check '[[ "$(cat "$HOME/VMs/Fedora-Workstation-41/disk.qcow2")" == installed && ! -f "$SANDBOX/qemu-img.args" ]]' "running the ISO again keeps the vm's disk"
+check '[[ "$(FAKE_QEMU_ERR="Failed to get write lock" vmenv run run "Fedora Workstation 41.iso" in a vm)" == *"didn'"'"'t start"*"write lock"* ]]' "QEMU's error is shown when it doesn't start"
+cp "$HOME/Downloads/Fedora Workstation 41.iso" "$HOME/Downloads/My Distro, v2.iso"
+vmenv run run "My Distro, v2.iso" in a vm >/dev/null
+check 'grep -qxF "file=$HOME/Downloads/My Distro,, v2.iso,media=cdrom,readonly=on" "$SANDBOX/qemu.args"' "a comma in the path is doubled for QEMU"
+
 # ── Hyprland ─────────────────────────────────────────────────────────────────
 HYB="$SANDBOX/hyprbin"; mkdir -p "$HYB" "$SANDBOX/hypics"
 cat > "$HYB/hyprctl" <<'STUB'

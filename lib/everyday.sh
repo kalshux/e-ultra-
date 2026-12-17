@@ -410,6 +410,19 @@ _e_iso_files() {
   for f in "${where[@]}"; do [[ -f "$f" ]] && isofiles+=("$f"); done
   (( ${#isofiles[@]} )) && ls -t -- "${isofiles[@]}" 2>/dev/null | head -20
 }
+# _e_iso_path FILE: sets _E_ISO to the file's full path, or says it can't find it
+_e_iso_path() {
+  local d
+  _E_ISO=$(_path "$1")
+  if [[ ! -f "$_E_ISO" && "$1" != */* ]]; then
+    # a file named alone is usually a download
+    d=$(_xdg DOWNLOAD Downloads 2>/dev/null) || d="$HOME/Downloads"
+    [[ -f "$d/$1" ]] && _E_ISO="$d/$1"
+  fi
+  if [[ ! -f "$_E_ISO" ]]; then echo -e "  ${CR}e:${C0} $(_t "Can't find %s." "$1")"; exit 1; fi
+}
+# virtual machines live in lib/vm.sh, loaded when a request is about one
+_e_vm_lib() { declare -f _ev_vm &>/dev/null || source "$_E_LIB_DIR/vm.sh"; }
 _ev_burn() {
   local iso target="$2" name="" n d list=""
   local -a drives
@@ -427,13 +440,7 @@ _ev_burn() {
       set -- "${isos[n-1]}" "$2"
     fi
   fi
-  iso=$(_path "$1")
-  if [[ ! -f "$iso" && "$1" != */* ]]; then
-    # a file named alone is usually a download
-    d=$(_xdg DOWNLOAD Downloads 2>/dev/null) || d="$HOME/Downloads"
-    [[ -f "$d/$1" ]] && iso="$d/$1"
-  fi
-  if [[ ! -f "$iso" ]]; then echo -e "  ${CR}e:${C0} $(_t "Can't find %s." "$1")"; exit 1; fi
+  _e_iso_path "$1"; iso="$_E_ISO"
   mapfile -t drives < <(_e_usb_drives)
   if [[ "$target" == /dev/* ]]; then
     name="${target#/dev/}"
@@ -1009,8 +1016,15 @@ _everyday() {
   local S='[[:space:]]+' O='[[:space:]]*'
   X_SHOW=""; X_DIR="."
   local U='(usb|usb[[:space:]]+(drive|stick|key)|flash[[:space:]]+drive|thumb[[:space:]]+drive|pen[[:space:]]*drive|stick|[uU][[:space:]]*盘|优盘|/dev/[a-z0-9]+)'
+  local VM='(vm|virtual[[:space:]]+machine|qemu)'
+  # run an ISO in a virtual machine (lib/vm.sh). The words are matched in
+  # lowercase; the file name is taken as it was typed, from the same place.
+  if [[ "$i" =~ ^((run|boot|start|open|try|test)${S}(the${S})?(iso${S}|image${S})?)(.+\.iso)${S}(in|on|inside|with)${S}(an?${S}|the${S}|my${S})?${VM}$ ]]; then
+    _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[5]}}"
+  elif [[ "$i" =~ ^((make|create)${S}(an?${S})?${VM}${S}(from|with|for|of|out${S}of)${S})(.+\.iso)$ ]]; then
+    _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[6]}}"
   # burn an ISO to a USB drive
-  if [[ "$INPUT" =~ ^(burn|flash|write|put|copy|image)${S}(the${S})?(iso${S}|image${S})?(.+\.(iso|img))(${S}(to|on|onto|in|into))?${S}(a${S}|the${S}|my${S})?${U}$ ]]; then
+  elif [[ "$INPUT" =~ ^(burn|flash|write|put|copy|image)${S}(the${S})?(iso${S}|image${S})?(.+\.(iso|img))(${S}(to|on|onto|in|into))?${S}(a${S}|the${S}|my${S})?${U}$ ]]; then
     m="${BASH_REMATCH[9]}"; [[ "$m" == /dev/* ]] || m=usb
     _ev_burn "${BASH_REMATCH[4]}" "$m"
   elif [[ "$INPUT" =~ ^(burn|flash)${S}(the${S})?(iso${S}|image${S})?([^[:space:]]+\.(iso|img))$ ]]; then
