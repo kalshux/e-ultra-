@@ -368,7 +368,9 @@ $ e run nixos.iso in a vm
   The nixos VM is running in its own window. Start it again later with: e start the nixos vm
 ```
 
-On Linux the VM runs in QEMU with UEFI firmware (OVMF), and with KVM when the computer has it. If QEMU isn't there, `e` installs it first, after asking. On Windows it uses VirtualBox, installed with winget. A VM gets half the computer's memory up to 4 GB, half its CPU cores up to 4, and a 30 GB disk that only takes up the space that's written to it.
+On Linux the VM runs in QEMU with UEFI firmware (OVMF), and with KVM when the computer has it. If QEMU isn't there, `e` installs it first, after asking. On Windows it uses VirtualBox, installed with winget. A VM gets half the computer's memory up to 4 GB, half its CPU cores up to 4, and a 30 GB disk that only takes up the space that's written to it. It has sound when PipeWire or PulseAudio is running, and no microphone.
+
+A Windows ISO gets what Windows 11 checks for: a TPM 2.0, UEFI with Secure Boot, 4 GB of memory (when the computer has 6 GB or more), 2 CPU cores and a 64 GB disk. `e` knows a Windows ISO by its name or by the label Microsoft gives its discs. On Linux the TPM is [swtpm](https://github.com/stefanberger/swtpm), which `e` installs along with QEMU; it starts with the VM and stops with it. When the VM says "Press any key to boot from CD or DVD", click its window and press a key, or Windows setup won't start.
 
 Each VM lives in `~/VMs`, so what you install in it is still there next time:
 

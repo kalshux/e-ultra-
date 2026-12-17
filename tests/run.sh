@@ -896,6 +896,7 @@ cat > "$VMB/qemu-system-x86_64" <<STUB
 #!/bin/sh
 if [ "\$1" = -audiodev ] && [ "\$2" = help ]; then echo "Available audio drivers:"; for d in \${FAKE_QEMU_AUDIO:-none alsa pa pipewire sdl}; do echo "\$d"; done; exit 0; fi
 printf '%s\n' "\$@" > "$SANDBOX/qemu.args"
+if (: >&3) 2>/dev/null; then echo open > "$SANDBOX/qemu.fd3"; fi
 if [ -n "\${FAKE_QEMU_ERR:-}" ]; then echo "qemu-system-x86_64: \$FAKE_QEMU_ERR" >&2; exit 1; fi
 case " \$* " in *" -audiodev "*) if [ -n "\${FAKE_QEMU_AUDIO_FAIL:-}" ]; then echo "qemu-system-x86_64: -audiodev pipewire,id=snd0: Could not create a backend for audiodev 'snd0'" >&2; exit 1; fi ;; esac
 sleep 3
@@ -908,6 +909,14 @@ STUB
 printf '#!/bin/sh\necho "${FAKE_NPROC:-8}"\n' > "$VMB/nproc"
 chmod +x "$VMB"/*
 head -c 1024 /dev/zero > "$FW/usr/share/OVMF/OVMF_CODE_4M.fd"; head -c 540672 /dev/zero > "$FW/usr/share/OVMF/OVMF_VARS_4M.fd"
+head -c 1024 /dev/zero > "$FW/usr/share/OVMF/OVMF_CODE_4M.secboot.fd"; head -c 540672 /dev/zero > "$FW/usr/share/OVMF/OVMF_VARS_4M.ms.fd"
+cat > "$VMB/swtpm" <<STUB
+#!/bin/sh
+printf '%s\n' "\$@" > "$SANDBOX/swtpm.args"
+if (: >&3) 2>/dev/null; then echo open > "$SANDBOX/swtpm.fd3"; fi
+for a in "\$@"; do case "\$a" in type=unixio,path=*) : > "\${a#type=unixio,path=}" ;; esac; done
+STUB
+chmod +x "$VMB/swtpm"
 : > "$SANDBOX/kvm"; chmod 600 "$SANDBOX/kvm"
 printf 'MemTotal: 16303456 kB\n' > "$SANDBOX/meminfo"
 head -c 4096 /dev/zero > "$HOME/Downloads/Fedora Workstation 41.iso"
@@ -948,6 +957,35 @@ check '[[ "$(VM_RT=$SANDBOX/rt vm run nixos.iso in a vm)" == *"-audiodev pipewir
 check '[[ "$(VM_RT=$SANDBOX/rt FAKE_QEMU_AUDIO="none pa" vm run nixos.iso in a vm)" == *"-audiodev pa,id=snd0"* ]]' "QEMU without PipeWire's driver: PulseAudio"
 check '[[ "$(vm run nixos.iso in a vm)" == qemu-system-x86_64* && "$(vm run nixos.iso in a vm)" != *audiodev* ]]' "no sound server: no sound, and the vm still starts"
 check '[[ "$(VM_RT=$SANDBOX/rt FAKE_QEMU_AUDIO_FAIL=1 vmenv run run nixos.iso in a vm)" == *"is running in its own window"* ]] && ! grep -q audiodev "$SANDBOX/qemu.args"' "sound that fails: the vm starts without it"
+# Windows 11 checks for TPM 2.0, Secure Boot, 4 GB memory, 2 cores and a 64 GB disk
+head -c 4096 /dev/zero > "$HOME/Downloads/Win11_24H2_English_x64.iso"
+head -c 65536 /dev/zero > "$HOME/Downloads/mydisc.iso"; printf 'CCCOMA_X64FRE_EN-US_DV9' | dd of="$HOME/Downloads/mydisc.iso" bs=1 seek=32808 conv=notrunc 2>/dev/null
+touch -d "3 days ago" "$HOME/Downloads/Win11_24H2_English_x64.iso" "$HOME/Downloads/mydisc.iso"
+W11=$(vm run Win11_24H2_English_x64.iso in a vm)
+check '[[ "$W11" == "swtpm socket --tpm2 --tpmstate dir=$HOME/VMs/Win11_24H2_English_x64/tpm "*" && qemu-system-x86_64 -name Win11_24H2_English_x64 -machine q35,smm=on -global driver=cfi.pflash01,property=secure,value=on -accel kvm -cpu host,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_time -m 4096 -smp 4 "* ]]' "a Windows ISO: its TPM starts first, then Secure Boot firmware with SMM and Hyper-V help for the CPU"
+check '[[ "$W11" == *"OVMF_CODE_4M.secboot.fd"*"-tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-crb,tpmdev=tpm0 -rtc base=localtime"* ]]' "a Windows ISO: a TPM 2.0 and the clock in local time"
+check '[[ "$(vm run mydisc.iso in a vm)" == *"tpm-crb"* && "$(vm run nixos.iso in a vm)" != *tpm* ]]' "a Windows ISO is known by its disc label too; a Linux one gets no TPM"
+check '[[ "$(vm_says run Win11_24H2_English_x64.iso in a vm)" == *"64 GB disk, TPM and Secure Boot"* ]]' "a Windows ISO: says what the vm gets"
+check '[[ "$(FAKE_NPROC=2 vm run Win11_24H2_English_x64.iso in a vm)" == *"-smp 2 "* ]]' "a Windows ISO: at least 2 cores"
+printf 'MemTotal: 6291456 kB\n' > "$SANDBOX/meminfo"
+check '[[ "$(vm run Win11_24H2_English_x64.iso in a vm)" == *"-m 4096 "* && "$(vm run nixos.iso in a vm)" == *"-m 3072 "* ]]' "a Windows ISO: 4 GB when the computer has 6 GB"
+printf 'MemTotal: 16303456 kB\n' > "$SANDBOX/meminfo"
+mkdir -p "$SANDBOX/fw2/usr/share/OVMF"; cp "$FW/usr/share/OVMF/OVMF_CODE_4M.fd" "$FW/usr/share/OVMF/OVMF_VARS_4M.fd" "$SANDBOX/fw2/usr/share/OVMF/"
+check '[[ "$(E_FW_ROOT=$SANDBOX/fw2 vm run Win11_24H2_English_x64.iso in a vm)" == *"-machine q35 "*"tpm-crb"* && "$(E_FW_ROOT=$SANDBOX/fw2 vm_says run Win11_24H2_English_x64.iso in a vm)" == *"64 GB disk and a TPM."* ]]' "no Secure Boot firmware: the TPM still, and e doesn't say Secure Boot"
+LONGW="en-us_windows_11_business_editions_version_24h2_updated_nov_2024_x64_dvd_15fb8fd9_and_more"
+head -c 4096 /dev/zero > "$HOME/Downloads/$LONGW.iso"; touch -d "3 days ago" "$HOME/Downloads/$LONGW.iso"
+check '[[ "$(VM_RT=$SANDBOX/rt vm run "$LONGW.iso" in a vm)" == *"-chardev socket,id=chrtpm,path=$SANDBOX/rt/e-vm-"*".sock "* ]]' "a long VM name: the TPM's socket goes in the runtime folder (107 bytes at most)"
+check '[[ "$(E_VM_SWTPM=no-such-swtpm vm run Win11_24H2_English_x64.iso in a vm)" == *"apt-get install -y "*"swtpm && e run ~/Downloads/Win11_24H2_English_x64.iso in a vm" ]]' "no swtpm: installs it first, after asking"
+rm -f "$SANDBOX/swtpm.args" "$SANDBOX/qemu-img.args"
+# shellcheck disable=SC2034  # the checks below read it
+W11=$(vmenv run run Win11_24H2_English_x64.iso in a vm)
+check 'grep -qx 64G "$SANDBOX/qemu-img.args" && [[ -d "$HOME/VMs/Win11_24H2_English_x64/tpm" ]] && grep -qx -- --tpm2 "$SANDBOX/swtpm.args"' "a Windows vm: a 64 GB disk, and its TPM starts before it"
+check '[[ ! -f "$SANDBOX/qemu.fd3" && ! -f "$SANDBOX/swtpm.fd3" ]]' "QEMU and swtpm don't keep e's output open (a pipe from e ends when e does)"
+check '[[ "$W11" == *"Press any key to boot from CD or DVD"* ]]' "a Windows vm: says to press a key to start from the ISO"
+check '[[ "$(vm start the win11 vm)" == *"-device tpm-crb,tpmdev=tpm0"* && "$(vm start the win11 vm)" != *cdrom* ]]' "a Windows vm keeps its TPM when it starts again"
+rm -f "$SANDBOX/swtpm.args"; printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s"\necho "swtpm: Could not open TPM state" >&2; exit 1\n' "$SANDBOX/swtpm.args" > "$SANDBOX/swtpm-fail"; chmod +x "$SANDBOX/swtpm-fail"
+rm -f "$SANDBOX/qemu.args"
+check '[[ "$(E_VM_SWTPM=$SANDBOX/swtpm-fail vmenv run start the win11 vm)" == *"didn'"'"'t start"*"Could not open TPM state"* && ! -f "$SANDBOX/qemu.args" ]]' "a TPM that won't start: says why, and QEMU doesn't start"
 # start and delete a vm by name
 rm -rf "$HOME/VMs"; mkdir -p "$HOME/VMs/ubuntu-24.04-desktop-amd64" "$HOME/VMs/debian-12"; touch "$HOME/VMs/ubuntu-24.04-desktop-amd64/disk.qcow2" "$HOME/VMs/debian-12/disk.qcow2"
 check '[[ "$(vm start the ubuntu vm)" == "qemu-system-x86_64 -name ubuntu-24.04-desktop-amd64 "* && "$(vm start the ubuntu vm)" != *cdrom* ]]' "start a vm by part of its name, without the ISO"
@@ -989,6 +1027,7 @@ vbox() { PATH="$SANDBOX/vboxbin:$SANDBOX/wgbin:$PATH" E_OS=windows "$@"; }
 check '[[ "$(vbox vm run nixos.iso in a vm)" == "VBoxManage createvm --name nixos --ostype Linux_64 --basefolder $HOME/VMs --register && VBoxManage modifyvm nixos --memory 4096 --cpus 4 --firmware efi "* ]]' "Windows: a VirtualBox vm"
 check '[[ "$(vbox vm run nixos.iso in a vm)" == *"--type dvddrive --medium $HOME/Downloads/nixos.iso && VBoxManage startvm nixos" ]]' "Windows: boots the ISO"
 check '[[ "$(vbox vm run nixos.iso in a vm)" == *"--audio-driver default --audio-controller hda --audio-enabled on --audio-out on --audio-in off"* ]]' "Windows: the vm has sound, and no microphone"
+check '[[ "$(vbox vm run Win11_24H2_English_x64.iso in a vm)" == *"--ostype Windows11_64 "*"--tpm-type 2.0 "*"--graphicscontroller vboxsvga "*"modifynvram Win11_24H2_English_x64 enrollmssignatures"*"--size 65536"* ]]' "Windows: a Windows ISO gets TPM 2.0, Secure Boot and 64 GB in VirtualBox"
 check '[[ "$(PATH="$SANDBOX/wgbin:$PATH" E_OS=windows vm run nixos.iso in a vm)" == "winget install --id Oracle.VirtualBox -e "*"&& e run ~/Downloads/nixos.iso in a vm" ]]' "Windows: no VirtualBox installs it first"
 rm -f "$SANDBOX/vbox.args"; vbox vmenv run run nixos.iso in a vm >/dev/null
 check 'grep -q "^createvm --name nixos" "$SANDBOX/vbox.args" && grep -q "^startvm nixos" "$SANDBOX/vbox.args"' "Windows: the steps run"
