@@ -297,7 +297,7 @@ BEGIN {
 }
 END {
   for (e = 1; e <= N; e++) {
-    me = 0; te = 0; real = 0; split("", used)
+    me = 0; te = 0; real = 0; said = 0; split("", used)
     for (j = 1; j <= nc[e]; j++) {
       # a word counts as much as its most common form ("devices/cards" as "devices")
       m = split(trim(con[e, j]), alts, " "); w = -1
@@ -305,13 +305,16 @@ END {
       if (!opt[e, j]) te += w
       hit = 0
       for (r = 1; r <= nr; r++) if (rs[r] != "" && index(con[e, j], " " rs[r] " ")) { used[r] = 1; hit = 1 }
-      if (hit) real += w
+      if (hit) { real += w; said++ }
       if (!hit) for (k = 1; k <= m; k++) if (alts[k] in implied) hit = 1
       if (hit) { me += w; if (opt[e, j]) te += w }
     }
     # your own words must say something more than "show" or "make"
     if (real < 1.5 || te == 0) continue
     texty = (tpl[e] ~ /\{text\}/); words = (tpl[e] ~ /\{name\}/) + (tpl[e] ~ /\{user\}/)
+    # {name} and {user} take any word, so a command that changes something
+    # needs two of its own words: "delete photos" is not "remove user photos"
+    if (words && flag[e] == "ask" && said < 2) continue
     free = ""; nfree = 0; ur = 0; xr = 0; twin = ""
     for (r = 1; r <= nr; r++) {
       if (rs[r] == "") continue

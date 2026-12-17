@@ -1383,6 +1383,8 @@ expect "shuf -i 1-50 -n 1"                        "random number up to 50"
 expect "systemd-analyze blame"                    "why is my boot slow"
 expect "useradd -m bob"                           "add user bob"
 expect "usermod -aG docker"                       "add me to the docker group"
+expect "userdel bob"                              "delete user bob"
+check '[[ "$(picked delete photos)" != *userdel* && "$(picked delete the cache)" != *userdel* && "$(picked wipe xyzzy)" != *userdel* ]]' "a word e doesn't know isn't taken for a user to delete"
 expect "grep -n -- todo notes.txt"                "search for todo in notes.txt"
 expect "wc -w my\\ notes.txt"                     'count words in "my notes.txt"'
 expect "wc -w <file>"                             "count the words in my file"
