@@ -229,6 +229,18 @@ _to_en() {
     out=("${seg[@]}")
   else
     read -ra tok <<< "$s"
+    if [[ "$E_UI_LANG" == ar ]]; then
+      # "آلة nixos الافتراضية" (nixos's virtual machine) has the name between
+      # the noun and its adjective: the name goes after both. An Arabic word
+      # there isn't a name: "آلة الطباعة الافتراضية" is the default printer
+      for (( i=0; i+2<${#tok[@]}; i++ )); do
+        [[ "${tok[i+1]}" == *[ء-ي]* ]] && continue
+        case "${tok[i]} ${tok[i+2]}" in
+          "آلة الافتراضية"|"الآلة الافتراضية") tok=("${tok[@]:0:i}" "الآلة" "الافتراضية" "${tok[@]:i+1:1}" "${tok[@]:i+3}") ;;
+          "جهاز الافتراضي"|"الجهاز الافتراضي") tok=("${tok[@]:0:i}" "الجهاز" "الافتراضي" "${tok[@]:i+1:1}" "${tok[@]:i+3}") ;;
+        esac
+      done
+    fi
     if [[ -n "$E_PARTICLES" ]]; then
       local -a sp=(); local part raw
       for raw in "${tok[@]}"; do

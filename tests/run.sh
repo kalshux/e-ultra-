@@ -894,8 +894,10 @@ BURNS
 VMB="$SANDBOX/vmbin"; FW="$SANDBOX/fw"; mkdir -p "$VMB" "$FW/usr/share/OVMF"
 cat > "$VMB/qemu-system-x86_64" <<STUB
 #!/bin/sh
+if [ "\$1" = -audiodev ] && [ "\$2" = help ]; then echo "Available audio drivers:"; for d in \${FAKE_QEMU_AUDIO:-none alsa pa pipewire sdl}; do echo "\$d"; done; exit 0; fi
 printf '%s\n' "\$@" > "$SANDBOX/qemu.args"
 if [ -n "\${FAKE_QEMU_ERR:-}" ]; then echo "qemu-system-x86_64: \$FAKE_QEMU_ERR" >&2; exit 1; fi
+case " \$* " in *" -audiodev "*) if [ -n "\${FAKE_QEMU_AUDIO_FAIL:-}" ]; then echo "qemu-system-x86_64: -audiodev pipewire,id=snd0: Could not create a backend for audiodev 'snd0'" >&2; exit 1; fi ;; esac
 sleep 3
 STUB
 cat > "$VMB/qemu-img" <<STUB
@@ -909,7 +911,7 @@ head -c 1024 /dev/zero > "$FW/usr/share/OVMF/OVMF_CODE_4M.fd"; head -c 540672 /d
 : > "$SANDBOX/kvm"; chmod 600 "$SANDBOX/kvm"
 printf 'MemTotal: 16303456 kB\n' > "$SANDBOX/meminfo"
 head -c 4096 /dev/zero > "$HOME/Downloads/Fedora Workstation 41.iso"
-vmenv() { PATH="$VMB:$PATH" DISPLAY=:0 E_FW_ROOT="${E_FW_ROOT:-$FW}" E_DEV_KVM="${E_DEV_KVM:-$SANDBOX/kvm}" E_PROC_MEMINFO="$SANDBOX/meminfo" E_VM_WAIT=1 "$@"; }
+vmenv() { PATH="$VMB:$PATH" DISPLAY=:0 E_FW_ROOT="${E_FW_ROOT:-$FW}" E_DEV_KVM="${E_DEV_KVM:-$SANDBOX/kvm}" E_PROC_MEMINFO="$SANDBOX/meminfo" E_VM_WAIT=1 XDG_RUNTIME_DIR="${VM_RT:-$SANDBOX/run}" PULSE_SERVER="" "$@"; }
 vm() { vmenv picked "$@"; }
 vm_says() { vmenv said "$@"; }
 check '[[ "$(vm run "Fedora Workstation 41.iso" in a vm)" == "qemu-system-x86_64 -name Fedora-Workstation-41 -machine q35 -accel kvm -cpu host -m 4096 -smp 4 "* ]]' "run an ISO in a vm: QEMU with KVM, 4 GB, 4 cores"
@@ -940,6 +942,12 @@ check '[[ "$(FAKE_QEMU_ERR="Failed to get write lock" vmenv run run "Fedora Work
 cp "$HOME/Downloads/Fedora Workstation 41.iso" "$HOME/Downloads/My Distro, v2.iso"
 vmenv run run "My Distro, v2.iso" in a vm >/dev/null
 check 'grep -qxF "file=$HOME/Downloads/My Distro,, v2.iso,media=cdrom,readonly=on" "$SANDBOX/qemu.args"' "a comma in the path is doubled for QEMU"
+# sound through PipeWire or PulseAudio, when QEMU has the driver and the sound server runs; no microphone
+mkdir -p "$SANDBOX/rt/pulse"; : > "$SANDBOX/rt/pipewire-0"; : > "$SANDBOX/rt/pulse/native"
+check '[[ "$(VM_RT=$SANDBOX/rt vm run nixos.iso in a vm)" == *"-audiodev pipewire,id=snd0 -device ich9-intel-hda -device hda-output,audiodev=snd0"* ]]' "the vm has sound through PipeWire"
+check '[[ "$(VM_RT=$SANDBOX/rt FAKE_QEMU_AUDIO="none pa" vm run nixos.iso in a vm)" == *"-audiodev pa,id=snd0"* ]]' "QEMU without PipeWire's driver: PulseAudio"
+check '[[ "$(vm run nixos.iso in a vm)" == qemu-system-x86_64* && "$(vm run nixos.iso in a vm)" != *audiodev* ]]' "no sound server: no sound, and the vm still starts"
+check '[[ "$(VM_RT=$SANDBOX/rt FAKE_QEMU_AUDIO_FAIL=1 vmenv run run nixos.iso in a vm)" == *"is running in its own window"* ]] && ! grep -q audiodev "$SANDBOX/qemu.args"' "sound that fails: the vm starts without it"
 # start and delete a vm by name
 rm -rf "$HOME/VMs"; mkdir -p "$HOME/VMs/ubuntu-24.04-desktop-amd64" "$HOME/VMs/debian-12"; touch "$HOME/VMs/ubuntu-24.04-desktop-amd64/disk.qcow2" "$HOME/VMs/debian-12/disk.qcow2"
 check '[[ "$(vm start the ubuntu vm)" == "qemu-system-x86_64 -name ubuntu-24.04-desktop-amd64 "* && "$(vm start the ubuntu vm)" != *cdrom* ]]' "start a vm by part of its name, without the ISO"
@@ -980,6 +988,7 @@ printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/wgbin/winget"; chmod +x "$SANDBOX/vboxb
 vbox() { PATH="$SANDBOX/vboxbin:$SANDBOX/wgbin:$PATH" E_OS=windows "$@"; }
 check '[[ "$(vbox vm run nixos.iso in a vm)" == "VBoxManage createvm --name nixos --ostype Linux_64 --basefolder $HOME/VMs --register && VBoxManage modifyvm nixos --memory 4096 --cpus 4 --firmware efi "* ]]' "Windows: a VirtualBox vm"
 check '[[ "$(vbox vm run nixos.iso in a vm)" == *"--type dvddrive --medium $HOME/Downloads/nixos.iso && VBoxManage startvm nixos" ]]' "Windows: boots the ISO"
+check '[[ "$(vbox vm run nixos.iso in a vm)" == *"--audio-driver default --audio-controller hda --audio-enabled on --audio-out on --audio-in off"* ]]' "Windows: the vm has sound, and no microphone"
 check '[[ "$(PATH="$SANDBOX/wgbin:$PATH" E_OS=windows vm run nixos.iso in a vm)" == "winget install --id Oracle.VirtualBox -e "*"&& e run ~/Downloads/nixos.iso in a vm" ]]' "Windows: no VirtualBox installs it first"
 rm -f "$SANDBOX/vbox.args"; vbox vmenv run run nixos.iso in a vm >/dev/null
 check 'grep -q "^createvm --name nixos" "$SANDBOX/vbox.args" && grep -q "^startvm nixos" "$SANDBOX/vbox.args"' "Windows: the steps run"
@@ -1011,6 +1020,10 @@ bn|nixos.iso চালিয়ে দেখো
 ko|nixos.iso 가상 머신에서 실행해
 ko|nixos.iso 체험해 봐
 VMS
+# Arabic puts a name between "virtual machine"'s two words, but "الافتراضية"
+# also means "default": an Arabic word there is no VM's name
+tr_ar() { ( E_UI_LANG="ar"; _E_LIB_DIR="$ROOT/lib"; source "$ROOT/lib/i18n.sh"; _lang_load ar; _to_en "$1" ) 2>&1; }
+check '[[ "$(tr_ar "شغل آلة nixos الافتراضية")" == "open the vm nixos" && "$(tr_ar "اطبع على آلة الطباعة الافتراضية")" != *vm* ]]' "Arabic: the name between noun and adjective, but only a name"
 # start or delete the nixos VM (made above), whichever side of "vm" the name is on
 while IFS='|' read -r vl vw vq; do
   : "$vw"
@@ -1023,6 +1036,8 @@ fr|rm -r ~/VMs/nixos|supprime la machine virtuelle nixos
 ru|qemu-system-x86_64 -name nixos |запусти виртуальную машину nixos
 zh|rm -r ~/VMs/nixos|删除虚拟机 nixos
 ar|qemu-system-x86_64 -name nixos |شغل الآلة الافتراضية nixos
+ar|qemu-system-x86_64 -name nixos |شغل آلة nixos الافتراضية
+ar|rm -r ~/VMs/nixos|احذف جهاز nixos الافتراضي
 hi|rm -r ~/VMs/nixos|nixos वर्चुअल मशीन हटाओ
 ur|qemu-system-x86_64 -name nixos |nixos ورچوئل مشین چلاؤ
 bn|qemu-system-x86_64 -name nixos |nixos ভার্চুয়াল মেশিন চালু করো

@@ -89,21 +89,38 @@ _e_vm_firmware() {
   echo "$first"
 }
 
+# sound for the VM, with no microphone: QEMU's arguments for PipeWire or
+# PulseAudio when QEMU has the driver and the sound server is running.
+# Nothing when there's neither, or _E_VM_MUTE is set (sound that failed).
+_e_vm_audio() {
+  local have drv="" rt="${XDG_RUNTIME_DIR:-/run/user/$EUID}"
+  [[ -z "${_E_VM_MUTE:-}" ]] || return 0
+  have=$("${E_VM_QEMU:-qemu-system-x86_64}" -audiodev help 2>/dev/null) || return 0
+  have=" ${have//$'\n'/ } "
+  if [[ "$have" == *" pipewire "* && -e "$rt/pipewire-0" ]]; then drv=pipewire
+  elif [[ "$have" == *" pa "* && ( -e "$rt/pulse/native" || -n "${PULSE_SERVER:-}" ) ]]; then drv=pa
+  fi
+  [[ -n "$drv" ]] || return 0
+  printf '%s\n' -audiodev "$drv,id=snd0" -device ich9-intel-hda -device hda-output,audiodev=snd0
+}
+
 # QEMU splits its options on commas: a comma in a file name is written twice
 _e_vm_qe() { printf '%s' "${1//,/,,}"; }
 
 # _e_vm_qemu_args NAME [ISO]: QEMU's arguments, one per line
 _e_vm_qemu_args() {
   local name="$1" iso="${2:-}" d fw
+  local -a snd=()
   d="$(_e_vm_dir)/$name"
   fw=$(_e_vm_firmware "$d/efivars.fd") || return 1
+  mapfile -t snd < <(_e_vm_audio)
   local -a a=(-name "$name" -machine q35)
   if _e_vm_kvm; then a+=(-accel kvm -cpu host); else a+=(-accel tcg -cpu max); fi
   a+=(-m "$(_e_vm_mem)" -smp "$(_e_vm_cpus)"
       -drive "if=pflash,format=raw,readonly=on,file=$(_e_vm_qe "${fw%|*}")"
       -drive "if=pflash,format=raw,file=$(_e_vm_qe "$d/efivars.fd")"
       -drive "file=$(_e_vm_qe "$d/disk.qcow2"),if=none,id=disk,format=qcow2" -device "nvme,drive=disk,serial=e-vm"
-      -device qemu-xhci -device usb-tablet -nic user)
+      -device qemu-xhci -device usb-tablet -nic user "${snd[@]}")
   [[ -z "$iso" ]] || a+=(-drive "file=$(_e_vm_qe "$iso"),media=cdrom,readonly=on")
   printf '%s\n' "${a[@]}"
 }
@@ -162,7 +179,8 @@ _e_vbox_steps() {
   d="$(_e_vm_dir)/$name"; vdi="$d/$name.vdi"
   if [[ ! -f "$d/$name.vbox" ]]; then
     _e_vbox_line createvm --name "$name" --ostype Linux_64 --basefolder "$(_winpath "$(_e_vm_dir)")" --register
-    _e_vbox_line modifyvm "$name" --memory "$(_e_vm_mem)" --cpus "$(_e_vm_cpus)" --firmware efi --graphicscontroller vmsvga --vram 128 --nic1 nat --mouse usbtablet --usbohci on
+    _e_vbox_line modifyvm "$name" --memory "$(_e_vm_mem)" --cpus "$(_e_vm_cpus)" --firmware efi --graphicscontroller vmsvga --vram 128 --nic1 nat --mouse usbtablet --usbohci on \
+      --audio-driver default --audio-controller hda --audio-enabled on --audio-out on --audio-in off
     _e_vbox_line createmedium disk --filename "$(_winpath "$vdi")" --size 30720
     _e_vbox_line storagectl "$name" --name SATA --add sata --controller IntelAhci --portcount 2
     _e_vbox_line storageattach "$name" --storagectl SATA --port 0 --device 0 --type hdd --medium "$(_winpath "$vdi")"
@@ -201,6 +219,10 @@ _e_vm_launch() {
   pid=$!
   sleep "${E_VM_WAIT:-2}"
   if ! kill -0 "$pid" 2>/dev/null; then
+    # sound that won't start shouldn't stop the VM: start it again without
+    if [[ -z "${_E_VM_MUTE:-}" && "$(<"$log")" == *audiodev* ]]; then
+      _E_VM_MUTE=1 _e_vm_launch "$@"; return
+    fi
     echo -e "  ${CR}$(_t "The VM didn't start:")${C0}"
     while IFS= read -r l; do echo "    $l"; done < <(tail -n 5 "$log")
     return 1
