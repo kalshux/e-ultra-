@@ -1023,6 +1023,11 @@ _everyday() {
     _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[5]}}"
   elif [[ "$i" =~ ^((make|create)${S}(an?${S})?${VM}${S}(from|with|for|of|out${S}of)${S})(.+\.iso)$ ]]; then
     _e_vm_lib; _ev_vm "${INPUT:${#BASH_REMATCH[1]}:${#BASH_REMATCH[6]}}"
+  # start or delete a VM by (part of) its name
+  elif [[ "$i" =~ ^(start|boot|run|open|launch)${S}(up${S})?(the${S}|my${S}|a${S})?((.+)${S})?(vm|virtual${S}machine)$ ]]; then
+    _e_vm_lib; _ev_vm_start "${BASH_REMATCH[5]}"
+  elif [[ "$i" =~ ^(delete|remove|erase)${S}(the${S}|my${S})?((.+)${S})?(vm|virtual${S}machine)$ ]]; then
+    _e_vm_lib; _ev_vm_delete "${BASH_REMATCH[4]}"
   # burn an ISO to a USB drive
   elif [[ "$INPUT" =~ ^(burn|flash|write|put|copy|image)${S}(the${S})?(iso${S}|image${S})?(.+\.(iso|img))(${S}(to|on|onto|in|into))?${S}(a${S}|the${S}|my${S})?${U}$ ]]; then
     m="${BASH_REMATCH[9]}"; [[ "$m" == /dev/* ]] || m=usb

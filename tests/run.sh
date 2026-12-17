@@ -925,6 +925,22 @@ check '[[ "$(FAKE_QEMU_ERR="Failed to get write lock" vmenv run run "Fedora Work
 cp "$HOME/Downloads/Fedora Workstation 41.iso" "$HOME/Downloads/My Distro, v2.iso"
 vmenv run run "My Distro, v2.iso" in a vm >/dev/null
 check 'grep -qxF "file=$HOME/Downloads/My Distro,, v2.iso,media=cdrom,readonly=on" "$SANDBOX/qemu.args"' "a comma in the path is doubled for QEMU"
+# start and delete a vm by name
+rm -rf "$HOME/VMs"; mkdir -p "$HOME/VMs/ubuntu-24.04-desktop-amd64" "$HOME/VMs/debian-12"; touch "$HOME/VMs/ubuntu-24.04-desktop-amd64/disk.qcow2" "$HOME/VMs/debian-12/disk.qcow2"
+check '[[ "$(vm start the ubuntu vm)" == "qemu-system-x86_64 -name ubuntu-24.04-desktop-amd64 "* && "$(vm start the ubuntu vm)" != *cdrom* ]]' "start a vm by part of its name, without the ISO"
+check '[[ "$(vm boot my debian-12 virtual machine)" == *"-name debian-12 "* ]]' "boot a vm by its whole name"
+check '[[ "$(vm_says start the arch vm)" == *"no VM called arch"*"debian-12"*"ubuntu-24.04-desktop-amd64"* ]]' "an unknown name lists the VMs"
+check '[[ "$(vm_says start the vm)" == *"More than one VM"* ]]' "several VMs and no name: says so in a dry run"
+check '[[ "$(printf "2\n" | vmenv bash "$E" start the vm 2>&1)" == *"Which VM?"* && "$(cat "$SANDBOX/qemu.args")" == *"-name"*"ubuntu-24.04-desktop-amd64"* ]]' "several VMs and no name: a menu"
+check '[[ "$(vm delete the debian vm)" == "rm -r ~/VMs/debian-12" ]]' "delete a vm"
+check '[[ "$(vm_says delete the debian vm)" == *"gone for good"* ]]' "delete says what's lost"
+run ultra set confirm_delete no >/dev/null
+check '[[ "$(vmenv run delete the debian vm)" == *"Run it?"* && -d "$HOME/VMs/debian-12" ]]' "deleting a vm always asks first"
+run ultra set confirm_delete yes >/dev/null
+check '[[ "$(echo y | vmenv bash "$E" delete the debian vm 2>&1)" == *"debian-12"* && ! -d "$HOME/VMs/debian-12" ]]' "yes deletes it"
+check '[[ "$(vm start the vm)" == *"-name ubuntu-24.04-desktop-amd64 "* ]]' "one vm left: start the vm starts it"
+rm -rf "$HOME/VMs"
+check '[[ "$(vm_says start the vm)" == *"no VMs yet"* ]]' "no VMs yet: says how to make one"
 
 # ── Hyprland ─────────────────────────────────────────────────────────────────
 HYB="$SANDBOX/hyprbin"; mkdir -p "$HYB" "$SANDBOX/hypics"

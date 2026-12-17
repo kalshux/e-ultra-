@@ -179,20 +179,109 @@ _e_vm_kvm_hint() {
   fi
 }
 
-# _ev_vm ISO: "run ISO in a vm" (sets CMD and the rest for e)
-_ev_vm() {
-  local iso name pkgs inst mb
-  _e_iso_path "$1"; iso="$_E_ISO"
-  name=$(_e_vm_name "$iso")
+# the VMs in ~/VMs, one name per line
+_e_vm_list() {
+  local -; set +f   # e matches with globbing off
+  local d
+  for d in "$(_e_vm_dir)"/*/; do
+    d="${d%/}"
+    if [[ -f "$d/disk.qcow2" || -f "$d/${d##*/}.vbox" ]]; then echo "${d##*/}"; fi
+  done
+  return 0
+}
+
+# _e_vm_pick WORDS VERB: sets _E_VM to the VM the words name: the one with that
+# name, else the only one whose name has every word. No words: the only VM.
+# More than one: a menu. VERB is for the example when e can't ask.
+_e_vm_pick() {
+  local words="$1" verb="$2" v w n ok all="" list=""
+  local -a vms=() hits=()
+  mapfile -t vms < <(_e_vm_list)
+  if (( ${#vms[@]} == 0 )); then
+    echo -e "  ${CR}e:${C0} $(_t 'You have no VMs yet. Make one with: e run linux.iso in a vm')"; exit 1
+  fi
+  for v in "${vms[@]}"; do all+="${all:+, }$v"; done
+  if [[ -z "$words" ]]; then hits=("${vms[@]}")
+  else
+    for v in "${vms[@]}"; do [[ "${v,,}" == "${words,,}" ]] && { _E_VM="$v"; return 0; }; done
+    for v in "${vms[@]}"; do
+      ok=1
+      for w in $words; do [[ "${v,,}" == *"${w,,}"* ]] || { ok=0; break; }; done
+      if (( ok )); then hits+=("$v"); fi
+    done
+  fi
+  if (( ${#hits[@]} == 0 )); then
+    echo -e "  ${CR}e:${C0} $(_t "There's no VM called %s. Your VMs: %s" "$words" "$all")"; exit 1
+  fi
+  if (( ${#hits[@]} == 1 )); then _E_VM="${hits[0]}"; return 0; fi
+  if $DRY_RUN; then
+    for v in "${hits[@]}"; do list+="${list:+, }$v"; done
+    echo -e "  ${CY}$(_t 'More than one VM matches: %s. Say which one, like: %s' "$list" "e $verb the ${hits[0]} vm")${C0}"; exit 1
+  fi
+  n=$(helper_box "e: VM" "$(_t 'Which VM?')" "${hits[@]}")
+  (( n > 0 )) || { echo "   $(_t 'Cancelled. Nothing was changed.')"; exit 0; }
+  _E_VM="${hits[n-1]}"
+}
+
+# _e_vm_start NAME: starts a VM again, without its ISO
+_e_vm_start() { _e_vm_launch "$1"; }
+
+# _e_vm_delete NAME
+_e_vm_delete() {
+  rm -rf -- "$(_e_vm_dir)/${1:?}" || return 1
+  _t 'Deleted the %s VM.' "$1"; echo
+}
+
+# before a VM starts: a screen to show it on, and a word about KVM.
+# Status 1 when QEMU or its firmware has to be installed first (_E_VM_INST is how).
+_ev_vm_ready() {
+  local pkgs
   if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
     echo -e "  ${CR}e:${C0} $(_t "A VM needs a screen to show on, and there isn't one here.")"; exit 1
   fi
   _e_vm_kvm_hint
-  if ! _e_vm_need; then
-    pkgs=$(_e_vm_pkgs) || { echo -e "  ${CR}e:${C0} $(_t "e can't install QEMU on this system. Install QEMU and OVMF, then try again.")"; exit 1; }
-    inst=$(_pkg install "$pkgs")
-    CMD="$inst && _e_vm_run $(_q "$iso")"
-    X_SHOW="$inst && e run $(_human_path "$iso") in a vm"
+  _e_vm_need && return 0
+  pkgs=$(_e_vm_pkgs) || { echo -e "  ${CR}e:${C0} $(_t "e can't install QEMU on this system. Install QEMU and OVMF, then try again.")"; exit 1; }
+  _E_VM_INST=$(_pkg install "$pkgs")
+  return 1
+}
+
+# _ev_vm_start WORDS: "start the WORDS vm"
+_ev_vm_start() {
+  local name
+  _e_vm_pick "$1" start; name="$_E_VM"
+  if ! _ev_vm_ready; then
+    CMD="$_E_VM_INST && _e_vm_start $(_q "$name")"
+    X_SHOW="$_E_VM_INST && e start the $name vm"
+    INTENT="x-install"; IS_DESTRUCTIVE=true
+    _X 'Installs QEMU to run virtual machines, then starts the %s VM.' "$name"
+    return 0
+  fi
+  CMD="_e_vm_start $(_q "$name")"
+  X_SHOW=$(_e_vm_show "$name")
+  INTENT="x-vm"
+  _X 'Starts the %s virtual machine again, without the ISO.' "$name"
+}
+
+# _ev_vm_delete WORDS: "delete the WORDS vm". It always asks first.
+_ev_vm_delete() {
+  local name size="" _r
+  _e_vm_pick "$1" delete; name="$_E_VM"
+  read -r size _r < <(du -sh -- "$(_e_vm_dir)/$name" 2>/dev/null) || true
+  CMD="_e_vm_delete $(_q "$name")"
+  X_SHOW="rm -r $(_human_path "$(_e_vm_dir)/$name")"
+  INTENT="x-vm-delete"; IS_DESTRUCTIVE=true
+  _X 'Deletes the %s virtual machine and its disk (%s). Whatever is installed in it is gone for good.' "$name" "${size:-?}"
+}
+
+# _ev_vm ISO: "run ISO in a vm" (sets CMD and the rest for e)
+_ev_vm() {
+  local iso name mb
+  _e_iso_path "$1"; iso="$_E_ISO"
+  name=$(_e_vm_name "$iso")
+  if ! _ev_vm_ready; then
+    CMD="$_E_VM_INST && _e_vm_run $(_q "$iso")"
+    X_SHOW="$_E_VM_INST && e run $(_human_path "$iso") in a vm"
     INTENT="x-install"; IS_DESTRUCTIVE=true
     _X 'Installs QEMU to run virtual machines, then runs %s in one.' "${iso##*/}"
     return 0
