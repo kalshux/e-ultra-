@@ -339,6 +339,44 @@ When more than one USB drive is plugged in, `e` asks which one in a menu:
 
 `e` only writes to USB drives. It refuses a disk that isn't removable and the drive your system runs from. It always asks before writing, even if you turned off the other questions. "flash", "write" and "make a bootable usb from nixos.iso" work too.
 
+## Trying an ISO
+
+`e try` asks what to do with an ISO:
+
+```
+$ e try nixos.iso
+
+  ╭──────────────────────────────────────────────────────────╮
+  │  e: nixos.iso                                            │
+  ├──────────────────────────────────────────────────────────┤
+  │  Run it in a virtual machine, or put it on a USB stick?  │
+  ├──────────────────────────────────────────────────────────┤
+  │  1)  Run it in a virtual machine                         │
+  │  2)  Put it on a USB stick to install it on a computer   │
+  │  q)  cancel                                              │
+  ╰──────────────────────────────────────────────────────────╯
+```
+
+Plain `e try` takes the newest ISO in Downloads or the folder you're in. "open nixos.iso" and "install nixos.iso" ask the same question, and the USB choice works as in [Writing an ISO to a USB drive](#writing-an-iso-to-a-usb-drive).
+
+To go straight to a virtual machine:
+
+```
+$ e run nixos.iso in a vm
+   → qemu-system-x86_64 -name nixos -machine q35 -accel kvm -cpu host -m 4096 -smp 4 …
+     Runs nixos.iso in a virtual machine: 4 GB memory, 4 CPU cores, 30 GB disk. The VM keeps what you install on it.
+  The nixos VM is running in its own window. Start it again later with: e start the nixos vm
+```
+
+On Linux the VM runs in QEMU with UEFI firmware (OVMF), and with KVM when the computer has it. If QEMU isn't there, `e` installs it first, after asking. On Windows it uses VirtualBox, installed with winget. A VM gets half the computer's memory up to 4 GB, half its CPU cores up to 4, and a 30 GB disk that only takes up the space that's written to it.
+
+Each VM lives in `~/VMs`, so what you install in it is still there next time:
+
+- `e start the nixos vm` starts it again, without the ISO. Part of the name is enough.
+- `e delete the nixos vm` deletes it and its disk. It always asks first.
+
+If KVM is off or you can't use it yet, `e` says how to fix it. Over SSH, with no screen to show the VM on, it says so instead of starting one.
+
 ## Android apps
 
 `e install f droid` sets up [Waydroid](https://waydro.id), which runs Android apps on Linux, and then installs F-Droid inside it. `e install the play store` sets up Waydroid with Google's apps instead, and then you sign in. `e set up waydroid` just sets up Waydroid.
