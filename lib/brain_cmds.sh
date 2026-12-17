@@ -147,7 +147,7 @@ download file url | curl -LO {url} | Downloads {url} into this folder. | ask
 show mac address | ip link | Shows the hardware (MAC) address of each network device. | safe
 show wifi password | nmcli device wifi show-password | Shows the password of the Wi-Fi you are on. | ask
 show wifi signal/strength | nmcli -f IN-USE,SSID,SIGNAL,BARS device wifi | Shows how strong each Wi-Fi network is. | safe
-connect wifi network | nmcli --ask device wifi connect {name} | Joins the Wi-Fi network {name} (asks for its password). | ask
+connect/join wifi network | nmcli --ask device wifi connect {name} | Joins the Wi-Fi network {name} (asks for its password). | ask
 show neighbors/devices network | ip neigh | Lists the devices your computer has seen on this network. | safe
 show port | ss -ltnup sport = :{port} | Shows which program is using port {port}. | safe
 stop/free port app? | fuser -k {port}/tcp | Closes the program using port {port}. | ask

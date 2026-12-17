@@ -102,11 +102,13 @@ file == 1 {
 }
 /^[a-z]+$/ { known[$0] = 1 }
 END {
-  text = ENVIRON["BRAIN_TEXT"]; protect = ENVIRON["BRAIN_KEEP"]
+  text = ENVIRON["BRAIN_TEXT"]; protect = ENVIRON["BRAIN_KEEP"]; names = ENVIRON["BRAIN_NAMES"]
   nt = split(text, orig, " ")
   for (i = 1; i <= nt; i++) {
     k = keyof(orig[i]); key[i] = k; fixed[i] = k
-    if (k == "" || (k in known) || k ~ /[^a-z]/ || index(protect, " " k " ") || inflected(k)) continue
+    # a name ("called n") is neither a typo nor slang
+    isname[i] = index(names, " " i " ") > 0
+    if (isname[i] || k == "" || (k in known) || k ~ /[^a-z]/ || index(protect, " " k " ") || inflected(k)) continue
     L = length(k); if (L < 3) continue
     lim = (L >= 8) ? 2 : 1; best = ""; bd = lim + 1
     for (j = 1; j <= ntg; j++) {
@@ -124,6 +126,8 @@ END {
     hit = 0
     for (n = maxn; n >= 1 && !hit; n--) {
       if (i + n - 1 > nt) continue
+      nm = 0; for (m = 0; m < n; m++) if (isname[i + m]) nm = 1
+      if (nm) continue
       p = fixed[i]; for (m = 1; m < n; m++) p = p " " fixed[i + m]
       if (!(p in map) || (start[p] && out != "")) continue
       c = map[p]
@@ -138,7 +142,7 @@ END {
 
 # _brain_rewrite TEXT: the request in words e knows (the same text if nothing changed)
 _brain_rewrite() {
-  local keep=" " w out rest="${1//’/\'}"
+  local keep=" " namepos=" " w out prev="" rest="${1//’/\'}" i=0
   local -a toks=()
   local next_re='^[[:space:]]*("[^"]*"|'\''[^'\'']*'\''|[^[:space:]]+)(.*)$'
   while [[ "$rest" =~ $next_re ]]; do
@@ -147,12 +151,16 @@ _brain_rewrite() {
     [[ "$w" == \"*\" || "$w" == \'*\' ]] && w="${w// /$'\001'}"
     toks+=("$w")
   done
-  # files, folders and commands on this computer keep their names
+  # files, folders and commands on this computer keep their names, and so
+  # does the word after "called" or "named"
   for w in "${toks[@]}"; do
+    i=$(( i + 1 ))
     if [[ "$w" == */* || -e "$w" ]] || type -P -- "${w,,}" &>/dev/null; then keep+="${w,,} "; fi
+    [[ "${prev,,}" == called || "${prev,,}" == named ]] && namepos+="$i "
+    prev="$w"
   done
   out=$(printf '%s\n' "$E_BRAIN_WORDS" |
-    BRAIN_TEXT="${toks[*]}" BRAIN_KEEP="$keep" awk -v q="'" "$_BRAIN_REWRITE_AWK" - "$_BRAIN_DIR/brain_english.sh") || return 1
+    BRAIN_TEXT="${toks[*]}" BRAIN_KEEP="$keep" BRAIN_NAMES="$namepos" awk -v q="'" "$_BRAIN_REWRITE_AWK" - "$_BRAIN_DIR/brain_english.sh") || return 1
   printf '%s\n' "${out//$'\001'/ }"
 }
 

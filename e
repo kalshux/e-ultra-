@@ -1252,8 +1252,9 @@ if [[ -z "$CMD" ]]; then
   elif [[ "$I" =~ ^reinstall[[:space:]]+(.+)$ ]]; then
     PKG=$(_pkg_list "${BASH_REMATCH[1]}") && CMD="$(_pkg remove "$PKG") && $(_pkg install "$PKG")"
     IS_DESTRUCTIVE=true; INTENT="reinstall"
-  elif [[ "$I" =~ ^(uninstall|remove|purge|get[[:space:]]rid[[:space:]]of)[[:space:]]+(.+)$ ]]; then
-    _what="${BASH_REMATCH[2]}"
+  elif [[ "$I" =~ ^(uninstall|remove|purge|get[[:space:]]rid[[:space:]]of)[[:space:]]+(.+)$ ]] && _what="${BASH_REMATCH[2]}" &&
+       ! [[ "$_what" =~ ^(the[[:space:]]+)?(user|account|user[[:space:]]+account)[[:space:]]+[^[:space:]]+$ ]]; then
+    # "remove user bob" is a user account (e's command dictionary), not packages
     if _fp=$(_e_flatpak_id "$_what"); then PKG="$_what"; CMD="flatpak uninstall -y $(_q "$_fp")"
     else PKG=$(_pkg_list "$_what") && CMD=$(_pkg remove "$PKG"); fi
     IS_DESTRUCTIVE=true; INTENT="package-remove"

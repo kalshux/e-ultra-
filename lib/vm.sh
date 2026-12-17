@@ -19,7 +19,10 @@ _e_vm_name() {
     if [[ "$c" == [A-Za-z0-9._-] ]]; then out+="$c"; dash=0
     elif (( ! dash )); then out+="-"; dash=1; fi
   done
-  out="${out#-}"; out="${out%-}"
+  # no dot or dash at either end: ".." is no folder name, ".x" is a hidden
+  # one, and Windows drops a dot at the end of one
+  while [[ "$out" == [.-]* ]]; do out="${out:1}"; done
+  while [[ "$out" == *[.-] ]]; do out="${out%?}"; done
   echo "${out:-vm}"
 }
 
