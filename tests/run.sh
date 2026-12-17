@@ -846,6 +846,8 @@ check '[[ "$(burn_says burn downloads/nixos.iso to usb)" != *"No such file"* ]]'
 check '[[ "$(burn write downloads/nixos.iso to /dev/sdb)" == *"of=/dev/sdb"* ]]' "write to a named drive"
 check '[[ "$(burn_says burn downloads/nixos.iso to /dev/sda)" == *"not a USB drive"* ]]' "refuses a drive that isn't removable"
 check '[[ "$(burn_says burn downloads/missing.iso to usb)" == *"find"*"missing.iso"* ]]' "says when the ISO isn't there"
+check '[[ "$(burn burn nixos.iso to usb)" == "dd if=$HOME/Downloads/nixos.iso of=/dev/sdb"* ]]' "a file named alone is found in Downloads"
+check '[[ "$(burn_says burn e-os-x86_64.iso to usb)" == *"find"*"e-os-x86_64.iso"* ]]' "a file name with e-os in it isn't read as Portuguese"
 echo 1 > "$SB/sda/removable"
 check '[[ "$(burn_says burn downloads/nixos.iso to usb)" == *"/dev/sda"*"/dev/sdb"* ]]' "two USB drives: asks which one"
 pick() { printf '%s\nn\n' "$1" | E_SYS_BLOCK="$SB" E_PROC_MOUNTS="$SANDBOX/mounts" bash "$E" burn downloads/nixos.iso to usb 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }

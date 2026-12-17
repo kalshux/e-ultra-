@@ -110,9 +110,14 @@ _detect_lang() {
     *[ٹڈڑںےہھکگیپچ]*) echo ur; return ;;
     *[؀-ۿ]*)     _ar_or_ur "$s"; return ;;
   esac
-  local -a w=() lw=" ${s,,} "
+  local -a w=() lw=" ${s,,} " t
   # "e os" and "e ultra" are names, not the Portuguese word for "and"
-  lw="${lw// e os / }"; lw="${lw// e ultra / }"
+  lw="${lw// e os / }"; lw="${lw// e-os / }"; lw="${lw// e ultra / }"
+  # file names, paths and numbers ("e-os-x86_64.iso") are no language
+  read -ra w <<< "$lw"; lw=""
+  for t in "${w[@]}"; do
+    [[ "$t" == */* || "$t" == *_* || "$t" == *[0-9]* || "$t" =~ [a-z0-9]\.[a-z0-9] ]] || lw+=" $t"
+  done
   read -ra w <<< "${lw//-/ }"
   # words only one language uses count 10, shared ones (es/pt "instala") 1.
   # A tie goes to the system language, then to the first in the list.

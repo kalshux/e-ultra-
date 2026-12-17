@@ -428,6 +428,11 @@ _ev_burn() {
     fi
   fi
   iso=$(_path "$1")
+  if [[ ! -f "$iso" && "$1" != */* ]]; then
+    # a file named alone is usually a download
+    d=$(_xdg DOWNLOAD Downloads 2>/dev/null) || d="$HOME/Downloads"
+    [[ -f "$d/$1" ]] && iso="$d/$1"
+  fi
   if [[ ! -f "$iso" ]]; then echo -e "  ${CR}e:${C0} $(_t "Can't find %s." "$1")"; exit 1; fi
   mapfile -t drives < <(_e_usb_drives)
   if [[ "$target" == /dev/* ]]; then
