@@ -326,11 +326,27 @@ _e_vbox_do() {
 # Windows waits a few seconds for a key before it starts from the ISO
 _e_vm_win_hint() { echo -e "  ${CD}$(_t 'To install Windows, click the VM window and press a key when it says "Press any key to boot from CD or DVD".')${C0}"; }
 
+# _e_vm_running NAME: the VM's QEMU from an earlier start is still running
+_e_vm_running() {
+  local p s
+  [[ -r "$(_e_vm_dir)/$1/qemu.pid" ]] && p=$(<"$(_e_vm_dir)/$1/qemu.pid") || return 1
+  [[ "$p" =~ ^[0-9]+$ ]] && kill -0 "$p" 2>/dev/null || return 1
+  if [[ -r "/proc/$p/stat" ]]; then
+    # a process that ended but wasn't collected yet (a zombie) isn't running
+    s=$(<"/proc/$p/stat"); s="${s##*) }"; [[ "${s%% *}" != Z ]] || return 1
+    [[ "$(<"/proc/$p/comm")" == *qemu* ]]
+  else
+    [[ "$(ps -o comm= -p "$p" 2>/dev/null)" == *qemu* ]]
+  fi
+}
+
 # _e_vm_launch NAME [ISO]: starts QEMU on its own and checks it's still running a moment later
 _e_vm_launch() {
   local name="$1" iso="${2:-}" d log pid l q="${E_VM_QEMU:-qemu-system-x86_64}"
   local -a args
   d="$(_e_vm_dir)/$name"; log="$d/qemu.log"
+  # its disk is in use: a second QEMU would only fail on it
+  if _e_vm_running "$name"; then echo "  $(_t 'The %s VM is already running.' "$name")"; return 0; fi
   mapfile -t args < <(_e_vm_qemu_args "$name" "$iso")
   (( ${#args[@]} )) || return 1
   # a Windows VM's TPM starts first
@@ -354,6 +370,7 @@ _e_vm_launch() {
     while IFS= read -r l; do echo "    $l"; done < <(tail -n 5 "$log")
     return 1
   fi
+  echo "$pid" > "$d/qemu.pid"
   echo "  $(_t 'The %s VM is running in its own window. Start it again later with: %s' "$name" "e start the $name vm")"
   if [[ -d "$d/tpm" && -n "$iso" ]]; then _e_vm_win_hint; fi
 }
@@ -447,6 +464,9 @@ _e_vm_start() { if $_E_WIN; then _e_vbox_do "$1" -; else _e_vm_launch "$1"; fi; 
 # _e_vm_delete NAME
 _e_vm_delete() {
   local vbox
+  if _e_vm_running "$1"; then
+    echo -e "  ${CR}e:${C0} $(_t 'The %s VM is running. Close its window, then delete it.' "$1")"; return 1
+  fi
   if $_E_WIN && [[ -f "$(_e_vm_dir)/$1/$1.vbox" ]] && vbox=$(_e_vbox); then
     "$vbox" unregistervm "$1" --delete || return 1
   fi

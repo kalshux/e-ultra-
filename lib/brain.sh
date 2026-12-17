@@ -569,6 +569,12 @@ _brain_raw() {
   (( ${#_BA[@]} == 1 )) && [[ "$w1" == *[[:space:]]* ]] && return 1
   _e_runnable "$w1" || return 1
   [[ "$_E_RAW_NOT" == *" ${w1,,} "* ]] && return 1
+  # "git undo last commit" talks about git: git has no command called undo.
+  # When git can't list its commands, it stays a git command
+  if [[ "$w1" == git && ${#_BA[@]} -gt 1 ]] && _e_english "${_BA[1],,}"; then
+    local subs; subs=" $(git --list-cmds=main,others,alias,nohelpers 2>/dev/null | tr '\n' ' ') "
+    [[ "$subs" != "  " && "$subs" != *" ${_BA[1]} "* ]] && return 1
+  fi
   if [[ "$_E_RAW_TEXT" == *" $w1 "* ]]; then
     (( ${#_BA[@]} > 1 )) || return 1
   else

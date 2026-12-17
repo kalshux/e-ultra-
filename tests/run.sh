@@ -794,10 +794,120 @@ expect_says "thumbnail"                              "free up some space"
 expect "apt-get clean"                               "clear the cache"
 says "Run it?"                                    change my hostname to box
 
+# ── 2.0: everyday requests worded other ways ─────────────────────────────────
+for q in "show me the processes" "list processes" "what processes are running" "what programs are running" "show all processes"; do
+  expect "ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -21" "$q"
+done
+cd "$HOME/Documents" || exit 1
+touch old.tmp
+expect "find . -type f -name \*.tmp -not -path '*/.*' -print -delete"     "delete all .tmp files here"
+expect_says "Nothing matches"                        "delete all .log files here"
+rm -f old.tmp
+cd "$HOME" || exit 1
+expect "find $HOME/Downloads -type f -name \*.log -not -path"              "remove the .log files in downloads"
+touch "$HOME/Downloads/old.bak" "$HOME/Downloads/old.tmp"
+expect "find $HOME/Downloads -type f -name \*.bak -not -path"              "delete files with extension .bak in downloads"
+expect "find $HOME/Downloads -type f -name \*.tmp -not -path"              "delete the files .tmp in downloads"
+check '[[ "$(E_LANG=es picked "borra los archivos .tmp en descargas")" == "find $HOME/Downloads -type f -name \*.tmp -not -path"* ]]' "delete by ending in es"
+rm -f "$HOME/Downloads/old.bak" "$HOME/Downloads/old.tmp"
+expect_says "not bulk-deleting files in your home folder." "delete all .tmp files here"
+expect_says "not bulk-deleting"                      "delete all .tmp files in /"
+expect "pkill -9 -x sleep"                           "sleep is frozen"
+expect "pkill -9 -x sleep"                           "sleep is not responding"
+expect "pkill -9 -x sleep"                           "sleep froze"
+expect_not "pkill"                                   "my computer is frozen"
+for q in "reconnect wifi" "reconnect to the wifi" "turn wifi off and on" "turn the wifi off and on again" "turn off and on the wifi"; do
+  expect "nmcli radio wifi off && sleep 2 && nmcli radio wifi on" "$q"
+done
+expect "systemctl restart NetworkManager"            "restart the wifi"
+expect "systemctl restart NetworkManager"            "restart the network"
+expect "systemctl restart NetworkManager"            "restart networking"
+for q in "clean up my system" "clean my computer" "clean up" "cleanup disk" "clean up the disk" "clean up my pc"; do
+  expect_says "What do you want to clean?" "$q"
+done
+expect_says "thumbnail"                              "free up disk space"
+expect "zip -r $HOME/Documents.zip Documents"        "make a backup of my documents"
+expect "zip -r $HOME/Documents.zip Documents"        "create a backup of documents"
+expect "grep -rIl --exclude-dir=.git -i -- hello ." "search for hello in all files here"
+expect "grep -rIl --exclude-dir=.git -i -- hello ." "find hello in files here"
+expect "grep -rIl --exclude-dir=.git -i -- hello $HOME/Documents" "search hello in the files in documents"
+expect "grep -rIl --exclude-dir=.git -i -- hello $HOME/Downloads" "look for hello in every file in downloads"
+expect "grep -rIl --exclude-dir=.git -i -- hello ." "search for the word hello in all files"
+expect "shutdown +30"                                "schedule a shutdown in 30 minutes"
+expect "shutdown -r +60"                             "schedule a restart in 1 hour"
+for q in "show the programs" "show me the programs" "list my apps" "show apps" "list all programs"; do
+  expect "apt-mark showmanual" "$q"
+done
+expect "ls ~/.config/autostart"                      "show startup programs"
+expect "shutdown -r +5"                              "schedule a reboot in 5 min"
+expect "git reset --soft HEAD~1"                     git undo last commit
+expect "git status"                                  git status
+# a typo in a git command goes to git, which says what it meant (when git is here)
+if command -v git >/dev/null; then expect "git staus" git staus; fi
+
 # ── 1.5: the new requests in other languages ─────────────────────────────────
 expect "show-password"      "cuál es la contraseña del wifi"
 expect "autoremove"         "borra los paquetes sin usar"
 expect "sleep 300"          "pon un temporizador de 5 minutos"
+# "processes" is processes in every language, and app names in each language's own script
+while IFS='|' read -r pl pq; do
+  check '[[ "$(E_LANG=$pl picked "$pq")" == "ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -21" ]]' "processes in $pl: $pq"
+done <<'PROCS'
+es|muestra los procesos
+fr|affiche les processus
+pt|mostra os processos
+ru|покажи процессы
+zh|显示进程
+ar|اعرض العمليات
+ko|프로세스 보여줘
+PROCS
+check '[[ "$(E_LANG=fr picked "tue le processus sleep")" == "pkill -9 -x sleep" ]]' "kill a process in fr"
+check '[[ "$(E_LANG=pt picked "mata o processo sleep")" == "pkill -9 -x sleep" ]]' "kill a process in pt"
+check '[[ "$(E_LANG=es picked "cierra el proceso sleep")" == "pkill -x sleep" ]]' "close a process in es"
+while IFS='|' read -r al aw aq; do
+  check '[[ "$(E_LANG=$al picked "$aq")" == *"$aw"* ]]' "app name in $al: $aq"
+done <<'APPS'
+zh|firefox|安装火狐
+zh|telegram|安装电报
+ko|firefox|파이어폭스 설치해줘
+ko|Chrome|크롬 설치해줘
+ru|telegram|установи телеграм
+ru|steam|установи стим
+ar|firefox|ثبت فايرفوكس
+ar|discord|ثبت ديسكورد
+hi|firefox|फ़ायरफ़ॉक्स इंस्टॉल करो
+hi|steam|स्टीम इंस्टॉल करो
+bn|firefox|ফায়ারফক্স ইনস্টল করো
+ur|firefox|فائر فاکس انسٹال کرو
+APPS
+while IFS='|' read -r wl wq; do
+  check '[[ "$(E_LANG=$wl picked "$wq")" == "nmcli radio wifi off && sleep 2 && nmcli radio wifi on" ]]' "reconnect wifi in $wl: $wq"
+done <<'WIFI'
+fr|reconnecte le wifi
+es|reconecta el wifi
+pt|reconecta o wifi
+ru|переподключи вайфай
+zh|重新连接wifi
+ko|와이파이 다시 연결해줘
+ar|أعد الاتصال بالواي فاي
+hi|वाईफाई फिर से कनेक्ट करो
+bn|ওয়াইফাই আবার কানেক্ট করো
+ur|وائی فائی دوبارہ کنیکٹ کرو
+WIFI
+while IFS='|' read -r fl fq; do
+  check '[[ "$(E_LANG=$fl picked "$fq")" == "pkill -9 -x sleep" ]]' "a frozen program in $fl: $fq"
+done <<'FROZEN'
+fr|sleep ne répond plus
+es|sleep no responde
+pt|sleep travou
+ru|sleep завис
+zh|sleep卡死了
+ko|sleep 응답 없음
+ar|sleep لا يستجيب
+hi|sleep हैंग हो गया
+bn|sleep হ্যাং হয়ে গেছে
+ur|sleep ہینگ ہو گیا
+FROZEN
 expect "apt-mark"           "mostra os pacotes instalados"
 expect "radio wifi off"     "désactive le wifi"
 expect "ss -tlnp"           "какие порты открыты"
@@ -899,7 +1009,7 @@ printf '%s\n' "\$@" > "$SANDBOX/qemu.args"
 if (: >&3) 2>/dev/null; then echo open > "$SANDBOX/qemu.fd3"; fi
 if [ -n "\${FAKE_QEMU_ERR:-}" ]; then echo "qemu-system-x86_64: \$FAKE_QEMU_ERR" >&2; exit 1; fi
 case " \$* " in *" -audiodev "*) if [ -n "\${FAKE_QEMU_AUDIO_FAIL:-}" ]; then echo "qemu-system-x86_64: -audiodev pipewire,id=snd0: Could not create a backend for audiodev 'snd0'" >&2; exit 1; fi ;; esac
-sleep 3
+sleep \${FAKE_QEMU_LIFE:-3}
 STUB
 cat > "$VMB/qemu-img" <<STUB
 #!/bin/sh
@@ -922,6 +1032,8 @@ printf 'MemTotal: 16303456 kB\n' > "$SANDBOX/meminfo"
 head -c 4096 /dev/zero > "$HOME/Downloads/Fedora Workstation 41.iso"
 vmenv() { PATH="$VMB:$PATH" DISPLAY=:0 E_FW_ROOT="${E_FW_ROOT:-$FW}" E_DEV_KVM="${E_DEV_KVM:-$SANDBOX/kvm}" E_PROC_MEMINFO="$SANDBOX/meminfo" E_VM_WAIT=1 XDG_RUNTIME_DIR="${VM_RT:-$SANDBOX/run}" PULSE_SERVER="" "$@"; }
 vm() { vmenv picked "$@"; }
+# the stand-in QEMU of an earlier check stops, so the next start is a fresh one
+vmgone() { pkill -f -- "$VMB/qemu-system-x86_64" 2>/dev/null; sleep 0.3; true; }
 vm_says() { vmenv said "$@"; }
 check '[[ "$(vm run "Fedora Workstation 41.iso" in a vm)" == "qemu-system-x86_64 -name Fedora-Workstation-41 -machine q35 -accel kvm -cpu host -m 4096 -smp 4 "* ]]' "run an ISO in a vm: QEMU with KVM, 4 GB, 4 cores"
 check '[[ "$(vm run "Fedora Workstation 41.iso" in a vm)" == *"OVMF_CODE_4M.fd"*"efivars.fd"*"disk.qcow2"*"media=cdrom"* ]]' "the vm boots with UEFI from the ISO"
@@ -945,8 +1057,14 @@ vmenv run run "Fedora Workstation 41.iso" in a vm >/dev/null
 check '[[ -f "$HOME/VMs/Fedora-Workstation-41/disk.qcow2" && -f "$HOME/VMs/Fedora-Workstation-41/efivars.fd" ]]' "the vm gets a disk and its own UEFI settings"
 check 'grep -qx "30G" "$SANDBOX/qemu-img.args"' "the disk is 30 GB"
 echo installed > "$HOME/VMs/Fedora-Workstation-41/disk.qcow2"; rm -f "$SANDBOX/qemu-img.args"
+# a vm that's running isn't started a second time, or deleted
+vmgone; FAKE_QEMU_LIFE=30 vmenv run start the fedora vm >/dev/null; rm -f "$SANDBOX/qemu.args"
+check '[[ "$(vmenv run start the fedora vm)" == *"The Fedora-Workstation-41 VM is already running."* && ! -f "$SANDBOX/qemu.args" ]]' "a vm that's already running isn't started twice"
+check '[[ "$(echo y | vmenv bash "$E" delete the fedora vm 2>&1)" == *"The Fedora-Workstation-41 VM is running. Close its window, then delete it."* && -f "$HOME/VMs/Fedora-Workstation-41/disk.qcow2" ]]' "a vm that's running isn't deleted"
+vmgone
 check 'vmenv run run "Fedora Workstation 41.iso" in a vm | grep -q "^  The Fedora-Workstation-41 VM is running in its own window"' "says the vm is running, indented like e's other lines"
 check '[[ "$(cat "$HOME/VMs/Fedora-Workstation-41/disk.qcow2")" == installed && ! -f "$SANDBOX/qemu-img.args" ]]' "running the ISO again keeps the vm's disk"
+vmgone
 check '[[ "$(FAKE_QEMU_ERR="Failed to get write lock" vmenv run run "Fedora Workstation 41.iso" in a vm)" == *"didn'"'"'t start"*"write lock"* ]]' "QEMU's error is shown when it doesn't start"
 cp "$HOME/Downloads/Fedora Workstation 41.iso" "$HOME/Downloads/My Distro, v2.iso"
 vmenv run run "My Distro, v2.iso" in a vm >/dev/null
@@ -984,7 +1102,7 @@ check '[[ ! -f "$SANDBOX/qemu.fd3" && ! -f "$SANDBOX/swtpm.fd3" ]]' "QEMU and sw
 check '[[ "$W11" == *"Press any key to boot from CD or DVD"* ]]' "a Windows vm: says to press a key to start from the ISO"
 check '[[ "$(vm start the win11 vm)" == *"-device tpm-crb,tpmdev=tpm0"* && "$(vm start the win11 vm)" != *cdrom* ]]' "a Windows vm keeps its TPM when it starts again"
 rm -f "$SANDBOX/swtpm.args"; printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s"\necho "swtpm: Could not open TPM state" >&2; exit 1\n' "$SANDBOX/swtpm.args" > "$SANDBOX/swtpm-fail"; chmod +x "$SANDBOX/swtpm-fail"
-rm -f "$SANDBOX/qemu.args"
+rm -f "$SANDBOX/qemu.args"; vmgone
 check '[[ "$(E_VM_SWTPM=$SANDBOX/swtpm-fail vmenv run start the win11 vm)" == *"didn'"'"'t start"*"Could not open TPM state"* && ! -f "$SANDBOX/qemu.args" ]]' "a TPM that won't start: says why, and QEMU doesn't start"
 # start and delete a vm by name
 rm -rf "$HOME/VMs"; mkdir -p "$HOME/VMs/ubuntu-24.04-desktop-amd64" "$HOME/VMs/debian-12"; touch "$HOME/VMs/ubuntu-24.04-desktop-amd64/disk.qcow2" "$HOME/VMs/debian-12/disk.qcow2"

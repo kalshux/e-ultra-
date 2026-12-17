@@ -1070,6 +1070,9 @@ _everyday() {
     [[ "$i" == *" on"* || "$i" =~ ^(enable|open) ]] && m=on || m=off
     CMD="nmcli radio wifi $m"; INTENT="x"
     [[ $m == on ]] && _X 'Turns Wi-Fi on.' || _X 'Turns Wi-Fi off.'
+  # "reconnect wifi", "turn the wifi off and on again"
+  elif [[ "$i" =~ ^reconnect(${S}to)?(${S}the|${S}my)?${S}wi-?fi$|^(turn|switch)${S}(the${S}|my${S})?wi-?fi${S}off${S}and${S}(back${S})?on(${S}again)?$|^(turn|switch)${S}off${S}and${S}(back${S})?on${S}(the${S}|my${S})?wi-?fi$ ]]; then
+    CMD="nmcli radio wifi off && sleep 2 && nmcli radio wifi on"; INTENT="x"; _X 'Turns Wi-Fi off and on again.'
   elif [[ "$i" =~ ^(turn|switch)${S}(on|off)${S}(the${S})?bluetooth$|^(turn|switch)${S}(the${S})?bluetooth${S}(on|off)$|^(enable|disable|close|open)${S}(the${S})?bluetooth$ ]]; then
     [[ "$i" == *" on"* || "$i" =~ ^(enable|open) ]] && m=on || m=off
     if [[ $m == on ]]; then CMD="bluetoothctl power on 2>/dev/null || rfkill unblock bluetooth"; _X 'Turns Bluetooth on.'
@@ -1217,7 +1220,8 @@ _everyday() {
     [[ "$w" == hyprland ]] && CMD="hyprctl version | head -1"
     INTENT="x"; _X 'Shows which version of %s you have.' "$w"
   # packages
-  elif [[ "$i" =~ ^(list|show)(${S}(all|me))?(${S}(my|the))?${S}installed${S}(packages|apps|programs|software)$|what${S}(packages|apps|programs|software)${S}(are${S}installed|do${S}i${S}have(${S}installed)?)$|^installed${S}packages$ ]]; then
+  elif [[ "$i" =~ ^(list|show)(${S}(all|me))?(${S}(my|the))?${S}installed${S}(packages|apps|programs|software)$|what${S}(packages|apps|programs|software)${S}(are${S}installed|do${S}i${S}have(${S}installed)?)$|^installed${S}packages$ ||
+          "$i" =~ ^(list|show)(${S}me)?(${S}all)?(${S}(my|the))?${S}(apps|programs|applications|software)$ ]]; then
     CMD=$(_pkg_more list) || return 1; INTENT="x"; _X 'Lists the packages you installed.'
   elif [[ "$i" =~ how${S}many${S}(packages|apps|programs)(${S}(are|do${S}i${S}have))?(${S}installed)?$ ]]; then
     CMD=$(_pkg_more count) || return 1; INTENT="x"; _X 'Counts the installed packages.'
@@ -1245,6 +1249,13 @@ _everyday() {
     [[ "$w" =~ ^(this|the${S}current|my${S}current)${S}(folder|directory)$|^here$ ]] && w="."
     loc=$(_path "$w")
     CMD="du -sh $(_q "$loc")"; INTENT="disk"
+  # "search for hello in all files here", "find hello in the files in documents"
+  elif [[ "$i" =~ ^(search|look|find|grep)${S}(for${S})?(.+)${S}in${S}(((all|the)${S})?(the${S})?files|every${S}file|any${S}file)(${S}here|${S}in${S}(.+))?$ ]]; then
+    w="${BASH_REMATCH[3]}"; loc=$(_path "${BASH_REMATCH[-1]:-.}")
+    [[ "$w" =~ ^(the${S})?(word|text|phrase|string)${S}(.+)$ ]] && w="${BASH_REMATCH[3]}"
+    w="${w#[\"\']}"; w="${w%[\"\']}"
+    CMD="grep -rIl --exclude-dir=.git -i -- $(_q "$w") $(_q "$loc") 2>/dev/null | head -50"; INTENT="x"
+    _X 'Lists the files in %s that contain "%s".' "$(_human_path "$loc")" "$w"
   elif [[ "$i" =~ ^(search|look)${S}(for${S})?(the${S})?(word|text|phrase|string)${S}(.+)${S}in${S}(.+)$ ]]; then
     w="${BASH_REMATCH[5]}"; w="${w#[\"\']}"; w="${w%[\"\']}"; loc=$(_path "${BASH_REMATCH[6]}")
     CMD="grep -rIl --exclude-dir=.git -i -- $(_q "$w") $(_q "$loc") 2>/dev/null | head -50"; INTENT="x"

@@ -841,8 +841,10 @@ if [[ -z "$CMD" ]]; then
     [[ -n "$_nl" ]] || _nl=10
     [[ "$_which" == last ]] && CMD="tail -n ${_nl} $(_q "$TARGET")" || CMD="head -n ${_nl} $(_q "$TARGET")"
     INTENT="view-lines"
-  elif [[ "$INPUT" =~ ^([Zz]ip|[Cc]ompress|[Aa]rchive|[Bb]ack[[:space:]]?up)[[:space:]]+(up[[:space:]]+)?(my[[:space:]]+|the[[:space:]]+)?(.+[^[:space:]])$ ]]; then
-    _src="${BASH_REMATCH[4]}"; _src="${_src% folder}"; _src="${_src% directory}"
+  elif [[ "$INPUT" =~ ^([Zz]ip|[Cc]ompress|[Aa]rchive|[Bb]ack[[:space:]]?up)[[:space:]]+(up[[:space:]]+)?(my[[:space:]]+|the[[:space:]]+)?(.+[^[:space:]])$ ||
+          "$INPUT" =~ ^([Mm]ake|[Cc]reate|[Tt]ake|[Dd]o)[[:space:]]+(a[[:space:]]+)?([Bb]ackup|[Bb]ack-up|[Zz]ip|[Zz]ip[[:space:]]+file|[Aa]rchive)[[:space:]]+(copy[[:space:]]+)?(of|from)[[:space:]]+(my[[:space:]]+|the[[:space:]]+)?(.+[^[:space:]])$ ]]; then
+    # the last group is the file or folder in both
+    _src="${BASH_REMATCH[-1]}"; _src="${_src% folder}"; _src="${_src% directory}"
     SRC=$(_path "$_src")
     [[ -e "$SRC" ]] || { echo -e "  ${CR}e:${C0} $(_t "there's no file or folder called %s" "${CB}${SRC}${C0}")"; exit 1; }
     _base=$(basename "$SRC"); _parent=$(dirname "$SRC")
@@ -920,7 +922,10 @@ fi
 
 # ── SHOW / LIST ───────────────────────────────────────────────────────────────
 if [[ -z "$CMD" ]]; then
-  if   [[ "$I" =~ (whats|what.s|show|list|display)[[:space:]]+(me[[:space:]]+)?(running|active|open)[[:space:]]*(process|app|task|program) || "$I" =~ ^(what.s|whats|what[[:space:]]+is)[[:space:]]+running$ ]]; then
+  # "show me the processes", "what programs are running": a process is running by being one
+  if   [[ "$I" =~ (whats|what.s|show|list|display)[[:space:]]+(me[[:space:]]+)?(running|active|open)[[:space:]]*(process|app|task|program) || "$I" =~ ^(what.s|whats|what[[:space:]]+is)[[:space:]]+running$ ||
+          "$I" =~ ^(show|list|display)[[:space:]]+(me[[:space:]]+)?((the|all|all[[:space:]]+the|my)[[:space:]]+)?(process|processes|tasks)$ ||
+          "$I" =~ ^(what|which)[[:space:]]+(process|processes|programs|apps|tasks)[[:space:]]+(are[[:space:]]+)?(running|open)(\?)?$ ]]; then
     CMD="ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -21"; INTENT="process"
   elif [[ "$I" =~ (eating.*(ram|memory)|most memory|most ram|top memory|highest memory) ]]; then
     CMD="ps -eo pid,user,%mem,rss,comm --sort=-%mem | head -11"; INTENT="process"
@@ -976,19 +981,28 @@ if [[ -z "$CMD" ]]; then
       [[ "$_no_loc" == *" $word "* ]] && { FTYPE="$word"; break; }
     done
     [[ -n "$FTYPE" && ! "$_no_loc" =~ [[:space:]](files|file)[[:space:]] && ! "$FTYPE" =~ s$ ]] && FTYPE=""
+    # "delete all .tmp files here": the files with that ending
+    FEXT=""
+    # "the files .tmp" (Spanish and French word order), "files with extension .bak"
+    if [[ "$_no_loc" =~ [[:space:]]\*?\.([a-z0-9]{1,10})[[:space:]]+files?[[:space:]] ||
+          "$_no_loc" =~ [[:space:]]files?[[:space:]]+(with[[:space:]]+(the[[:space:]]+)?(extension|ending)[[:space:]]+)?\*?\.([a-z0-9]{1,10})[[:space:]] ]]; then
+      FEXT="${BASH_REMATCH[-1]}"; FTYPE=""
+    fi
     SIZE_FIND=""
     if parse_size "$I"; then
       SIZE_OP=$(size_op "$I")
       [[ -n "$SIZE_OP" ]] && SIZE_FIND=$(size_arg "$SIZE_OP")
     fi
     LOC=$(extract_location "$INPUT"); extract_time "$I"
-    if [[ -n "$FTYPE" || -n "$SIZE_FIND" || -n "${MTIME_ARG:-}" ]]; then
+    if [[ -n "$FTYPE" || -n "$FEXT" || -n "$SIZE_FIND" || -n "${MTIME_ARG:-}" ]]; then
       if _protected_path "$LOC"; then
-        echo -e "  ${CR}e:${C0} $(_t 'not bulk-deleting files in %s. Name a folder like downloads or /tmp.' "$LOC")"
+        _lp="$LOC"; [[ "$_lp" == . ]] && _lp="$PWD"
+        echo -e "  ${CR}e:${C0} $(_t 'not bulk-deleting files in %s. Name a folder like downloads or /tmp.' "$(_human_path "$_lp")")"
         exit 1
       fi
       DEL_FIND="find $(_q "$LOC") -type f"
       [[ -n "$FTYPE" ]]           && DEL_FIND+=" \( $(filetype_patterns "$FTYPE") \)"
+      [[ -n "$FEXT" ]]            && DEL_FIND+=" -name $(_q "*.$FEXT")"
       [[ -n "$SIZE_FIND" ]]       && DEL_FIND+=" ${SIZE_FIND}"
       [[ -n "${MTIME_ARG:-}" ]]   && DEL_FIND+=" -mtime ${MTIME_ARG}"
       DEL_FIND+=" -not -path '*/.*'"
@@ -1080,12 +1094,15 @@ fi
 # ── RESTART / SHUTDOWN ────────────────────────────────────────────────────────
 _PC="(the[[:space:]]+|my[[:space:]]+|this[[:space:]]+)?(computer|pc|system|machine|laptop|device)"
 if [[ -z "$CMD" ]]; then
+  # "schedule a shutdown in 30 minutes" is "shutdown in 30 minutes"
+  _PW="$I"
+  [[ "$I" =~ ^schedule[[:space:]]+((a|the)[[:space:]]+)?(shut[[:space:]]?down|reboot|restart)[[:space:]]+(.+)$ ]] && _PW="${BASH_REMATCH[3]} ${BASH_REMATCH[4]}"
   if   [[ "$I" =~ ^(cancel|abort|stop)[[:space:]]+(the[[:space:]]+)?(shutdown|reboot|restart) ]]; then
     CMD="sudo shutdown -c"; INTENT="power-cancel"
-  elif [[ "$I" =~ ^(shut[[:space:]]?down|power[[:space:]]off|turn[[:space:]]off|poweroff|reboot|restart)([[:space:]]+${_PC})?[[:space:]]+(in[[:space:]]+|after[[:space:]]+)?([0-9]+)[[:space:]]*(minutes?|mins?|m|hours?|hrs?|h)$ ]]; then
+  elif [[ "$_PW" =~ ^(shut[[:space:]]?down|power[[:space:]]off|turn[[:space:]]off|poweroff|reboot|restart)([[:space:]]+${_PC})?[[:space:]]+(in[[:space:]]+|after[[:space:]]+)?([0-9]+)[[:space:]]*(minutes?|mins?|m|hours?|hrs?|h)$ ]]; then
     MINS="${BASH_REMATCH[6]}"
     [[ "${BASH_REMATCH[7]}" == h* ]] && MINS=$(( MINS * 60 ))
-    [[ "$I" =~ ^(reboot|restart) ]] && CMD="sudo shutdown -r +${MINS}" || CMD="sudo shutdown +${MINS}"
+    [[ "$_PW" =~ ^(reboot|restart) ]] && CMD="sudo shutdown -r +${MINS}" || CMD="sudo shutdown +${MINS}"
     IS_DESTRUCTIVE=true; INTENT="power-later"
   elif [[ "$I" =~ ^(restart|reboot)([[:space:]]+now)?([[:space:]]+${_PC})?([[:space:]]+now)?$ ]]; then
     CMD="sudo reboot"; IS_DESTRUCTIVE=true; INTENT="power-reboot"
@@ -1162,9 +1179,14 @@ if [[ -z "$CMD" ]]; then
   FORCE=false
   [[ "$I" =~ (force|-9|won.t close|frozen|not responding|hung) ]] && FORCE=true
   # "kill whatever is on port 3000" is about a port, not a program called whatever
-  if [[ -z "${KILL_NAME:-}" && ! "$I" =~ port[[:space:]]+[0-9]+ && "$I" =~ ^(force[[:space:]]+)?(kill|close|quit|exit|end|stop)[[:space:]]+(-[a-z0-9]+[[:space:]]+)*(the[[:space:]]+)?((process|program|app|application)[[:space:]]+)?([a-z0-9_.+-]+)([[:space:]].*)?$ ]]; then
+  if [[ -z "${KILL_NAME:-}" && ! "$I" =~ port[[:space:]]+[0-9]+ && "$I" =~ ^(force[[:space:]]+)?(kill|close|quit|exit|end|stop)[[:space:]]+(-[a-z0-9]+[[:space:]]+)*(the[[:space:]]+)?((process|processes|program|app|application)[[:space:]]+)?([a-z0-9_.+-]+)([[:space:]].*)?$ ]]; then
     KILL_NAME="${BASH_REMATCH[7]}"
     [[ "$KILL_NAME" == -* ]] && KILL_NAME=""
+  fi
+  # "firefox is frozen", "firefox is not responding": force it closed
+  if [[ -z "${KILL_NAME:-}" && "$I" =~ ^([a-z0-9_.+-]+)[[:space:]]+((is|has)[[:space:]]+)?(frozen|froze|stuck|hung|hanging|not[[:space:]]+responding|unresponsive|locked[[:space:]]+up)$ ]] &&
+     _fz="${BASH_REMATCH[1]}" && ! [[ "$_fz" =~ ^(it|this|everything|computer|pc|laptop|system|screen|mouse|keyboard|desktop|machine)$ ]]; then
+    KILL_NAME="$_fz"; FORCE=true
   fi
   # "kill 1234": a process number
   if [[ "${KILL_NAME:-}" =~ ^[0-9]+$ && "$I" =~ ^(force[[:space:]]+)?kill[[:space:]] ]]; then
@@ -1434,7 +1456,9 @@ if [[ -z "$CMD" ]]; then
     exec bash "$SELF" "${SVC_ACTION}" "${SVC_NAME}"
   fi
 
-  if [[ "$I" =~ ^(clean|cleanup|clean[[:space:]]up|clear[[:space:]]up|free[[:space:]]up[[:space:]](space|disk|disk[[:space:]]space))$ ]]; then
+  # "clean up", "clean my computer", "clean up the disk": ask what to clean
+  if [[ "$I" =~ ^(clean|cleanup|clean[[:space:]]up|clear[[:space:]]up|free[[:space:]]up[[:space:]](space|disk|disk[[:space:]]space))$ ||
+        "$I" =~ ^(clean|cleanup|clean[[:space:]]+up)[[:space:]]+((the|my)[[:space:]]+)?(system|computer|pc|laptop|machine|disk|drive|hard[[:space:]]+drive|ssd)$ ]]; then
     SEL=$(helper_box "e: $(_t 'clean up')" "$(_t 'What do you want to clean?')" \
       "$(_t 'Temp files in /tmp')" \
       "$(_t 'Package cache (downloaded installers)')" \
