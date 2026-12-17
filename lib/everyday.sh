@@ -390,7 +390,7 @@ _e_burn() {
   done < "${E_PROC_MOUNTS:-/proc/mounts}"
   _e_sudo dd if="$iso" of="$dev" bs=4M status=progress conv=fsync oflag=direct || return 1
   sync
-  _t 'Done. You can unplug the USB drive now.'; echo
+  echo "  $(_t 'Done. You can unplug the USB drive now.')"
 }
 _e_sudo() {
   if (( EUID == 0 )); then "$@"

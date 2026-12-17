@@ -182,7 +182,7 @@ _e_vbox_do() {
   mkdir -p "$(_e_vm_dir)" || return 1
   mapfile -t steps < <(_e_vbox_steps "$@")
   for l in "${steps[@]}"; do eval "\"\$vbox\" $l" || return 1; done
-  _t 'The %s VM is running in its own window. Start it again later with: %s' "$1" "e start the $1 vm"; echo
+  echo "  $(_t 'The %s VM is running in its own window. Start it again later with: %s' "$1" "e start the $1 vm")"
 }
 
 # _e_vm_launch NAME [ISO]: starts QEMU on its own and checks it's still running a moment later
@@ -202,7 +202,7 @@ _e_vm_launch() {
     while IFS= read -r l; do echo "    $l"; done < <(tail -n 5 "$log")
     return 1
   fi
-  _t 'The %s VM is running in its own window. Start it again later with: %s' "$name" "e start the $name vm"; echo
+  echo "  $(_t 'The %s VM is running in its own window. Start it again later with: %s' "$name" "e start the $name vm")"
 }
 
 # _e_vm_run ISO: makes the VM the first time (disk and UEFI settings), then starts it from the ISO
@@ -295,7 +295,7 @@ _e_vm_delete() {
     "$vbox" unregistervm "$1" --delete || return 1
   fi
   rm -rf -- "$(_e_vm_dir)/${1:?}" || return 1
-  _t 'Deleted the %s VM.' "$1"; echo
+  echo "  $(_t 'Deleted the %s VM.' "$1")"
 }
 
 # before a VM starts: a screen to show it on, and a word about KVM.

@@ -925,7 +925,7 @@ vmenv run run "Fedora Workstation 41.iso" in a vm >/dev/null
 check '[[ -f "$HOME/VMs/Fedora-Workstation-41/disk.qcow2" && -f "$HOME/VMs/Fedora-Workstation-41/efivars.fd" ]]' "the vm gets a disk and its own UEFI settings"
 check 'grep -qx "30G" "$SANDBOX/qemu-img.args"' "the disk is 30 GB"
 echo installed > "$HOME/VMs/Fedora-Workstation-41/disk.qcow2"; rm -f "$SANDBOX/qemu-img.args"
-vmenv run run "Fedora Workstation 41.iso" in a vm >/dev/null
+check 'vmenv run run "Fedora Workstation 41.iso" in a vm | grep -q "^  The Fedora-Workstation-41 VM is running in its own window"' "says the vm is running, indented like e's other lines"
 check '[[ "$(cat "$HOME/VMs/Fedora-Workstation-41/disk.qcow2")" == installed && ! -f "$SANDBOX/qemu-img.args" ]]' "running the ISO again keeps the vm's disk"
 check '[[ "$(FAKE_QEMU_ERR="Failed to get write lock" vmenv run run "Fedora Workstation 41.iso" in a vm)" == *"didn'"'"'t start"*"write lock"* ]]' "QEMU's error is shown when it doesn't start"
 cp "$HOME/Downloads/Fedora Workstation 41.iso" "$HOME/Downloads/My Distro, v2.iso"
