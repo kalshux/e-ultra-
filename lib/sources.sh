@@ -6,7 +6,7 @@
 #   e install htop from ubuntu      a distrobox called e-ubuntu, added to your menu
 
 declare -A E_BOX_IMAGE=(
-  [ubuntu]=docker.io/library/ubuntu:24.04
+  [ubuntu]=docker.io/library/ubuntu:latest
   [debian]=docker.io/library/debian:stable
   [fedora]=registry.fedoraproject.org/fedora:latest
   [opensuse]=registry.opensuse.org/opensuse/tumbleweed:latest
@@ -81,18 +81,22 @@ _src_aur_helper() {
   return 1
 }
 
-# yay isn't in the Arch repos, so build yay-bin from the AUR once
+# yay isn't in the Arch repos, so build yay-bin from the AUR once (or paru-bin,
+# the other helper, if yay can't be built)
 _src_get_yay() {
-  local REPLY d
+  local REPLY d p
   printf '   %s %s ' "$(_t 'Installing from the AUR needs a helper called yay. Install yay now?')" "$(_t '[y/N]')"
   _tty_read REPLY n
   _is_yes "$REPLY" || { _t 'Cancelled. Nothing was changed.'; echo; return 1; }
   sudo pacman -S --needed --noconfirm git base-devel || return 1
-  d=$(mktemp -d) || return 1
-  if git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$d/yay-bin" && (cd "$d/yay-bin" && makepkg -si --noconfirm); then
-    rm -rf "$d"; return 0
-  fi
-  rm -rf "$d"; return 1
+  for p in yay-bin paru-bin; do
+    d=$(mktemp -d) || return 1
+    if git clone --depth 1 "https://aur.archlinux.org/$p.git" "$d/$p" && (cd "$d/$p" && makepkg -si --noconfirm); then
+      rm -rf "$d"; return 0
+    fi
+    rm -rf "$d"
+  done
+  return 1
 }
 
 _src_aur() {
@@ -107,7 +111,7 @@ _src_aur() {
     _t "AUR packages can't be built as root. Run e as your normal user."; echo
     return 1
   fi
-  h=$(_src_aur_helper) || { _src_get_yay || return 1; h=yay; }
+  h=$(_src_aur_helper) || { _src_get_yay || return 1; h=$(_src_aur_helper) || h=yay; }
   "$h" -S --needed "$name"
 }
 

@@ -231,8 +231,18 @@ if __name__ == "__main__":
 TPL
 }
 
-# the local model to ask (e ultra set ai_model NAME)
-_codegen_model() { echo "${E_SET[ai_model]:-qwen2.5-coder}"; }
+# the local model to ask: the one you picked (e ultra set ai_model NAME). Left at
+# the default, qwen2.5-coder, when this computer has other models but not that
+# one: the first one it has (no big download, and it works if the default is
+# ever retired)
+_codegen_model() {
+  local m="${E_SET[ai_model]:-qwen2.5-coder}" have
+  if [[ "$m" == qwen2.5-coder ]] && command -v ollama &>/dev/null; then
+    have=$(ollama list 2>/dev/null | awk 'NR > 1 && $1 != "" { print $1 }') || have=""
+    if [[ -n "$have" ]] && ! grep -q '^qwen2\.5-coder\(:\|$\)' <<< "$have"; then m="${have%%$'\n'*}"; fi
+  fi
+  printf '%s\n' "$m"
+}
 
 # start the Ollama server if it isn't running, and download the model the first time
 _codegen_ollama_ready() {

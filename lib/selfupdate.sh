@@ -8,6 +8,7 @@
 
 E_UPDATE_REPO="${E_UPDATE_REPO:-kalshux/e-ultra-}"
 E_UPDATE_API="${E_UPDATE_API:-https://api.github.com/repos/$E_UPDATE_REPO/releases/latest}"
+E_UPDATE_PAGE="${E_UPDATE_PAGE:-https://github.com/$E_UPDATE_REPO/releases/latest}"
 E_UPDATE_DL="${E_UPDATE_DL:-https://github.com/$E_UPDATE_REPO/releases/download}"
 E_UPDATE_TARBALL="${E_UPDATE_TARBALL:-https://github.com/$E_UPDATE_REPO/archive/refs/tags/v%s.tar.gz}"
 
@@ -39,12 +40,20 @@ _e_fetch() {
   fi
 }
 
-# the newest release, without the v (fails when offline)
+# the newest release, without the v (fails when offline): GitHub's API, or
+# where its releases page sends you when the API says no (it answers 60
+# questions an hour for each address)
 _e_latest_version() {
-  local j v
-  j=$(_e_fetch "$E_UPDATE_API" 2>/dev/null) || return 1
-  v=$(printf '%s' "$j" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1)
-  v="${v%\"}"; v="${v##*\"}"; v="${v#v}"
+  local j v=""
+  if j=$(_e_fetch "$E_UPDATE_API" 2>/dev/null); then
+    v=$(printf '%s' "$j" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1)
+    v="${v%\"}"; v="${v##*\"}"
+  fi
+  if [[ -z "$v" ]] && command -v curl &>/dev/null; then
+    v=$(curl -fsSIL -o /dev/null -w '%{url_effective}' --connect-timeout "${E_FETCH_TIMEOUT:-10}" --max-time 30 "$E_UPDATE_PAGE" 2>/dev/null) || v=""
+    if [[ "$v" == */releases/tag/* ]]; then v="${v##*/releases/tag/}"; else v=""; fi
+  fi
+  v="${v#v}"
   [[ "$v" =~ ^[0-9][0-9A-Za-z.+~-]*$ ]] || return 1
   echo "$v"
 }

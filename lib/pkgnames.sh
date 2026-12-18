@@ -96,6 +96,104 @@ ardour|ardour|ardour|ardour8|ardour|-
 teams-for-linux|aur:teams-for-linux|-|-|teams-for-linux|com.github.IsmaelMartinez.teams_for_linux
 '
 
+# Commands that projects' instructions tell you to type ("make install", "cargo
+# build"), and the package that has each, for when the command isn't installed
+# yet. Columns: the command (comma separated) | pacman | apt | dnf | nix. "-"
+# means that system has no package that gives the command this name (Debian's
+# fd is called fdfind). Other systems use a package with the command's name.
+E_CMD_TABLE='
+make|make|make|make|gnumake
+cmake|cmake|cmake|cmake|cmake
+meson|meson|meson|meson|meson
+ninja|ninja|ninja-build|ninja-build|ninja
+gcc,cc|gcc|gcc|gcc|gcc
+g++,c++|gcc|g++|gcc-c++|gcc
+clang,clang++|clang|clang|clang|clang
+gdb|gdb|gdb|gdb|gdb
+autoconf,autoreconf,autoheader|autoconf|autoconf|autoconf|autoconf
+automake,aclocal|automake|automake|automake|automake
+libtool,libtoolize|libtool|libtool|libtool|libtool
+pkg-config,pkgconf|pkgconf|pkg-config|pkgconf-pkg-config|pkg-config
+git|git|git|git|git
+curl|curl|curl|curl|curl
+wget|wget|wget|wget|wget
+unzip|unzip|unzip|unzip|unzip
+zip|zip|zip|zip|zip
+jq|jq|jq|jq|jq
+rsync|rsync|rsync|rsync|rsync
+tmux|tmux|tmux|tmux|tmux
+vim|vim|vim|vim-enhanced|vim
+nvim|neovim|neovim|neovim|neovim
+htop|htop|htop|htop|htop
+fzf|fzf|fzf|fzf|fzf
+ffmpeg,ffprobe|ffmpeg|ffmpeg|ffmpeg-free|ffmpeg
+rg|ripgrep|ripgrep|ripgrep|ripgrep
+fd|fd|-|fd-find|fd
+bat|bat|-|bat|bat
+gh|github-cli|gh|gh|gh
+ssh,scp,sftp,ssh-keygen|openssh|openssh-client|openssh-clients|openssh
+sqlite3|sqlite|sqlite3|sqlite|sqlite
+python|python|python-is-python3|python3|python3
+python3|python|python3|python3|python3
+pip,pip3|python-pip|python3-pip|python3-pip|python3Packages.pip
+pipx|python-pipx|pipx|pipx|pipx
+node,nodejs|nodejs|nodejs|nodejs|nodejs
+npm,npx|npm|npm|nodejs-npm|nodejs
+yarn|yarn|-|yarnpkg|yarn
+pnpm|pnpm|-|-|pnpm
+deno|deno|-|-|deno
+go,gofmt|go|golang-go|golang|go
+cargo|rust|cargo|cargo|cargo
+rustc|rust|rustc|rust|rustc
+rustup|rustup|rustup|rustup|rustup
+java,javac,jar|jdk-openjdk|default-jdk|java-latest-openjdk-devel|jdk
+mvn|maven|maven|maven|maven
+gradle|gradle|gradle|-|gradle
+ruby,irb|ruby|ruby|ruby|ruby
+gem|rubygems|ruby|rubygems|ruby
+bundle,bundler|ruby-bundler|ruby-bundler|rubygem-bundler|bundler
+php|php|php-cli|php-cli|php
+composer|composer|composer|composer|-
+perl|perl|perl|perl|perl
+lua|lua|lua5.4|lua|lua
+zig|zig|-|zig|zig
+docker|docker|docker.io|moby-engine|docker
+docker-compose|docker-compose|docker-compose|docker-compose|docker-compose
+podman|podman|podman|podman|podman
+flatpak|flatpak|flatpak|flatpak|flatpak
+'
+
+# _cmd_known NAME: true if NAME is one of the commands in E_CMD_TABLE
+_cmd_known() {
+  [[ -n "$1" && "$1" != *[,\|[:space:]]* ]] || return 1
+  [[ "$E_CMD_TABLE" =~ (^|$'\n'|,)"$1"(,|\|) ]]
+}
+
+# _cmd_pkg NAME: the package that has the command NAME on this system: the one
+# E_CMD_TABLE names, or else a package with the command's own name. Fails if
+# there isn't one ("-" in the table, or no such package).
+_cmd_pkg() {
+  local c="$1" line col v rc
+  local -a f
+  case "${E_PKG_MGR:-}" in
+    pacman) col=2 ;; apt) col=3 ;; dnf) col=4 ;; nix|nix-env) col=5 ;; *) col=0 ;;
+  esac
+  if _cmd_known "$c"; then
+    while IFS= read -r line; do
+      [[ -n "$line" && ",${line%%|*}," == *",$c,"* ]] || continue
+      IFS='|' read -ra f <<< "$line"
+      if (( col )); then v="${f[col-1]}"; [[ "$v" != - ]] && echo "$v"; [[ "$v" != - ]]; return; fi
+      break
+    done <<< "$E_CMD_TABLE"
+    # a system the table has no column for: the package with the command's
+    # name, unless the package manager says there isn't one
+    rc=0; _pkg_exists "$c" || rc=$?
+    (( rc != 1 )) && echo "$c"
+    (( rc != 1 )); return
+  fi
+  _pkg_exists "$c" && echo "$c"
+}
+
 # 0 = exists, 1 = doesn't exist, 2 = can't tell (no package list, offline, unknown manager)
 _pkg_exists() {
   local p="$1" out
@@ -135,9 +233,11 @@ _pkg_exists() {
   esac
 }
 
-# what the table says for a typed name on this system (fails if it's not in the table)
+# what the table says for a typed name on this system (fails if it's not in the table).
+# With "live": a package this system doesn't have (renamed since, moved to the
+# AUR, or in a repository that isn't turned on) is Flathub's copy, if there is one
 _pkg_table() {
-  local want="$1" col line aliases v canon
+  local want="$1" live="${2:-}" col line aliases v canon rc
   local -a f
   case "${E_PKG_MGR:-}" in
     pacman) col=2 ;; apt) col=3 ;; dnf) col=4 ;; nix|nix-env) col=5 ;; *) col=0 ;;
@@ -157,7 +257,11 @@ _pkg_table() {
       @claude|@ollama) echo "$v" ;;
       aur:*)    echo "@aur:${v#aur:}" ;;
       -)        if [[ "${f[5]}" != "-" ]]; then echo "@flatpak:${f[5]}"; else echo "@missing:${canon// /_}"; fi ;;
-      *)        echo "$v" ;;
+      *)        if [[ -n "$live" && "${f[5]:--}" != - && "${E_PKG_MGR:-}" != brew ]]; then
+                  rc=0; _pkg_exists "$v" || rc=$?
+                  if (( rc == 1 )); then echo "@from:${want// /_}=flathub @flatpak:${f[5]}"; return 0; fi
+                fi
+                echo "$v" ;;
     esac
     return 0
   done <<< "$E_PKG_TABLE"
@@ -186,7 +290,7 @@ _pkg_install_cmd() {
       @typo:*)    t="${t#@typo:}"; t="${t//_/ }"
                   echo -e "  ${CD}$(_t 'Taking "%s" to mean %s.' "${t%%=*}" "${t#*=}")${C0}" >&2 ;;
       # not in this system's packages, but Flathub or the AUR has it
-      @from:*)    t="${t#@from:}"; nw="${t%%=*}"
+      @from:*)    t="${t#@from:}"; nw="${t%%=*}"; nw="${nw//_/ }"
                   if [[ "${t#*=}" == aur ]]; then echo -e "  ${CD}$(_t "%s isn't in the Arch packages, but the AUR has it." "$nw")${C0}" >&2
                   else echo -e "  ${CD}$(_t "%s isn't in your system's packages. Flathub has it." "$nw")${C0}" >&2; fi ;;
       @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")"); PKG_SHOW+="${PKG_SHOW:+|}${t#@aur:}"; nw="" ;;
@@ -287,12 +391,12 @@ _pkg_resolve() {
     r=""
     for (( len = (n - i < 4 ? n - i : 4); len >= 1; len-- )); do
       phrase="${w[*]:i:len}"
-      if r=$(_pkg_table "$phrase"); then break; fi
+      if r=$(_pkg_table "$phrase" live); then break; fi
       r=""
       # a typo of an app e knows, when some word of it isn't a known package
       gap=0
       for (( k = i; k < i + len; k++ )); do (( sure[k] )) || gap=1; done
-      if (( gap )) && fx=$(_pkg_fuzzy "$phrase") && r=$(_pkg_table "$fx"); then
+      if (( gap )) && fx=$(_pkg_fuzzy "$phrase") && r=$(_pkg_table "$fx" live); then
         out+=("@typo:${phrase// /_}=${fx// /_}"); break
       fi
       r=""

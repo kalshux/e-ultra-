@@ -18,12 +18,33 @@ _E_RAW_BUILTINS=" echo printf pwd type kill ulimit umask test true false "
 _E_RAW_SHELL=" cd pushd popd dirs alias unalias export source . exit logout fg bg jobs wait read hash getopts fc set unset shopt "
 # commands e reads as words instead: "install vlc" installs an app
 _E_RAW_NOT=" install uninstall remove update upgrade "
-# English words that are mostly typed as commands ("man ls", "apt update")
+# English words that are mostly typed as commands ("man ls", "apt update"), and
+# the commands projects tell you to type (E_CMD_TABLE: "make install")
 _E_RAW_FIRST=" apt pip cat tar dig host less man tail head node fish bash curl zip which "
 # commands that take any text ("echo hello there")
 _E_RAW_TEXT=" echo printf notify-send espeak espeak-ng spd-say say figlet toilet cowsay banner "
 # words that make a line a sentence: "ip of google.com" asks something, "ip a" is a command
 _E_RAW_SENTENCE=" the an my your me to into in of for from with about at by and or is are was it this that these those all some please what how why where when "
+
+# _e_cmd_word WORD: true for an English word that is mostly typed as a command
+_e_cmd_word() {
+  [[ "$_E_RAW_FIRST" == *" $1 "* ]] || { declare -f _cmd_known &>/dev/null && _cmd_known "$1"; }
+}
+
+# _e_raw_sub_ok WORD NEXT: for English words that are commands too, true if
+# NEXT is one of that command's own commands: "go build" is go, "go home" is a
+# sentence. git takes its own commands or a word that isn't English ("git
+# undo last commit" is about git). Other commands take any word after them.
+_e_raw_sub_ok() {
+  case "$1" in
+    go)     [[ " build run test install get mod fmt vet version env clean generate work tool doc list bug fix telemetry help " == *" $2 "* ]] ;;
+    gem)    [[ " install uninstall update list search build push query cleanup sources help env info open outdated pristine which contents dependency fetch owner rdoc server signin signout specification unpack yank " == *" $2 "* ]] ;;
+    bundle) [[ " install update exec add remove init config check list outdated show open package binstubs cache clean doctor info lock platform plugin pristine " == *" $2 "* ]] ;;
+    # git with an English word that isn't one of its commands: "git undo last commit"
+    git)    [[ " add am annotate apply archive bisect blame branch bundle checkout cherry cherry-pick citool clean clone commit config describe diff difftool fetch format-patch fsck gc grep gui help init instaweb log ls-files ls-remote maintenance merge mergetool mv notes prune pull push range-diff rebase reflog remote repack replace request-pull rerere reset restore revert rm send-email shortlog show sparse-checkout stash status submodule switch tag version whatchanged worktree " == *" ${2,,} "* ]] || ! _e_english "${2,,}" ;;
+    *)      return 0 ;;
+  esac
+}
 
 # _e_runnable WORD: true if WORD is a program, or a builtin worth running
 _e_runnable() {
@@ -404,6 +425,82 @@ _e_pkg_foreign() {
   exec bash "$SELF" "${args[@]}" "${req[@]}"
 }
 
+# ── commands that aren't installed yet ──────────────────────────────────────
+# A project's instructions say "make install" or "cargo build --release", and
+# the command isn't on this computer: e offers to install the package that has
+# it, then runs what you typed. (e os hands every command bash can't find to
+# e, so this is also what typing one there does.)
+
+# _e_missing early|brain|late ARG...: for a command line whose program isn't
+# installed, E_RAW_CMD installs the package that has it and then runs the line
+# (returns 0). When no package has it, e says so and stops. Returns 1 when the
+# words aren't such a command line. "early" (before e reads the words) and
+# "brain" (when no rule fit) take the commands in E_CMD_TABLE, early only with
+# options or shell symbols. "late" (once e found no typo either: "gti" is
+# git) takes any other program: a package with its name, or with options, a
+# note that it isn't installed.
+_e_missing() {
+  local mode="$1" c w pkg="" ins sig=false known=false eng=false
+  local -a pk=()
+  shift
+  _e_raw_split "$@" || return 1
+  c="${_RW[_RI]}"
+  [[ "$c" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || return 1
+  _e_runnable "$c" && return 1
+  [[ "$_E_RAW_NOT" == *" ${c,,} "* || "$_E_RAW_SHELL" == *" $c "* ]] && return 1
+  _e_pkg_family "$c" >/dev/null && return 1
+  _e_english "$c" && eng=true
+  for w in "${_RW[@]:_RI+1}"; do
+    case "$w" in
+      -[A-Za-z0-9]*|--[A-Za-z0-9]*|..|../*) sig=true ;;
+      '|'|'||'|'&&'|';'|'>'|'>>'|'<'|'2>&1'|'&>') sig=true ;;
+    esac
+    # "make the text bigger", "pip is broken", "make a game": words about it
+    [[ "$_E_RAW_SENTENCE" == *" ${w,,} "* ]] && return 1
+    $eng && [[ "${w,,}" == a ]] && return 1
+  done
+  (( _RI > 0 )) && sig=true
+  (( $# == 1 )) && [[ "$1" == *[\|\;\&\<\>]* ]] && sig=true
+  _cmd_known "$c" && known=true
+  # "go build" is go, "go home" is a sentence
+  if ! $sig && (( ${#_RW[@]} > _RI + 1 )) && ! _e_raw_sub_ok "$c" "${_RW[_RI+1]}"; then return 1; fi
+  case "$mode" in
+    early) $known && $sig || return 1 ;;
+    brain) $known || return 1 ;;
+    # an English word could be a request e didn't get ("weather")
+    *)     ! $known && { $sig || ! $eng; } || return 1 ;;
+  esac
+  pkg=$(_cmd_pkg "$c") || pkg=""
+  # a word that isn't a command e knows, and no package has it: maybe a typo
+  [[ -z "$pkg" ]] && ! $known && ! $sig && return 1
+  [[ -n "$pkg" ]] && pk=("$pkg")
+  if [[ "$c" == docker && "${_RW[_RI+1]:-}" == compose ]] && (( ${#pk[@]} )); then
+    pkg=$(_cmd_pkg docker-compose) && pk+=("$pkg")
+  fi
+  ins=""
+  if (( ${#pk[@]} )) && ! { declare -f _e_on_windows &>/dev/null && _e_on_windows; }; then
+    ins=$(_pkg install "${pk[*]}" 2>/dev/null) || ins=""
+  fi
+  if [[ -z "$ins" ]]; then
+    echo -e "  ${CR:-}e:${C0:-} $(_t "%s isn't installed. Try: e install %s" "$c" "$c")"
+    exit 1
+  fi
+  # docker does nothing until its service runs (NixOS turns it on in its settings)
+  if [[ "${pk[*]}" == *docker* && "${E_PKG_MGR:-}" != nix* ]] && declare -f _svc &>/dev/null; then
+    ins+=" && $(_svc enable docker) && $(_svc start docker)"
+  fi
+  # instructions that install from Flathub take it for granted, but a new
+  # flatpak doesn't know Flathub yet
+  if [[ "$c" == flatpak && " $* " == *" flathub "* ]]; then
+    if [[ " $* " == *" --user "* ]]; then ins+=" && flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+    else ins+=" && sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"; fi
+  fi
+  E_RAW_CMD="$ins && $(_e_argv_cmd "$@")"
+  E_RAW_WHY=$(_t "%s isn't installed. This installs %s first, then runs your command." "$c" "${pk[*]}")
+  E_RAW_INTENT=raw; E_RAW_TARGET=""
+  return 0
+}
+
 # _e_raw ARG...: true, with the command in E_RAW_CMD, if what you typed can only
 # be a command: options (-la), sudo, a program's path, VAR=value, or shell symbols
 _e_raw() {
@@ -425,7 +522,8 @@ _e_raw() {
   if ! _e_runnable "$c"; then
     # a package manager this computer doesn't have: "sudo apt install vlc" on Arch
     if _e_pkg_family "${c##*/}" >/dev/null; then _e_pkg_foreign; fi
-    return 1
+    # a program that isn't installed yet ("make -j4", "cmake .."): e offers it
+    _e_missing early "$@"; return
   fi
   (( _RI > 0 )) && [[ -z "$_RS" ]] && sig=true
   [[ "$c" == */* ]] && sig=true
@@ -443,7 +541,7 @@ _e_raw() {
   # sudo and nothing else: "sudo find big files" is still a sentence
   if ! $sig && [[ -n "$_RS" ]]; then
     for w in "${_RW[@]:_RI+1}"; do [[ "$_E_RAW_SENTENCE" == *" ${w,,} "* ]] && return 1; done
-    [[ "$_E_RAW_FIRST" == *" $c "* ]] || ! _e_english "$c" || return 1
+    _e_cmd_word "$c" || ! _e_english "$c" || return 1
     sig=true
   fi
   $sig || return 1

@@ -934,7 +934,7 @@ if [[ -z "$CMD" ]]; then
   elif [[ "$I" =~ (open port|listening port|active port|network connection) ]]; then
     CMD="ss -tlnp";                                            INTENT="network"
   elif [[ "$I" =~ (public|external|outside)[[:space:]]+ip ]]; then
-    CMD="curl -s https://ifconfig.me; echo";                   INTENT="public-ip"
+    CMD="_e_public_ip"; X_SHOW="curl -s https://ifconfig.me";  INTENT="public-ip"
   elif [[ "$I" =~ (my ip|ip address|what.s (my|the) ip|what is (my|the) ip|local ip) && ! "$I" =~ ip([[:space:]]+address)?[[:space:]]+(of|for)[[:space:]]+[^[:space:]] ]]; then
     if command -v ip &>/dev/null; then CMD="ip addr show | grep 'inet ' | awk '{print \$2}'"
     else CMD="awk '/32 host/ {print f} {f=\$2}' /proc/net/fib_trie 2>/dev/null | grep -v '^127\\.' | sort -u"; fi;                                          INTENT="network"

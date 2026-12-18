@@ -23,7 +23,10 @@ _ai_tool() {
   fi
 }
 
-_ai_model() { printf '%s' "${E_SET[ai_model]:-qwen2.5-coder}"; }
+# the Ollama model (lib/codegen.sh picks it)
+_ai_model() {
+  if declare -f _codegen_model &>/dev/null; then _codegen_model; else printf '%s' "${E_SET[ai_model]:-qwen2.5-coder}"; fi
+}
 
 # the name e shows for it
 _ai_name() {
@@ -79,8 +82,8 @@ _ai_ask() {
       # no tools and no connectors: Claude only answers, it can't look
       # around or run anything
       _AI_OUT=$("${t[@]}" claude -p "$q" --tools "" --strict-mcp-config --no-session-persistence </dev/null 2>"$err") || rc=$?
-      # an older Claude Code without those options
-      if (( rc )) && grep -qi 'unknown option' "$err"; then
+      # a Claude Code without those options (older, or changed since)
+      if (( rc && rc != 124 )) && grep -qiE '(unknown|unrecognized|unexpected|invalid|not recognized).{0,20}(option|argument|flag)|(option|argument|flag).{0,40}(unknown|unrecognized|not recognized|not supported)' "$err"; then
         rc=0; _AI_OUT=$("${t[@]}" claude -p "$q" </dev/null 2>"$err") || rc=$?
       fi ;;
     ollama)

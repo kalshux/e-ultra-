@@ -323,13 +323,97 @@ _e_dns() {
   grep '^nameserver' /etc/resolv.conf 2>/dev/null
 }
 
+# Websites e asks things: each has another one to ask, so e keeps working when
+# one of them closes, and a page that isn't the answer (an error page) is no answer.
+
+# _e_get URL [SECONDS]: what URL answers, or nothing when it doesn't
+_e_get() { curl -fsS -m "${2:-10}" --connect-timeout 5 "$1" 2>/dev/null; }
+
+# _e_urlq TEXT: TEXT for a web address ("são paulo" is s%C3%A3o%20paulo)
+_e_urlq() {
+  local LC_ALL=C s="$1" o="" c i
+  for (( i = 0; i < ${#s}; i++ )); do
+    c="${s:i:1}"
+    case "$c" in [A-Za-z0-9.~_-]) o+="$c" ;; *) printf -v c '%%%02X' "'$c"; o+="$c" ;; esac
+  done
+  printf '%s' "$o"
+}
+
 _e_speedtest() {
   command -v curl &>/dev/null || { _t 'Downloading needs curl. Get it with: e install curl'; echo; return 1; }
-  local bps
-  bps=$(curl -s -o /dev/null -m 30 -w '%{speed_download}' 'https://speed.cloudflare.com/__down?bytes=25000000') || bps=0
-  bps="${bps%.*}"
-  if (( bps <= 0 )); then _t "Can't reach the speed test. Are you online?"; echo; return 1; fi
-  _t 'Download speed: %s Mbit/s' "$(( bps * 8 / 1000000 ))"; echo
+  local u r bps size
+  for u in 'https://speed.cloudflare.com/__down?bytes=25000000' 'https://proof.ovh.net/files/100Mb.dat' \
+           'https://fsn1-speed.hetzner.com/100MB.bin'; do
+    # a slow line runs out of the 30 seconds, but what came in still tells the speed
+    r=$(curl -fs -o /dev/null -m 30 --connect-timeout 5 -r 0-24999999 -w '%{speed_download} %{size_download}' "$u" 2>/dev/null) || true
+    read -r bps size <<< "$r"
+    bps="${bps%.*}"; size="${size%.*}"
+    [[ "$bps" =~ ^[0-9]+$ && "$size" =~ ^[0-9]+$ ]] || continue
+    # an error page is a few kilobytes: no speed in that
+    (( bps > 0 && size >= 1000000 )) || continue
+    _t 'Download speed: %s Mbit/s' "$(( bps * 8 / 1000000 ))"; echo
+    return 0
+  done
+  _t "Can't reach the speed test. Are you online?"; echo
+  return 1
+}
+
+# the address the internet sees this computer as
+_e_public_ip() {
+  command -v curl &>/dev/null || { _t 'Downloading needs curl. Get it with: e install curl'; echo; return 1; }
+  local u ip
+  for u in https://ifconfig.me https://api.ipify.org https://icanhazip.com https://checkip.amazonaws.com; do
+    ip=$(_e_get "$u" 8) || continue
+    ip="${ip//[[:space:]]/}"
+    if [[ "$ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ || "$ip" =~ ^[0-9A-Fa-f]{0,4}(:[0-9A-Fa-f]{0,4}){2,7}$ ]]; then
+      echo "$ip"; return 0
+    fi
+  done
+  _t "Can't find out your public IP address. Are you online?"; echo
+  return 1
+}
+
+# _e_tz_city: the city in this computer's time zone ("Europe/Paris" is Paris)
+_e_tz_city() {
+  local z="${TZ:-}"
+  [[ -n "$z" ]] || z=$(timedatectl show -p Timezone --value 2>/dev/null) || z=""
+  if [[ -z "$z" ]]; then z=$(readlink /etc/localtime 2>/dev/null) || z=""; z="${z#*zoneinfo/}"; fi
+  z="${z#:}"
+  # UTC and the like are no place
+  [[ "$z" == */* && "$z" != Etc/* ]] || return 1
+  z="${z##*/}"; printf '%s' "${z//_/ }"
+}
+
+# _e_weather [PLACE]: from wttr.in; when it doesn't answer, from Open-Meteo,
+# for PLACE or the city of the time zone
+_e_weather() {
+  command -v curl &>/dev/null || { _t 'Downloading needs curl. Get it with: e install curl'; echo; return 1; }
+  local place="$1" out j re lat="" lon="" name="" temp="" code="" icon=""
+  out=$(_e_get "https://wttr.in/$(_e_urlq "$place")?format=3") || out=""
+  # its answer is one short line: "Paris: ☀️ +20°C"
+  if [[ "$out" == *°* && "$out" != *'<'* && ${#out} -lt 120 ]]; then printf '%s\n' "${out%$'\n'}"; return 0; fi
+  [[ -n "$place" ]] || place=$(_e_tz_city) || place=""
+  if [[ -n "$place" ]]; then
+    j=$(_e_get "https://geocoding-api.open-meteo.com/v1/search?count=1&name=$(_e_urlq "$place")") || j=""
+    re='"name":"([^"]+)"';           [[ "$j" =~ $re ]] && name="${BASH_REMATCH[1]}"
+    re='"latitude":(-?[0-9.]+)';     [[ "$j" =~ $re ]] && lat="${BASH_REMATCH[1]}"
+    re='"longitude":(-?[0-9.]+)';    [[ "$j" =~ $re ]] && lon="${BASH_REMATCH[1]}"
+  fi
+  if [[ -n "$lat" && -n "$lon" ]]; then
+    j=$(_e_get "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code") || j=""
+    # the numbers come after "current":{ (before it are the units)
+    j="${j#*\"current\":\{}"
+    re='"temperature_2m":(-?[0-9.]+)'; [[ "$j" =~ $re ]] && temp="${BASH_REMATCH[1]}"
+    re='"weather_code":([0-9]+)';      [[ "$j" =~ $re ]] && code="${BASH_REMATCH[1]}"
+  fi
+  if [[ -z "$temp" ]]; then _t "Can't reach the weather service. Are you online?"; echo; return 1; fi
+  case "$code" in
+    0|1) icon="☀️" ;; 2) icon="⛅️" ;; 3) icon="☁️" ;; 45|48) icon="🌫" ;;
+    51|53|55|56|57|80|81|82) icon="🌦" ;; 61|63|65|66|67) icon="🌧" ;;
+    71|73|75|77|85|86) icon="🌨" ;; 95|96|99) icon="⛈" ;;
+  esac
+  temp=$(LC_ALL=C printf '%+.0f' "$temp"); [[ "$temp" == -0 ]] && temp=+0
+  printf '%s: %s%s°C\n' "${name:-$place}" "${icon:+$icon }" "$temp"
 }
 
 # ── files ────────────────────────────────────────────────────────────────────
@@ -1282,8 +1366,8 @@ _everyday() {
   elif [[ "$i" =~ (network${S})?(interfaces|adapters|network${S}cards)$ ]]; then
     CMD="ip -brief address 2>/dev/null || ip addr"; INTENT="network"
   elif [[ "$i" =~ ^(what.?s|how.?s|what${S}is|show${S}(me${S})?)?${O}(the${S})?weather(${S}like)?(${S}(today|now|tomorrow))?(${S}in${S}([a-z][a-z .-]*))?$ ]]; then
-    m="${BASH_REMATCH[8]:-}"; m="${m// /+}"
-    CMD="curl -s -m 10 'https://wttr.in/${m}?format=3'"; INTENT="x"; _X 'Asks wttr.in for the weather.'
+    m="${BASH_REMATCH[8]:-}"
+    CMD="_e_weather $(printf '%q' "$m")"; X_SHOW="curl -s 'https://wttr.in/${m// /+}?format=3'"; INTENT="x"; _X 'Asks wttr.in for the weather.'
   # services and logs
   elif [[ "$i" =~ ^(show${S}|list${S})?(the${S}|all${S})?(running|active)${S}services$|^what${S}services${S}are${S}running$ ]]; then
     CMD="systemctl list-units --type=service --state=running 2>/dev/null || service --status-all 2>/dev/null"; INTENT="service-list"

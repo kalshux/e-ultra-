@@ -172,6 +172,19 @@ $ e rm -rf build
 
 Some it won't run at all: `rm -rf /` or your home folder, writing over the disk the computer runs from, a fork bomb. If you really mean it, you can type it in a terminal yourself. `cd`, `export` and `alias` only work in your own terminal, so for those `e` shows the line to type there.
 
+### Programs you don't have yet
+
+A project's instructions say `make install` or `npm install`, and that program isn't on your computer? `e` installs it first, then runs your command:
+
+```
+$ e npm install
+   → sudo pacman -S --needed --noconfirm npm && npm install
+     npm isn't installed. This installs npm first, then runs your command.
+   Run it? [y/N]
+```
+
+`e` knows which package has each of about 80 programs that instructions take for granted: build tools (make, cmake, gcc), languages and their package managers (python, pip, node, npm, go, cargo, java, ruby, php), git, docker and flatpak among them. Docker's service is turned on too. A program `e` doesn't know comes from the package with its name, when your system has one.
+
 ### Guides for another Linux
 
 A guide written for Ubuntu says `sudo apt install vlc`, but your computer runs Arch? Type it after `e` anyway. `e` reads it as `install vlc` and uses your own package manager:
@@ -418,7 +431,7 @@ $ e code a snake game in python
      Asks Claude Code to do this in ~/projects. It asks before it changes any file.
 ```
 
-Without Claude Code, it asks a local model through [Ollama](https://ollama.com) and saves the result in `~/e-projects`. The model is `qwen2.5-coder` unless you pick another one with `e ultra set ai_model NAME`. With neither installed, `e` tells you how to get one: `e install claude code` or `e install ollama`.
+Without Claude Code, it asks a local model through [Ollama](https://ollama.com) and saves the result in `~/e-projects`. The model is `qwen2.5-coder` unless you pick another one with `e ultra set ai_model NAME`. If you haven't picked one and you already have other models but not that one, `e` uses one you have instead of downloading it. With neither installed, `e` tells you how to get one: `e install claude code` or `e install ollama`.
 
 `e make me a bouncing ball game` still works without either of them, from a built-in template.
 
@@ -426,7 +439,7 @@ Without Claude Code, it asks a local model through [Ollama](https://ollama.com) 
 
 `e` is a bash script, not an AI. It matches what you type against a list of patterns ("install X", "find pdfs bigger than 5mb", "what's eating my ram"), then against its dictionary of commands, and fills in the matching shell command. The same words always give the same command. Nothing you type is sent anywhere unless you let `e` ask an AI.
 
-The only other network use is the obvious kind: installing packages, `e am i online`, `e what's my public ip` (asks ifconfig.me) and `e update yourself` (asks GitHub). After a system update, `e` also asks GitHub once whether there's a newer `e`.
+The only other network use is the obvious kind: installing packages, `e am i online`, `e what's my public ip` (asks ifconfig.me, or ipify, icanhazip or Amazon's checkip when it doesn't answer), `e what's the weather` (asks wttr.in, or Open-Meteo), `e internet speed test` (downloads a test file from Cloudflare, OVH or Hetzner) and `e update yourself` (asks GitHub). After a system update, `e` also asks GitHub once whether there's a newer `e`.
 
 AI only comes in if you've installed Claude Code or Ollama yourself: for the coding commands (see [Coding](#coding)), and when `e` doesn't know what you mean (see [Asking an AI](#asking-an-ai)). What a model writes is labeled as such, and `e` asks before running it.
 

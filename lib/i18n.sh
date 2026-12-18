@@ -113,10 +113,10 @@ _detect_lang() {
   local -a w=() lw=" ${s,,} " t
   # "e os" and "e ultra" are names, not the Portuguese word for "and"
   lw="${lw// e os / }"; lw="${lw// e-os / }"; lw="${lw// e ultra / }"
-  # file names, paths and numbers ("e-os-x86_64.iso") are no language
+  # file names, paths, numbers ("e-os-x86_64.iso") and options ("-o") are no language
   read -ra w <<< "$lw"; lw=""
   for t in "${w[@]}"; do
-    [[ "$t" == */* || "$t" == *_* || "$t" == *[0-9]* || "$t" =~ [a-z0-9]\.[a-z0-9] ]] || lw+=" $t"
+    [[ "$t" == */* || "$t" == *_* || "$t" == *[0-9]* || "$t" == -* || "$t" =~ [a-z0-9]\.[a-z0-9] ]] || lw+=" $t"
   done
   read -ra w <<< "${lw//-/ }"
   # words only one language uses count 10, shared ones (es/pt "instala") 1.

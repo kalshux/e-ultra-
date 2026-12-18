@@ -634,8 +634,12 @@ for t in yay paru; do printf '#!/bin/sh\necho "%s $*" >> "$SRC_LOG"\n' "$t" > "$
 check '[[ "$(E_PKG_MGR=pacman srb _src_install aur yay)" == *"made by users, not checked by Arch"* ]]' "AUR installs say who made the package"
 check '[[ "$(srb _src_aur_helper)" == paru ]]' "paru is used when it's there"
 rm -f "$SANDBOX/srcbin/paru" "$SANDBOX/srcbin/yay"
+# no AUR helper yet: e builds yay, or paru if yay can't be built (gone from the AUR, say)
+aurb() { srb eval '_tty_read() { printf -v "$1" y; }; sudo() { :; }; git() { [[ "$4" == */"$GITOK".git ]] && mkdir -p "$5"; }; makepkg() { echo "built ${PWD##*/}"; }; _src_get_yay'; }
+check '[[ "$(GITOK=yay-bin aurb)" == *"built yay-bin"* ]]' "no AUR helper: e builds yay"
+check '[[ "$(GITOK=paru-bin aurb)" == *"built paru-bin"* ]]' "yay can't be built: e builds paru"
 rm -f "$SRC_LOG"; srb _src_install ubuntu htop >/dev/null
-check 'grep -qx "distrobox create --yes -n e-ubuntu -i docker.io/library/ubuntu:24.04" "$SRC_LOG" && grep -q "distrobox enter e-ubuntu -- sh -c sudo apt-get update && sudo apt-get install -y htop" "$SRC_LOG" && grep -q "distrobox enter e-ubuntu -- distrobox-export --app htop" "$SRC_LOG"' "a new ubuntu box: create it, install inside, add it to the menu"
+check 'grep -qx "distrobox create --yes -n e-ubuntu -i docker.io/library/ubuntu:latest" "$SRC_LOG" && grep -q "distrobox enter e-ubuntu -- sh -c sudo apt-get update && sudo apt-get install -y htop" "$SRC_LOG" && grep -q "distrobox enter e-ubuntu -- distrobox-export --app htop" "$SRC_LOG"' "a new ubuntu box: create it, install inside, add it to the menu"
 rm -f "$SRC_LOG"; BOXES=e-fedora srb _src_install fedora htop >/dev/null
 check '! grep -q "distrobox create" "$SRC_LOG" && grep -q "distrobox enter e-fedora -- sh -c sudo dnf install -y htop" "$SRC_LOG"' "an existing box is reused"
 check '[[ "$(srb _src_remove alpine htop)" == *"no alpine box"* ]]' "removing from a box that isn't there says so"
@@ -670,6 +674,13 @@ says "llama3.1:8b"                                                      ultra se
 PATH="$OL" expect_says "llama3.1:8b"                                    "code a snake game in python"
 says "takes a model name"                                               ultra set ai_model "bad name!"
 run ultra set ai_model qwen2.5-coder >/dev/null
+# never picked one, and the default isn't here: the model this computer has
+# (no big download, and it keeps working if the default is ever retired)
+mkdir -p "$SANDBOX/olbin2"
+printf '#!/bin/sh\n[ "$1" = list ] && printf "NAME ID SIZE MODIFIED\\nllama3.2:latest a1b2 2.0 GB 1 day ago\\n"\nexit 0\n' > "$SANDBOX/olbin2/ollama"
+chmod +x "$SANDBOX/olbin2/ollama"
+PATH="$SANDBOX/olbin2:$NOAI" expect_says "llama3.2:latest"              "code a snake game in python"
+PATH="$SANDBOX/olbin2:$NOAI" E_PKG_NAMES=/dev/null expect_says "llama3.2:latest (Ollama)" florp the blarg
 expect "ollama.com/install.sh"                                          "install ollama"
 pk expect "pacman -S --needed --noconfirm ollama"                       "install ollama"
 
@@ -703,7 +714,7 @@ printf '{"url": "x", "tag_name": "v9.9", "name": "e ultra 9.9"}\n' > "$REL/lates
 printf 'y\n' | sh "$ROOT/install.sh" --prefix "$SANDBOX/prefix" >/dev/null 2>&1
 mkdir -p "$SANDBOX/prefix/share/e-ultra/plugins"; echo "# mine" > "$SANDBOX/prefix/share/e-ultra/plugins/mine.sh"
 run ultra set confirm_install no >/dev/null
-upd() { E_UPDATE_API="file://$REL/${API:-latest.json}" E_UPDATE_TARBALL="file://$REL/v%s.tar.gz" bash "$SANDBOX/prefix/bin/e" "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
+upd() { E_UPDATE_API="file://$REL/${API:-latest.json}" E_UPDATE_PAGE="file://$REL/none" E_UPDATE_TARBALL="file://$REL/v%s.tar.gz" bash "$SANDBOX/prefix/bin/e" "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
 check '[[ "$(upd check for e ultra updates)" == *"9.9 is out"* ]]' "check says a new version is out"
 check '[[ "$(upd update yourself)" == *"Updated e ultra to 9.9"* ]]' "update yourself installs the new release"
 check '[[ "$(bash "$SANDBOX/prefix/bin/e" --version)" == "e 9.9" ]]' "the new version runs"
@@ -715,6 +726,16 @@ run ultra set confirm_install yes >/dev/null
 su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="${LIBDIR:-$ROOT/lib}"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
 check '[[ "$(E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" == *"9.9 is out"* ]]' "after a system update, e mentions its own update"
 check '[[ -z "$(V=9.9 E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" ]]' "no notice when e is up to date"
+# GitHub's API says no (it answers 60 questions an hour for each address):
+# the releases page says which version is newest
+mkdir -p "$SANDBOX/ghpage"
+cat > "$SANDBOX/ghpage/curl" <<'C'
+#!/bin/sh
+case "$*" in *url_effective*/releases/latest*) printf 'https://github.com/kalshux/e-ultra-/releases/tag/v9.8' ;; *) exit 22 ;; esac
+C
+chmod +x "$SANDBOX/ghpage/curl"
+check '[[ "$(PATH="$SANDBOX/ghpage:$PATH" su9 _e_latest_version)" == 9.8 ]]' "the API says no: the releases page has the newest version"
+check '! E_UPDATE_PAGE="https://github.com/kalshux/e-ultra-/releases" PATH="$SANDBOX/ghpage:$PATH" su9 _e_latest_version' "no release found: no version made up"
 # pacman wants a .sig next to a package it downloads itself, so e downloads it first
 mkdir -p "$REL/v9.9" "$SANDBOX/pacupd"; echo pkg > "$REL/v9.9/e-ultra-9.9-1-any.pkg.tar.zst"
 printf '#!/bin/sh\necho "$@" > "%s/pacupd/args"; [ -f "$3" ]\n' "$SANDBOX" > "$SANDBOX/pacupd/pacman"; chmod +x "$SANDBOX/pacupd/pacman"
@@ -819,11 +840,18 @@ check '[[ "$(E_LANG=es picked "borra los archivos .tmp en descargas")" == "find 
 rm -f "$HOME/Downloads/old.bak" "$HOME/Downloads/old.tmp"
 expect_says "not bulk-deleting files in your home folder." "delete all .tmp files here"
 expect_says "not bulk-deleting"                      "delete all .tmp files in /"
-expect "pkill -9 -x sleep"                           "sleep is frozen"
-expect "pkill -9 -x sleep"                           "sleep is not responding"
-expect "pkill -9 -x sleep"                           "sleep froze"
+# closing a program needs pkill and pgrep (procps), which some small
+# containers don't have: there e says how to get them
+KILLS=""; command -v pkill >/dev/null && command -v pgrep >/dev/null && KILLS=1
+if [[ -n "$KILLS" ]]; then
+  expect "pkill -9 -x sleep"                         "sleep is frozen"
+  expect "pkill -9 -x sleep"                         "sleep is not responding"
+  expect "pkill -9 -x sleep"                         "sleep froze"
+  expect_says "Nothing called firefox is running"   "my firefox is frozen"
+else
+  expect_says "closing programs needs pkill"         "sleep is frozen"
+fi
 expect_not "pkill"                                   "my computer is frozen"
-expect_says "Nothing called firefox is running"     "my firefox is frozen"
 expect_not "pkill"                                   "the wifi is not responding"
 expect_not "pkill"                                   "my mouse is stuck"
 for q in "reconnect wifi" "reconnect to the wifi" "turn wifi off and on" "turn the wifi off and on again" "turn off and on the wifi"; do
@@ -836,8 +864,12 @@ for q in "clean up my system" "clean my computer" "clean up" "cleanup disk" "cle
   expect_says "What do you want to clean?" "$q"
 done
 expect_says "thumbnail"                              "free up disk space"
-expect "zip -r $HOME/Documents.zip Documents"        "make a backup of my documents"
-expect "zip -r $HOME/Documents.zip Documents"        "create a backup of documents"
+if command -v zip >/dev/null; then
+  expect "zip -r $HOME/Documents.zip Documents"      "make a backup of my documents"
+  expect "zip -r $HOME/Documents.zip Documents"      "create a backup of documents"
+else
+  expect "tar -czvf $HOME/Documents.tar.gz -C $HOME Documents" "make a backup of my documents"
+fi
 expect "grep -rIl --exclude-dir=.git -i -- hello ." "search for hello in all files here"
 expect "grep -rIl --exclude-dir=.git -i -- hello ." "find hello in files here"
 expect "grep -rIl --exclude-dir=.git -i -- hello $HOME/Documents" "search hello in the files in documents"
@@ -871,9 +903,11 @@ zh|显示进程
 ar|اعرض العمليات
 ko|프로세스 보여줘
 PROCS
-check '[[ "$(E_LANG=fr picked "tue le processus sleep")" == "pkill -9 -x sleep" ]]' "kill a process in fr"
-check '[[ "$(E_LANG=pt picked "mata o processo sleep")" == "pkill -9 -x sleep" ]]' "kill a process in pt"
-check '[[ "$(E_LANG=es picked "cierra el proceso sleep")" == "pkill -x sleep" ]]' "close a process in es"
+if [[ -n "$KILLS" ]]; then
+  check '[[ "$(E_LANG=fr picked "tue le processus sleep")" == "pkill -9 -x sleep" ]]' "kill a process in fr"
+  check '[[ "$(E_LANG=pt picked "mata o processo sleep")" == "pkill -9 -x sleep" ]]' "kill a process in pt"
+  check '[[ "$(E_LANG=es picked "cierra el proceso sleep")" == "pkill -x sleep" ]]' "close a process in es"
+fi
 while IFS='|' read -r al aw aq; do
   check '[[ "$(E_LANG=$al picked "$aq")" == *"$aw"* ]]' "app name in $al: $aq"
 done <<'APPS'
@@ -904,7 +938,7 @@ hi|वाईफाई फिर से कनेक्ट करो
 bn|ওয়াইফাই আবার কানেক্ট করো
 ur|وائی فائی دوبارہ کنیکٹ کرو
 WIFI
-while IFS='|' read -r fl fq; do
+while [[ -n "$KILLS" ]] && IFS='|' read -r fl fq; do
   check '[[ "$(E_LANG=$fl picked "$fq")" == "pkill -9 -x sleep" ]]' "a frozen program in $fl: $fq"
 done <<'FROZEN'
 fr|sleep ne répond plus
@@ -1043,7 +1077,13 @@ head -c 4096 /dev/zero > "$HOME/Downloads/Fedora Workstation 41.iso"
 vmenv() { PATH="$VMB:$PATH" DISPLAY=:0 E_FW_ROOT="${E_FW_ROOT:-$FW}" E_DEV_KVM="${E_DEV_KVM:-$SANDBOX/kvm}" E_PROC_MEMINFO="$SANDBOX/meminfo" E_VM_WAIT=1 XDG_RUNTIME_DIR="${VM_RT:-$SANDBOX/run}" PULSE_SERVER="" "$@"; }
 vm() { vmenv picked "$@"; }
 # the stand-in QEMU of an earlier check stops, so the next start is a fresh one
-vmgone() { pkill -f -- "$VMB/qemu-system-x86_64" 2>/dev/null; sleep 0.3; true; }
+vmgone() {
+  local f p
+  for f in "$HOME"/VMs/*/qemu.pid; do
+    [[ -r "$f" ]] && p=$(<"$f") && [[ "$p" =~ ^[0-9]+$ ]] && kill "$p" 2>/dev/null
+  done
+  sleep 0.3; true
+}
 vm_says() { vmenv said "$@"; }
 check '[[ "$(vm run "Fedora Workstation 41.iso" in a vm)" == "qemu-system-x86_64 -name Fedora-Workstation-41 -machine q35 -accel kvm -cpu host -m 4096 -smp 4 "* ]]' "run an ISO in a vm: QEMU with KVM, 4 GB, 4 cores"
 check '[[ "$(vm run "Fedora Workstation 41.iso" in a vm)" == *"OVMF_CODE_4M.fd"*"efivars.fd"*"disk.qcow2"*"media=cdrom"* ]]' "the vm boots with UEFI from the ISO"
@@ -1451,6 +1491,38 @@ check '[[ "$(PATH="$BARE" bash -c "source $ROOT/lib/everyday.sh; _e_pkg_for free
 check '[[ "$(PATH="$BARE" bash -c "source $ROOT/lib/everyday.sh; _e_missing_tool \"free -h | grep Mem\"")" == free ]]' "finds the missing program in a command"
 check '[[ -z "$(bash -c "source $ROOT/lib/everyday.sh; _e_missing_tool \"cat /etc/hostname\"")" ]]' "nothing missing, no hint"
 
+# ── 2.0: when a website e asks is gone, e asks another ──────────────────────
+# a stand-in curl that answers from FAKE_NET: lines of "part of the address|exit code|answer"
+CURLS="$SANDBOX/curlstub"; mkdir -p "$CURLS"
+cat > "$CURLS/curl" <<'CURL'
+#!/bin/bash
+url=""; for a in "$@"; do case "$a" in http*) url="$a" ;; esac; done
+while IFS='|' read -r part rc ans; do
+  [[ -n "$part" && "$url" == *"$part"* ]] || continue
+  printf '%b' "$ans"; exit "$rc"
+done <<< "${FAKE_NET:-}"
+exit 6
+CURL
+chmod +x "$CURLS/curl"
+evc() { PATH="$CURLS:$BARE" bash -c '_t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$1"; shift; "$@"' _ "$ROOT/lib/everyday.sh" "$@"; }
+check '[[ "$(FAKE_NET="ipify|0|203.0.113.7\n" evc _e_public_ip)" == 203.0.113.7 ]]' "public ip: another site when ifconfig.me is gone"
+check '[[ "$(FAKE_NET="ifconfig.me|0|2001:db8::7" evc _e_public_ip)" == 2001:db8::7 ]]' "public ip: an IPv6 address"
+check '[[ "$(FAKE_NET="ifconfig.me|0|<html>gone</html>" evc _e_public_ip)" == *"public IP address"*"online"* ]]' "public ip: a page that isn't an address doesn't count"
+check '[[ "$(FAKE_NET="wttr.in|0|Paris: ☀️ +20°C\n" evc _e_weather paris)" == "Paris: ☀️ +20°C" ]]' "weather: from wttr.in"
+# shellcheck disable=SC2034  # the checks below read it
+W='geocoding-api|0|{"results":[{"id":1,"name":"Paris","latitude":48.85341,"longitude":2.3488}]}
+api.open-meteo.com|0|{"current_units":{"temperature_2m":"°C"},"current":{"time":"x","interval":900,"temperature_2m":3.4,"weather_code":3}}'
+check '[[ "$(FAKE_NET="$W" evc _e_weather paris)" == "Paris: ☁️ +3°C" ]]' "weather: Open-Meteo when wttr.in is gone"
+check '[[ "$(FAKE_NET="wttr.in|0|<html>Unknown location</html>
+$W" evc _e_weather paris)" == "Paris: ☁️ +3°C" ]]' "weather: an error page from wttr.in isn't the weather"
+check '[[ "$(TZ=Europe/Paris FAKE_NET="$W" evc _e_weather)" == "Paris: ☁️ +3°C" ]]' "weather: no place given: the city of the time zone"
+check '[[ "$(FAKE_NET="${W/3.4/-2.6}" evc _e_weather "new york")" == "Paris: ☁️ -3°C" ]]' "weather: below zero, and a place with a space"
+check '[[ "$(FAKE_NET= evc _e_weather paris)" == *"weather"*"online"* ]]' "weather: offline says so"
+check '[[ "$(FAKE_NET="ovh.net|0|3000000.000 25000000" evc _e_speedtest)" == "Download speed: 24 Mbit/s" ]]' "speed test: another site when Cloudflare is gone"
+check '[[ "$(FAKE_NET="cloudflare|28|500000.000 15000000" evc _e_speedtest)" == "Download speed: 4 Mbit/s" ]]' "speed test: a slow line that runs out of time still counts"
+check '[[ "$(FAKE_NET="cloudflare|0|9000000.000 2000" evc _e_speedtest)" == *"speed test"*"online"* ]]' "speed test: an error page isn't a speed"
+expect "ifconfig.me"                 "what's my public ip"
+
 # ── screen recording ─────────────────────────────────────────────────────────
 printf '#!/bin/sh\nexit 0\n' > "$HYB/wf-recorder"; chmod +x "$HYB/wf-recorder"
 expect_hy "timeout -s INT 60 wf-recorder -f ~/Videos/Recording-….mp4"   screen record for 1m
@@ -1495,7 +1567,7 @@ check 'cmp -s "$CP/hypr.before" "$CP/home/.config/hypr/hyprland.conf"' "cepro: H
 check '[[ "$(cep bye cepro </dev/null)" == *"not sure what you mean"* ]]' "cepro: bye before hello is just unknown"
 check '[[ "$(echo y | env -u DISPLAY -u WAYLAND_DISPLAY HOME="$CP/home" XDG_DATA_HOME="$CP/data" bash "$E" hello cepro 2>&1)" == *"need a desktop"* ]]' "cepro: needs a desktop"
 check '[[ "$(echo y | E_OS=windows APPDATA="$CP/appdata" cep hello cepro)" == *"Look at the corner"* && -f "$CP/appdata/Microsoft/Windows/Start Menu/Programs/Startup/e-ultra-cepro.cmd" ]]' "cepro: windows starts him at login"
-check '[[ "$(picked hello cepro)" == "" ]]' "cepro: a dry run changes nothing"
+check '[[ "$(E_PKG_NAMES=/dev/null picked hello cepro)" == "" ]]' "cepro: a dry run changes nothing"
 if command -v python3 >/dev/null; then
   check '[[ "$(python3 "$ROOT/lib/cepro/cepro.py" --selftest 2>&1)" == "cepro ok"* ]]' "cepro: his drawing stays in his window"
 fi
@@ -1762,6 +1834,84 @@ pk expect_not "This computer uses"                      paru -S vlc
 fi
 absent yay && expect_says "This computer uses apt, not yay"           yay -S vlc
 
+# ── 2.0: commands that aren't installed yet ─────────────────────────────────
+# a project's instructions say "make install", and make isn't on this computer:
+# e offers to install the package that has it, then runs what you typed
+NOT="$SANDBOX/notools"; mkdir -p "$NOT"
+_gone=" make cmake meson ninja gcc g++ cc clang npm npx node yarn pnpm cargo rustc rustup go gofmt pip pip3 pipx python python3 docker docker-compose podman flatpak git gem bundle composer zzz-cli btop serve fd "
+IFS=: read -ra _pd <<< "$PATH"
+for d in "${_pd[@]}"; do
+  for f in "$d"/*; do
+    b="${f##*/}"
+    [[ -f "$f" && -x "$f" && ! -e "$NOT/$b" && "$_gone" != *" $b "* ]] && ln -s "$f" "$NOT/$b"
+  done
+done
+printf '%s\n' make cmake gcc npm yarn rust go python python-pip docker docker-compose git btop rubygems > "$SANDBOX/cmdpkgs.txt"
+gone() { PATH="$NOT" E_PKG_MGR=pacman E_PKG_NAMES="$SANDBOX/cmdpkgs.txt" "$@"; }
+gone_apt() { PATH="$NOT" E_PKG_MGR=apt E_PKG_NAMES="$SANDBOX/cmdpkgs.txt" "$@"; }
+gone expect "pacman -S --needed --noconfirm make && make install"                 make install
+gone expect_says "make isn't installed"                                            make install
+gone expect "pacman -S --needed --noconfirm make && make"                         make
+gone expect "pacman -S --needed --noconfirm make && make -j4"                     make -j4
+if (( EUID )); then gone expect_says "make && sudo make install"                   sudo make install
+else gone expect "pacman -S --needed --noconfirm make && make install"            sudo make install; fi
+gone expect "pacman -S --needed --noconfirm rust && cargo build --release"        cargo build --release
+gone expect "pacman -S --needed --noconfirm npm && npm install -g yarn"           npm install -g yarn
+gone expect_not "nm install"                                                       npm install -g yarn
+gone expect "pacman -S --needed --noconfirm docker docker-compose && systemctl enable docker && systemctl start docker && docker compose up -d" docker compose up -d
+gone expect_not "dockerd"                                                          docker compose up -d
+gone expect "pacman -S --needed --noconfirm gcc && gcc main.c -o main"            gcc main.c -o main
+gone expect "pacman -S --needed --noconfirm cmake && cmake .."                    cmake ..
+gone expect "pacman -S --needed --noconfirm python-pip && pip install requests"   pip install requests
+gone expect "pacman -S --needed --noconfirm go && go install github.com/x/y@latest" go install github.com/x/y@latest
+gone expect "pacman -S --needed --noconfirm yarn && yarn add react"               yarn add react
+gone expect "pacman -S --needed --noconfirm git && git clone https://github.com/a/b" git clone https://github.com/a/b
+gone expect "pacman -S --needed --noconfirm git && git stash pop"                    git stash pop
+# git has no command called undo: that's a request about git
+gone expect "git reset --soft HEAD~1"                                               git undo last commit
+gone expect_not "git undo"                                                          git undo last commit
+# questions about a program don't install it
+gone expect_not "pacman -S"                                                         git version
+gone expect_not "pacman -S"                                                         is git installed
+gone expect "pacman -S --needed --noconfirm python && python3 -m venv .venv"      python3 -m venv .venv
+gone expect "pacman -S --needed --noconfirm rubygems && gem install rails"        gem install rails
+gone expect "pacman -S --needed --noconfirm composer && composer install"         composer install
+gone expect "pacman -S --needed --noconfirm rust && cargo run"                    cargo run
+gone expect "pacman -S --needed --noconfirm flatpak && flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install flathub org.gimp.GIMP" flatpak install flathub org.gimp.GIMP
+# not in e's list, but a package has the command's name
+gone expect "pacman -S --needed --noconfirm btop && btop"                         btop
+# no package has it: e says so (in English, though -o is a Portuguese word) and what to try
+gone expect_says "zzz-cli isn't installed"                                         zzz-cli --init -o out
+gone expect_says "e install zzz-cli"                                               zzz-cli --init -o out
+gone expect_says "serve isn't installed"                                           serve -o build
+gone expect_not "Não"                                                              serve -o build
+# other package managers, and names that differ there
+gone_apt expect "apt-get install -y make && make install"                         make install
+gone_apt expect "apt-get install -y python-is-python3 && python main.py"          python main.py
+gone_apt expect "apt-get install -y golang-go && go build"                        go build
+gone_apt expect_says "yarn isn't installed"                                        yarn add react
+# words, not commands, stay words
+gone expect "mkdir -pv test"                                                       make a folder called test
+gone expect "touch gone-notes.txt"                                                 make a new file called gone-notes.txt
+for s in "make the text bigger" "go home" "go to downloads" "docker is not working" "pip is broken" "make a game"; do
+  check '[[ "$(gone said $s)" != *"isn'"'"'t installed"* ]]' "\"$s\" stays a sentence"
+done
+# installed, these are commands too, though their names are English words
+HAVE="$SANDBOX/havebin"; mkdir -p "$HAVE"
+for t in make go cargo yarn gem bundle composer; do printf '#!/bin/sh\nexit 0\n' > "$HAVE/$t"; chmod +x "$HAVE/$t"; done
+have() { PATH="$HAVE:$PATH" "$@"; }
+have expect "make install"                                                         make install
+have expect "go build"                                                             go build
+have expect "go install github.com/x/y@latest"                                     go install github.com/x/y@latest
+have expect "cargo build"                                                          cargo build
+have expect "yarn add react"                                                       yarn add react
+have expect "gem install rails"                                                    gem install rails
+have expect "bundle install"                                                       bundle install
+have expect "composer install"                                                     composer install
+have expect "mkdir -pv test"                                                       make a folder called test
+check '[[ "$(have picked go home)" != "go home" ]]'                                "go home isn't the go command"
+check '[[ "$(have picked make a game)" != "make a game" ]]'                        "make a game isn't the make command"
+
 # ── 2.0: installing anything ────────────────────────────────────────────────
 # every package this pretend system has, instead of asking apt
 printf '%s\n' firefox thunderbird vlc mpv kdenlive shotcut openshot-qt gimp krita pinta \
@@ -1825,8 +1975,22 @@ E_PKG_NAMES="$PN" expect_not "apt-get"                  install nanu
 E_PKG_NAMES="$PN" expect_says "Can't find zzqxw"       install zzqxw
 check '[[ "$(source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/raw.sh"; E_PKG_NAMES="$PN" _pkg_near thunderbrid)" == thunderbird ]]' "install: thunderbrid is near thunderbird"
 check '[[ -z "$(source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/raw.sh"; E_PKG_NAMES="$PN" _pkg_near zzqxw)" ]]' "install: nothing is near zzqxw"
+# a package e knows by name that this system doesn't have (renamed since, moved
+# to the AUR, or in a repository that isn't turned on): Flathub's copy instead
+E_PKG_NAMES="$PN" expect "flathub com.obsproject.Studio"           install obs
+E_PKG_NAMES="$PN" expect_says "Flathub has it"                     install obs
+E_PKG_MGR=pacman E_PKG_NAMES="$PN" expect "flathub com.discordapp.Discord" install discord
+# no other place has it: the package manager says what's wrong
+E_PKG_MGR=pacman E_PKG_NAMES="$PN" expect "pacman -S --needed --noconfirm nodejs" install node
+# never another package that happens to have the program's name: on Debian,
+# "ninja", "node" and "docker" were once other programs
+printf '%s\n' ninja > "$SANDBOX/renamed.txt"
+check '[[ "$(source "$ROOT/lib/pkgnames.sh"; E_PKG_MGR=apt E_PKG_NAMES="$SANDBOX/renamed.txt" _cmd_pkg ninja)" == ninja-build ]]' "a program's package isn't swapped for one with its name"
 
 # ── 2.0: asking an AI when nothing else fits ────────────────────────────────
+# made-up words aren't packages here (the stand-in apt-cache knows every name),
+# so e doesn't offer to install a program called florp
+export E_PKG_NAMES="$PN"
 # a stand-in AI: it gets the question as its one argument and answers by what
 # the request says
 cat > "$SANDBOX/myai" <<'AI'
@@ -1924,6 +2088,16 @@ aip ""                            'The `-h` flag makes sizes easy to read.'
 aip ""                            'Edit `/etc/fstab` by hand.'
 aip ""                            'None.'
 aip ""                            "I'm not sure what you mean."
+# a Claude Code that doesn't know one of the options e passes (older, or one
+# that changed them since): e asks again without them
+mkdir -p "$SANDBOX/clopt"
+cat > "$SANDBOX/clopt/claude" <<'CL'
+#!/bin/sh
+for a in "$@"; do case "$a" in --*) echo "error: unrecognized option '$a'" >&2; exit 2 ;; esac; done
+echo uptime
+CL
+chmod +x "$SANDBOX/clopt/claude"
+check '[[ "$(PATH="$SANDBOX/clopt:$PATH" bash -c '\''_t() { printf -- "$1"; }; source "$1/lib/ai.sh"; _ai_ask claude "how long has it been on"; printf "%s" "$_AI_OUT"'\'' _ "$ROOT")" == uptime ]]' "ai: a Claude Code without e's options is asked again plainly"
 
 # what e didn't understand stays in a list on this computer: e --misses
 MISSES="$XDG_DATA_HOME/e-ultra/misses"; rm -f "$MISSES"

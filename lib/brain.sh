@@ -155,7 +155,9 @@ _brain_rewrite() {
   # does the word after "called" or "named"
   for w in "${toks[@]}"; do
     i=$(( i + 1 ))
-    if [[ "$w" == */* || -e "$w" ]] || type -P -- "${w,,}" &>/dev/null; then keep+="${w,,} "; fi
+    if [[ "$w" == */* || -e "$w" ]] || type -P -- "${w,,}" &>/dev/null; then keep+="${w,,} "
+    # and so do commands e knows that aren't installed yet ("npm" isn't "nm")
+    elif declare -f _cmd_known &>/dev/null && _cmd_known "${w,,}"; then keep+="${w,,} "; fi
     [[ "${prev,,}" == called || "${prev,,}" == named ]] && namepos+="$i "
     prev="$w"
   done
@@ -582,7 +584,10 @@ _brain_raw() {
     for w in "${_BA[@]:1}"; do [[ "$_E_RAW_SENTENCE" == *" ${w,,} "* ]] && return 1; done
     if [[ "$1" == first ]]; then
       if _e_english "$w1"; then
-        [[ "$_E_RAW_FIRST" == *" $w1 "* ]] && (( ${#_BA[@]} > 1 )) || return 1
+        _e_cmd_word "$w1" && (( ${#_BA[@]} > 1 )) || return 1
+        # "make a game" and "go home" are sentences, "make install" and "go build" commands
+        [[ " ${_BA[*]:1} " == *" "[aA]" "* ]] && return 1
+        _e_raw_sub_ok "$w1" "${_BA[1]}" || return 1
       fi
     else
       # "cat notes.txt", "which python3": files, names and numbers after it
@@ -594,6 +599,15 @@ _brain_raw() {
     fi
   fi
   _e_raw_use "${_BA[@]}" || return 1
+  CMD="$E_RAW_CMD"; INTENT="$E_RAW_INTENT"; TARGET="$E_RAW_TARGET"
+}
+
+# _brain_missing [late]: a command that isn't installed yet ("make install",
+# "pip install requests"): e offers to install it, then runs it (lib/raw.sh)
+_brain_missing() {
+  declare -f _e_missing &>/dev/null || return 1
+  _brain_argv || return 1
+  _e_missing "${1:-brain}" "${_BA[@]}" || return 1
   CMD="$E_RAW_CMD"; INTENT="$E_RAW_INTENT"; TARGET="$E_RAW_TARGET"
 }
 
@@ -613,6 +627,8 @@ _brain_cmd_typo() {
   local -a near=() fixed=() labels=()
   (( ${#_BA[@]} == 1 )) && [[ "$w1" == *[[:space:]]* ]] && return 1
   _e_runnable "$w1" && return 1
+  # a command e knows by name isn't a typo of another one ("pip" isn't "ip")
+  declare -f _cmd_known &>/dev/null && _cmd_known "$w1" && return 1
   for w in "${_BA[@]:1}"; do [[ "$_E_RAW_SENTENCE" == *" ${w,,} "* ]] && return 1; done
   mapfile -t near < <(_brain_cmd_near "$w1")
   (( ${#near[@]} )) || return 1
@@ -642,6 +658,8 @@ _brain() {
   local again said
   # a command you know by name: "lsblk", "git stash", "nmcli dev wifi"
   _brain_raw first && return 0
+  # a command that isn't installed yet: "make install", "cargo build"
+  _brain_missing && return 0
   # the first time: read the words again (the second time e already did)
   if [[ -z "${E_GUESSED:-}" ]]; then
     local -a w=(); read -ra w <<< "${INPUT//’/\'}"; said="${w[*]}"
@@ -654,5 +672,7 @@ _brain() {
   _brain_raw last && return 0
   # a typo in a command's name: "gti status", "lsbk"
   _brain_cmd_typo && return 0
+  # a program that isn't installed, and that no typo explains: "btop"
+  _brain_missing late && return 0
   return 0
 }
