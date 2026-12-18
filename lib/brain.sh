@@ -587,7 +587,7 @@ _brain_raw() {
         _e_cmd_word "$w1" && (( ${#_BA[@]} > 1 )) || return 1
         # "make a game" and "go home" are sentences, "make install" and "go build" commands
         [[ " ${_BA[*]:1} " == *" "[aA]" "* ]] && return 1
-        _e_raw_sub_ok "$w1" "${_BA[1]}" || return 1
+        _e_raw_sub_ok "$w1" "${_BA[@]:1}" || return 1
       fi
     else
       # "cat notes.txt", "which python3": files, names and numbers after it

@@ -31,12 +31,19 @@ _e_cmd_word() {
   [[ "$_E_RAW_FIRST" == *" $1 "* ]] || { declare -f _cmd_known &>/dev/null && _cmd_known "$1"; }
 }
 
-# _e_raw_sub_ok WORD NEXT: for English words that are commands too, true if
+# _e_raw_sub_ok WORD NEXT...: for English words that are commands too, true if
 # NEXT is one of that command's own commands: "go build" is go, "go home" is a
 # sentence. git takes its own commands or a word that isn't English ("git
-# undo last commit" is about git). Other commands take any word after them.
+# undo last commit" is about git). make takes targets, files and settings
+# ("make run.sh executable" asks for chmod). Other commands take any word.
 _e_raw_sub_ok() {
+  local w
   case "$1" in
+    make)   for w in "${@:2}"; do
+              [[ "$w" == -* || "$w" == *[./=]* ]] && continue
+              _e_english "${w,,}" || continue
+              [[ " all install uninstall clean distclean mrproper check test tests build run dist release debug docs doc html help lint format fmt deps setup dev serve start stop deploy config configure menuconfig package bench benchmark coverage modules " == *" ${w,,} "* ]] || return 1
+            done ;;
     go)     [[ " build run test install get mod fmt vet version env clean generate work tool doc list bug fix telemetry help " == *" $2 "* ]] ;;
     gem)    [[ " install uninstall update list search build push query cleanup sources help env info open outdated pristine which contents dependency fetch owner rdoc server signin signout specification unpack yank " == *" $2 "* ]] ;;
     bundle) [[ " install update exec add remove init config check list outdated show open package binstubs cache clean doctor info lock platform plugin pristine " == *" $2 "* ]] ;;
@@ -443,6 +450,8 @@ _e_missing() {
   local mode="$1" c w pkg="" ins sig=false known=false eng=false
   local -a pk=()
   shift
+  # one quoted argument with words in it, and no | ; & < >: a sentence
+  (( $# == 1 )) && [[ "$1" == *[[:space:]]* && "$1" != *[\|\;\&\<\>]* ]] && return 1
   _e_raw_split "$@" || return 1
   c="${_RW[_RI]}"
   [[ "$c" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || return 1
@@ -463,7 +472,7 @@ _e_missing() {
   (( $# == 1 )) && [[ "$1" == *[\|\;\&\<\>]* ]] && sig=true
   _cmd_known "$c" && known=true
   # "go build" is go, "go home" is a sentence
-  if ! $sig && (( ${#_RW[@]} > _RI + 1 )) && ! _e_raw_sub_ok "$c" "${_RW[_RI+1]}"; then return 1; fi
+  if ! $sig && (( ${#_RW[@]} > _RI + 1 )) && ! _e_raw_sub_ok "$c" "${_RW[@]:_RI+1}"; then return 1; fi
   case "$mode" in
     early) $known && $sig || return 1 ;;
     brain) $known || return 1 ;;

@@ -1870,6 +1870,12 @@ gone expect "pacman -S --needed --noconfirm git && git stash pop"               
 # git has no command called undo: that's a request about git
 gone expect "git reset --soft HEAD~1"                                               git undo last commit
 gone expect_not "git undo"                                                          git undo last commit
+# "make run.sh executable" asks for chmod: make takes targets, files and settings
+touch "$HOME/run.sh"
+gone expect "chmod +x run.sh"                                                       make run.sh executable
+gone expect "chmod +x run.sh"                                                       "make run.sh executable"
+gone expect "pacman -S --needed --noconfirm make && make clean"                     make clean
+gone expect "pacman -S --needed --noconfirm make && make CC=clang"                  make CC=clang
 # questions about a program don't install it
 gone expect_not "pacman -S"                                                         git version
 gone expect_not "pacman -S"                                                         is git installed
@@ -1909,6 +1915,8 @@ have expect "gem install rails"                                                 
 have expect "bundle install"                                                       bundle install
 have expect "composer install"                                                     composer install
 have expect "mkdir -pv test"                                                       make a folder called test
+have expect "chmod +x run.sh"                                                      make run.sh executable
+have expect "make docs"                                                            make docs
 check '[[ "$(have picked go home)" != "go home" ]]'                                "go home isn't the go command"
 check '[[ "$(have picked make a game)" != "make a game" ]]'                        "make a game isn't the make command"
 
