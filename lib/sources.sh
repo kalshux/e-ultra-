@@ -129,7 +129,8 @@ _src_box_cmd() {
     alpine:remove)    echo "sudo apk del $n" ;;
     void:install)     echo "sudo xbps-install -Sy $n" ;;
     void:remove)      echo "sudo xbps-remove -Ry $n" ;;
-    arch:install)     echo "sudo pacman -Syu --needed --noconfirm $n" ;;
+    # the signing keys first, so a box left alone for months still updates
+    arch:install)     echo "sudo pacman -Sy --needed --noconfirm archlinux-keyring && sudo pacman -Su --needed --noconfirm $n" ;;
     arch:remove)      echo "sudo pacman -Rns --noconfirm $n" ;;
   esac
 }

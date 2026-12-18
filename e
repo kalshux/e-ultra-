@@ -1832,6 +1832,8 @@ if [[ "$CMD" =~ ^_nixos_(install|remove)\ ([a-zA-Z0-9._+\ -]+)$ ]] && declare -f
   if [[ "${BASH_REMATCH[1]}" == install ]]; then X_SHOW="add ${BASH_REMATCH[2]} to $_nf, then sudo nixos-rebuild switch"
   else X_SHOW="remove ${BASH_REMATCH[2]} from $_nf, then sudo nixos-rebuild switch"; fi
 fi
+# Arch's update is a function (signing keys first): show the pacman lines it runs
+[[ -z "$X_SHOW" && "$CMD" == _e_pacman_update* ]] && declare -f _e_pacman_update_show &>/dev/null && X_SHOW="$(_e_pacman_update_show)${CMD#_e_pacman_update}"
 case "$INTENT" in
   about)   _show="uname, free, df and /etc/os-release" ;;
   battery) _show="cat /sys/class/power_supply/BAT*/capacity" ;;

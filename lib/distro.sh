@@ -81,7 +81,7 @@ _pkg() {
       case "$action" in
         install) echo "sudo pacman -S --needed --noconfirm ${pkg}" ;;
         remove)  echo "sudo pacman -Rns --noconfirm ${pkg}" ;;
-        update)  echo "sudo pacman -Syu --noconfirm" ;;
+        update)  echo "_e_pacman_update" ;;
         search)  echo "pacman -Ss ${pkg}" ;;
       esac ;;
     apt)
@@ -151,6 +151,27 @@ _pkg() {
       echo "echo $(printf '%q' "$(_t 'No package manager detected. Install %s manually.' "$pkg")")"
       return 1 ;;
   esac
+}
+
+# Arch's update, with the signing keys first. Packagers come and go, so a
+# system left alone for months can't check the new packages until its
+# keyrings are new too (Arch's own advice: -Sy archlinux-keyring, then -Su).
+# Only keyrings that are installed and in a repo: archlinux, manjaro, ...
+_e_pacman_keyrings() { pacman -Qqn 2>/dev/null | grep -e '-keyring$' || true; }
+_e_pacman_update() {
+  local -a keys=()
+  mapfile -t keys < <(_e_pacman_keyrings)
+  if (( ${#keys[@]} == 0 )); then _e_sudo pacman -Syu --noconfirm; return; fi
+  _e_sudo pacman -Sy --needed --noconfirm "${keys[@]}" && _e_sudo pacman -Su --noconfirm
+}
+# the same pacman lines, to show before they run
+_e_pacman_update_show() {
+  local s="sudo " k
+  if (( EUID == 0 )); then s=""
+  elif ! command -v sudo &>/dev/null && command -v doas &>/dev/null; then s="doas "; fi
+  k=$(_e_pacman_keyrings | tr '\n' ' '); k="${k% }"
+  if [[ -n "$k" ]]; then echo "${s}pacman -Sy --needed --noconfirm $k && ${s}pacman -Su --noconfirm"
+  else echo "${s}pacman -Syu --noconfirm"; fi
 }
 
 _svc_detect() {

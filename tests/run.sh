@@ -495,6 +495,30 @@ pk expect "-S --needed google-chrome"            "install chrome"
 E_PKG_MGR=apt expect "flatpak install --user flathub com.spotify.Client" "install spotify"
 E_PKG_MGR=brew expect "brew install zzqx"             "install zzqx"
 
+# Arch updates the signing keys first: a system left alone for months can't
+# check packages from packagers who joined since, and the whole update stops
+mkdir -p "$SANDBOX/keybin"
+cat > "$SANDBOX/keybin/pacman" <<'STUB'
+#!/bin/bash
+echo "pacman $*" >> "$KEY_LOG"
+case "$1" in
+  -Qqn) printf 'archlinux-keyring\nbash\nmanjaro-keyring\n' ;;
+  -Sy)  [[ -z "$KEY_NONET" ]] ;;
+esac
+STUB
+chmod +x "$SANDBOX/keybin/pacman"
+export KEY_LOG="$SANDBOX/key.log" KEY_NONET=""
+kp() { PATH="$SANDBOX/keybin:$PATH" E_PKG_MGR=pacman "$@"; }
+kp expect "pacman -Sy --needed --noconfirm archlinux-keyring manjaro-keyring && pacman -Su --noconfirm" update my system
+kp expect "pacman -Su --noconfirm && reboot"          update and restart
+pk expect "pacman -Syu --noconfirm"                   update my system
+kpu() { kp bash -c '_e_sudo() { "$@"; }; source "$1"; _e_pacman_update' _ "$ROOT/lib/distro.sh"; }
+rm -f "$KEY_LOG"; kpu >/dev/null 2>&1
+check '[[ "$(tr "\n" "|" < "$KEY_LOG")" == "pacman -Qqn|pacman -Sy --needed --noconfirm archlinux-keyring manjaro-keyring|pacman -Su --noconfirm|" ]]' "Arch update: signing keys first, then the rest"
+rm -f "$KEY_LOG"
+check '! KEY_NONET=1 kpu >/dev/null 2>&1' "Arch update fails when the package lists can't be fetched"
+check '[[ "$(tr "\n" "|" < "$KEY_LOG")" == "pacman -Qqn|pacman -Sy --needed --noconfirm archlinux-keyring manjaro-keyring|" ]]' "and stops there"
+
 # NixOS: install by editing configuration.nix, and leave files e can't understand alone
 nx() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$ROOT/lib/configs.sh"; source "$ROOT/lib/nixos.sh"; "$@" ) 2>&1; }
 NXT="$SANDBOX/nixos"; mkdir -p "$NXT"; cp "$ROOT"/tests/nixos/*.nix "$NXT/"
@@ -600,6 +624,8 @@ expect "flatpak install --user flathub htop"                    "install htop fr
 expect "distrobox enter e-ubuntu -- sh -c \"apt-get update && apt-get install -y htop\""                     "install htop from ubuntu"
 expect "install -y vlc\" && distrobox enter e-debian -- sh -c \"apt-get update && apt-get install -y gimp\"" "install vlc and gimp from debian"
 expect "distrobox enter e-fedora -- sh -c \"dnf remove -y htop\""                      "remove htop from fedora"
+# a box left alone for months gets its signing keys first, as Arch itself does
+expect "distrobox enter e-arch -- sh -c \"pacman -Sy --needed --noconfirm archlinux-keyring && pacman -Su --needed --noconfirm htop\"" "install htop from arch"
 expect "flatpak uninstall --user org.videolan.VLC"         "uninstall vlc from flathub"
 expect "-S --needed yay"                         "install yay from aur"
 expect "-S --needed yay"                         "get yay from the aur"
