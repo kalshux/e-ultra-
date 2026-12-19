@@ -2151,6 +2151,78 @@ run --misses clear >/dev/null
 check '[[ ! -s "$MISSES" ]]'                                "misses: e --misses clear empties it"
 run ultra set ai_help ask >/dev/null
 
+# ── the lists anyone can add to: each line written the way e reads it ───────
+# lib/pkgnames.sh: apps, and the programs projects ask for; lib/brain_cmds.sh:
+# what commands do. A line written wrong fails here, and the line is named.
+list_problems() { (
+  bash -n "$ROOT/lib/pkgnames.sh" 2>/dev/null && bash -n "$ROOT/lib/brain_cmds.sh" 2>/dev/null || { echo "a list file doesn't load: is there a ' in it?"; exit; }
+  source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/brain_cmds.sh"
+  local line p a i; local -a f al; local -A seen=()
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    p="${line//[^|]/}"
+    (( ${#p} == 5 )) || { echo "app list, needs 6 parts with | between them: $line"; continue; }
+    IFS='|' read -ra f <<< "$line"; IFS=',' read -ra al <<< "${f[0]}"
+    for a in "${al[@]}"; do
+      [[ -n "$a" && "$a" != *[[:upper:]]* && "$a" != " "* && "$a" != *" " && "$a" != *"  "* ]] || echo "app list, \"$a\" must be lowercase, with no spaces at its ends: $line"
+      [[ -z "${seen[$a]:-}" ]] || echo "app list, \"$a\" is on two lines: $line"
+      seen[$a]=1
+    done
+    for i in 1 2 3 4; do
+      [[ "${f[i]}" =~ ^(-|@android|@claude|@ollama|(aur:)?[A-Za-z0-9][A-Za-z0-9._+-]*( (aur:)?[A-Za-z0-9][A-Za-z0-9._+-]*)*)$ ]] || echo "app list, part $((i+1)) isn't package names or -: $line"
+    done
+    [[ "${f[5]:-}" =~ ^(-|@android|[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,})$ ]] || echo "app list, the last part isn't a Flathub ID (like org.videolan.VLC) or -: $line"
+  done <<< "$E_PKG_TABLE"
+  seen=()
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    p="${line//[^|]/}"
+    (( ${#p} == 4 )) || { echo "program list, needs 5 parts with | between them: $line"; continue; }
+    IFS='|' read -ra f <<< "$line"; IFS=',' read -ra al <<< "${f[0]}"
+    for a in "${al[@]}"; do
+      [[ "$a" =~ ^[a-z0-9][a-z0-9._+-]*$ ]] || echo "program list, \"$a\" isn't a command name: $line"
+      [[ -z "${seen[$a]:-}" ]] || echo "program list, \"$a\" is on two lines: $line"
+      seen[$a]=1
+    done
+    for i in 1 2 3 4; do
+      [[ "${f[i]:-}" =~ ^(-|[A-Za-z0-9][A-Za-z0-9._+-]*( [A-Za-z0-9][A-Za-z0-9._+-]*)*)$ ]] || echo "program list, part $((i+1)) isn't package names or -: $line"
+    done
+  done <<< "$E_CMD_TABLE"
+  printf '%s\n' "$E_BRAIN_CMDS" | awk '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    { line = trim($0) }
+    line == "" || substr(line, 1, 1) == "#" { next }
+    { n = split(line, f, / \| /)
+      if (n < 4) { print "sentence list, needs 4 parts with \" | \" between them: " line; next }
+      if (trim(f[n]) != "safe" && trim(f[n]) != "ask") print "sentence list, the last part must be safe or ask: " line
+      if (trim(f[1]) == "") print "sentence list, the words that describe it are missing: " line
+      d = trim(f[n-1]); if (d == "" || d ~ /[%\\]/) print "sentence list, the description is empty or has a % or \\ in it: " line
+      t = f[2]; for (j = 3; j <= n - 2; j++) t = t " | " f[j]
+      if (trim(t) == "") print "sentence list, the command is missing: " line
+      while (match(t, /\{[a-z0-9]+(=[^}]*)?\}/)) {
+        b = substr(t, RSTART + 1, RLENGTH - 2); sub(/=.*/, "", b)
+        if (b !~ /^(file|file2|dir|path|url|host|port|num|name|user|text|base)$/) print "sentence list, {" b "} is not a blank e knows: " line
+        t = substr(t, RSTART + RLENGTH)
+      } }'
+) }
+probs=$(list_problems)
+check '[[ -z "$probs" ]]' "the app, program and sentence lists are written right${probs:+:$'\n'$probs}"
+# and the usual mistakes are caught, each with its line
+BADROOT="$SANDBOX/badlists"; mkdir -p "$BADROOT/lib"
+sed -e "/^E_PKG_TABLE='\$/a Zzw|zzw|zzw|zzw|zzw|-" -e "/^E_PKG_TABLE='\$/a zzq app|zzq|zzq|zzq|zzq|org.zzq" \
+    -e "/^E_PKG_TABLE='\$/a zed editor|zed|-|-|zed" -e "/^E_PKG_TABLE='\$/a vlc|vlc|vlc|vlc|vlc|-" \
+    -e "/^E_CMD_TABLE='\$/a zzc|zzc|zzc|zzc" "$ROOT/lib/pkgnames.sh" > "$BADROOT/lib/pkgnames.sh"
+sed -e "/^E_BRAIN_CMDS='\$/a zz thing | ls | Lists." -e "/^E_BRAIN_CMDS='\$/a zz other | ls {flie} | Lists 100% of it. | yes" \
+    "$ROOT/lib/brain_cmds.sh" > "$BADROOT/lib/brain_cmds.sh"
+probs=$(ROOT="$BADROOT" list_problems)
+for want in '"Zzw" must be lowercase' 'a Flathub ID (like org.videolan.VLC) or -: zzq app' 'needs 6 parts with | between them: zed editor' \
+            '"vlc" is on two lines' 'program list, needs 5 parts with | between them: zzc' 'needs 4 parts with " | " between them: zz thing' \
+            'must be safe or ask: zz other' 'has a % or \ in it: zz other' '{flie} is not a blank e knows'; do
+  check '[[ "$probs" == *"$want"* ]]' "a list line written wrong is named: $want"
+done
+printf "x|'\n" >> "$BADROOT/lib/brain_cmds.sh"
+check '[[ "$(ROOT="$BADROOT" list_problems)" == *"is there a '"'"' in it?"* ]]' "a ' in a list file is caught"
+
 echo
 echo "$pass passed, $fail failed"
 (( fail == 0 ))
