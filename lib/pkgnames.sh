@@ -257,7 +257,9 @@ _pkg_table() {
       @claude|@ollama) echo "$v" ;;
       aur:*)    echo "@aur:${v#aur:}" ;;
       -)        if [[ "${f[5]}" != "-" ]]; then echo "@flatpak:${f[5]}"; else echo "@missing:${canon// /_}"; fi ;;
-      *)        if [[ -n "$live" && "${f[5]:--}" != - && "${E_PKG_MGR:-}" != brew ]]; then
+      # an atomic system takes apps from Flathub: no restart, and they're yours
+      *)        if [[ -n "$live" && "${f[5]:--}" != - && -n "${E_PKG_ATOMIC:-}" ]]; then echo "@flatpak:${f[5]}"; return 0; fi
+                if [[ -n "$live" && "${f[5]:--}" != - && "${E_PKG_MGR:-}" != brew ]]; then
                   rc=0; _pkg_exists "$v" || rc=$?
                   if (( rc == 1 )); then echo "@from:${want// /_}=flathub @flatpak:${f[5]}"; return 0; fi
                 fi
@@ -319,6 +321,16 @@ _pkg_install_cmd() {
       echo -e "  ${CD}$(_t 'Or look on Flathub: e install %s from flathub' "${missing[0]}")${C0}"
     fi
     exit 1
+  fi
+  # each change makes a new system to start into, so what's here already is left out
+  if [[ "${E_PKG_ATOMIC:-}" == rpm-ostree || "${E_PKG_ATOMIC:-}" == transactional-update ]] && (( ${#plain[@]} )) && command -v rpm &>/dev/null; then
+    local -a left=()
+    for t in "${plain[@]}"; do
+      if rpm -q --whatprovides "$t" &>/dev/null; then echo -e "  ${CD}$(_t '%s is already installed.' "$t")${C0}" >&2
+      else left+=("$t"); fi
+    done
+    plain=("${left[@]}")
+    (( ${#plain[@]} + ${#extra[@]} )) || exit 0
   fi
   CMD=""
   (( ${#plain[@]} )) && CMD=$(_pkg install "${plain[*]}")

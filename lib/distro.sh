@@ -3,8 +3,45 @@
 # Exports: E_PKG_MGR, E_SVC_MGR, E_OPEN_CMD
 # Functions: _pkg _pkg_clean _svc _xdg_app_dirs _distro_name
 
+# the ID line of os-release (ubuntu, fedora, steamos...)
+_e_os_id() {
+  local f="${E_OS_RELEASE:-/etc/os-release}" l
+  [[ -r "$f" ]] || return 1
+  while IFS= read -r l; do
+    [[ "$l" == ID=* ]] && { l="${l#ID=}"; l="${l//\"/}"; printf '%s' "$l"; return 0; }
+  done < "$f"
+  return 1
+}
+
+# is / mounted read-only? (the last line for / is the one in use)
+_e_root_ro() {
+  local f="${E_PROC_MOUNTS:-/proc/mounts}" mnt opts o=""
+  [[ -r "$f" ]] || return 1
+  while read -r _ mnt _ opts _; do [[ "$mnt" == / ]] && o="$opts"; done < "$f"
+  [[ ",$o," == *,ro,* ]]
+}
+
+# atomic systems can't be changed in place. Fedora Atomic (Silverblue,
+# Kinoite, Bazzite, Bluefin) changes with rpm-ostree, openSUSE Aeon and
+# MicroOS with transactional-update; both at the next start. SteamOS and other
+# read-only systems take apps from Flathub and programs in a box (readonly)
+_pkg_atomic() {
+  local mark="${E_OSTREE_MARK:-/run/ostree-booted}" id=""
+  id=$(_e_os_id) || id=""
+  if [[ -e "$mark" ]] && command -v rpm-ostree &>/dev/null; then echo rpm-ostree
+  elif command -v transactional-update &>/dev/null && _e_root_ro; then echo transactional-update
+  elif [[ "$id" == steamos || -e "$mark" ]] || _e_root_ro; then echo readonly
+  fi
+}
+
 _pkg_detect() {
-  if   command -v pacman       &>/dev/null; then E_PKG_MGR="pacman"
+  E_PKG_ATOMIC=$(_pkg_atomic)
+  case "$E_PKG_ATOMIC" in
+    rpm-ostree)           E_PKG_MGR="dnf" ;;     # Fedora's package names
+    transactional-update) E_PKG_MGR="zypper" ;;  # openSUSE's
+  esac
+  if   [[ -n "${E_PKG_MGR:-}" ]]; then :
+  elif command -v pacman       &>/dev/null; then E_PKG_MGR="pacman"
   elif command -v apt-get      &>/dev/null; then E_PKG_MGR="apt"
   elif command -v dnf          &>/dev/null; then E_PKG_MGR="dnf"
   elif command -v zypper       &>/dev/null; then E_PKG_MGR="zypper"
@@ -16,7 +53,15 @@ _pkg_detect() {
   elif command -v brew         &>/dev/null; then E_PKG_MGR="brew"
   else                                           E_PKG_MGR="unknown"
   fi
-  export E_PKG_MGR
+  export E_PKG_MGR E_PKG_ATOMIC
+}
+
+# the box a read-only system's programs go in: the same family, so the names match
+_pkg_box() {
+  case "${E_PKG_MGR:-}" in
+    apt) echo debian ;; dnf) echo fedora ;; zypper) echo opensuse ;;
+    apk) echo alpine ;; xbps) echo void ;; *) echo arch ;;
+  esac
 }
 [[ -z "${E_PKG_MGR:-}" ]] && _pkg_detect
 
@@ -76,6 +121,22 @@ _pkg() {
       esac
     fi
   fi
+  case "${E_PKG_ATOMIC:-}:$action" in
+    rpm-ostree:install) echo "sudo rpm-ostree install --idempotent --allow-inactive ${pkg}"; return ;;
+    rpm-ostree:remove)  echo "sudo rpm-ostree uninstall ${pkg}"; return ;;
+    rpm-ostree:update)  echo "sudo rpm-ostree upgrade"; return ;;
+    rpm-ostree:search)  command -v dnf &>/dev/null || { echo "rpm-ostree search ${pkg}"; return; } ;;
+    # --continue: on top of changes made since the last start, not instead of them
+    transactional-update:install) echo "sudo transactional-update --continue -n pkg install ${pkg}"; return ;;
+    transactional-update:remove)  echo "sudo transactional-update --continue -n pkg remove ${pkg}"; return ;;
+    transactional-update:update)  echo "sudo transactional-update --continue -n dup"; return ;;
+    readonly:install|readonly:remove)
+      local line="" b; b=$(_pkg_box)
+      for w in $pkg; do line+="${line:+ && }_src_$action $b $(printf '%q' "$w")"; done
+      echo "$line"; return ;;
+    # the system updates itself (SteamOS from Steam); the apps are yours
+    readonly:update) echo "flatpak update -y"; return ;;
+  esac
   case "${E_PKG_MGR}" in
     pacman)
       case "$action" in
@@ -153,6 +214,53 @@ _pkg() {
   esac
 }
 
+# how e runs a command as root here: nothing when it's root already, else
+# sudo, doas, or run0 (systemd's own, on systems that don't have sudo). With
+# none of them, sudo, so what fails says what's missing
+_e_root_tool() {
+  if (( EUID == 0 )); then echo ""
+  elif type -P sudo &>/dev/null; then echo sudo
+  elif type -P doas &>/dev/null; then echo doas
+  elif type -P run0 &>/dev/null; then echo run0
+  else echo sudo; fi
+}
+
+# _e_su_swap COMMANDS TOOL: sudo at the start of each command becomes TOOL,
+# or goes when TOOL is empty (root). sudo inside a word, as in visudo, stays
+_e_su_swap() {
+  local rest="$1" to="${2:+$2 }" res=""
+  local re='^([[:space:]]*)sudo[[:space:]]+(.*)$' sep=$'^([^;&|({\n]*[;&|({\n])(.*)$'
+  while :; do
+    # root: "sudo -i" keeps its sudo, there's no command after it to run
+    if [[ "$rest" =~ $re ]] && [[ -n "$to" || "${BASH_REMATCH[2]}" != -* ]]; then
+      res+="${BASH_REMATCH[1]}$to"; rest="${BASH_REMATCH[2]}"
+    fi
+    if [[ "$rest" =~ $sep ]]; then res+="${BASH_REMATCH[1]}"; rest="${BASH_REMATCH[2]}"
+    else res+="$rest"; break; fi
+  done
+  printf '%s' "$res"
+}
+
+# run as root, the way this system does it
+declare -f _e_sudo &>/dev/null || _e_sudo() {
+  case "$(_e_root_tool)" in
+    "")   "$@" ;;
+    doas) doas "$@" ;;
+    run0) run0 "$@" ;;
+    *)    sudo "$@" ;;
+  esac
+}
+
+# e's own functions say sudo. Where there's no sudo, that's doas or run0, or
+# nothing for root
+if ! type -P sudo &>/dev/null; then
+  case "$(_e_root_tool)" in
+    "")   sudo() { while [[ "${1:-}" == -* ]]; do shift; done; "$@"; } ;;
+    doas) sudo() { doas "$@"; } ;;
+    run0) sudo() { [[ "${1:-}" == -n ]] && return 1; run0 "$@"; } ;;
+  esac
+fi
+
 # Arch's update, with the signing keys first. Packagers come and go, so a
 # system left alone for months can't check the new packages until its
 # keyrings are new too (Arch's own advice: -Sy archlinux-keyring, then -Su).
@@ -166,9 +274,8 @@ _e_pacman_update() {
 }
 # the same pacman lines, to show before they run
 _e_pacman_update_show() {
-  local s="sudo " k
-  if (( EUID == 0 )); then s=""
-  elif ! command -v sudo &>/dev/null && command -v doas &>/dev/null; then s="doas "; fi
+  local s k
+  s=$(_e_root_tool); s="${s:+$s }"
   k=$(_e_pacman_keyrings | tr '\n' ' '); k="${k% }"
   if [[ -n "$k" ]]; then echo "${s}pacman -Sy --needed --noconfirm $k && ${s}pacman -Su --noconfirm"
   else echo "${s}pacman -Syu --noconfirm"; fi

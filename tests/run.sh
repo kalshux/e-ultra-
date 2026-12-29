@@ -52,6 +52,9 @@ says() {
 check() {
   if eval "$1"; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL  %s\n' "$2"; fi
 }
+# two files with the same bytes (cksum is in coreutils; cmp needs diffutils,
+# which minimal systems don't have)
+same() { [[ -f "$1" && -f "$2" && "$(cksum < "$1")" == "$(cksum < "$2")" ]]; }
 
 expect() {
   local want="$1"; shift
@@ -470,7 +473,7 @@ cfg _cfg_set "$CFG_T/env" FOO 2 >/dev/null
 check 'grep -qx "FOO=2" "$CFG_T/env"' "key=value keeps no spaces"
 cp "$CFG_T/env" "$CFG_T/env.before"; ls "$XDG_DATA_HOME/e-ultra/backups" > "$CFG_T/bk.before"
 said "set FOO to 9 in $CFG_T/env config" >/dev/null
-check 'cmp -s "$CFG_T/env" "$CFG_T/env.before" && [[ "$(ls "$XDG_DATA_HOME/e-ultra/backups")" == "$(cat "$CFG_T/bk.before")" ]]' "dry run changes no file and no backups"
+check 'same "$CFG_T/env" "$CFG_T/env.before" && [[ "$(ls "$XDG_DATA_HOME/e-ultra/backups")" == "$(cat "$CFG_T/bk.before")" ]]' "dry run changes no file and no backups"
 
 # installs find the right name first ("f droid" is one app, not two packages)
 mkdir -p "$SANDBOX/pacbin"
@@ -532,13 +535,13 @@ nx _nixos_add_pkgs "$NXT/nowith.nix" vlc >/dev/null
 check 'grep -qx "    pkgs.vlc" "$NXT/nowith.nix"' "a list without with pkgs gets pkgs.vlc"
 nx _nixos_add_pkgs "$NXT/nolist.nix" vlc >/dev/null
 check 'grep -q "environment.systemPackages = with pkgs; \[" "$NXT/nolist.nix" && grep -qx "    vlc" "$NXT/nolist.nix"' "a config with no list gets one"
-check '! cmp -s "$NXT/active.nix" "$ROOT/tests/nixos/active.nix" && nx _nixos_remove_pkgs "$NXT/active.nix" vlc >/dev/null && cmp -s "$NXT/active.nix" "$ROOT/tests/nixos/active.nix"' "removing puts the file back the way it was"
+check '! same "$NXT/active.nix" "$ROOT/tests/nixos/active.nix" && nx _nixos_remove_pkgs "$NXT/active.nix" vlc >/dev/null && same "$NXT/active.nix" "$ROOT/tests/nixos/active.nix"' "removing puts the file back the way it was"
 nx _nixos_set "$NXT/nolist.nix" services.flatpak.enable true >/dev/null
 check 'grep -qx "  services.flatpak.enable = true;" "$NXT/nolist.nix"' "set adds an option"
 nx _nixos_set "$NXT/nolist.nix" services.flatpak.enable false >/dev/null
 check '[[ $(grep -c "services.flatpak.enable" "$NXT/nolist.nix") -eq 1 ]] && grep -q "services.flatpak.enable = false;" "$NXT/nolist.nix"' "set replaces an existing option"
 printf '{ pkgs, ... }:\n  networking.hostName = "x";\n' > "$NXT/broken.nix"; cp "$NXT/broken.nix" "$NXT/broken.orig"
-check '[[ "$(nx _nixos_add_pkgs "$NXT/broken.nix" vlc; echo "rc=$?")" == *"left it alone"*"rc=1" ]] && cmp -s "$NXT/broken.nix" "$NXT/broken.orig"' "a file e can't understand is left alone"
+check '[[ "$(nx _nixos_add_pkgs "$NXT/broken.nix" vlc; echo "rc=$?")" == *"left it alone"*"rc=1" ]] && same "$NXT/broken.nix" "$NXT/broken.orig"' "a file e can't understand is left alone"
 if command -v nix-instantiate >/dev/null; then
   for f in stock active oneline nowith nolist; do check "nix-instantiate --parse $NXT/$f.nix >/dev/null 2>&1" "valid nix after edits: $f"; done
 fi
@@ -548,7 +551,7 @@ printf '#!/bin/sh\nexec "$@"\n' > "$SANDBOX/nixbin/sudo"
 printf '#!/bin/sh\n[ "$REBUILD_OK" = 1 ]\n' > "$SANDBOX/nixbin/nixos-rebuild"
 chmod +x "$SANDBOX/nixbin/sudo" "$SANDBOX/nixbin/nixos-rebuild"
 cp "$ROOT/tests/nixos/active.nix" "$NXT/live.nix"
-check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" REBUILD_OK=0 nx _nixos_install vlc)" == *"rebuild failed"* ]] && cmp -s "$NXT/live.nix" "$ROOT/tests/nixos/active.nix"' "a failed rebuild puts configuration.nix back"
+check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" REBUILD_OK=0 nx _nixos_install vlc)" == *"rebuild failed"* ]] && same "$NXT/live.nix" "$ROOT/tests/nixos/active.nix"' "a failed rebuild puts configuration.nix back"
 PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" REBUILD_OK=1 nx _nixos_install vlc >/dev/null
 check 'grep -qx "    vlc" "$NXT/live.nix"' "a good rebuild keeps the new app"
 check '[[ "$(PATH="$SANDBOX/nixbin:$PATH" E_NIXOS_CONFIG="$NXT/live.nix" nx _nixos_install vlc)" == *"already in configuration.nix"* ]]' "installing twice says it's already there"
@@ -741,16 +744,30 @@ printf 'y\n' | sh "$ROOT/install.sh" --prefix "$SANDBOX/prefix" >/dev/null 2>&1
 mkdir -p "$SANDBOX/prefix/share/e-ultra/plugins"; echo "# mine" > "$SANDBOX/prefix/share/e-ultra/plugins/mine.sh"
 run ultra set confirm_install no >/dev/null
 upd() { E_UPDATE_API="file://$REL/${API:-latest.json}" E_UPDATE_PAGE="file://$REL/none" E_UPDATE_TARBALL="file://$REL/v%s.tar.gz" bash "$SANDBOX/prefix/bin/e" "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
+# shellcheck disable=SC1090,SC2034  # the lib modules, sourced by name; selfupdate.sh reads VERSION
+su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="${LIBDIR:-$ROOT/lib}"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
+# a PATH with every program here but the ones named
+without() {
+  local d="$SANDBOX/without-${*// /-}" p
+  if [[ ! -d "$d" ]]; then
+    mkdir -p "$d"
+    (IFS=:; for p in $PATH; do [[ -d "$p" ]] && ln -s "$p"/* "$d"/ 2>/dev/null; done; true)
+    for p in "$@"; do rm -f "$d/$p"; done
+  fi
+  printf '%s' "$d"
+}
+if command -v curl >/dev/null || command -v wget >/dev/null; then
 check '[[ "$(upd check for e ultra updates)" == *"9.9 is out"* ]]' "check says a new version is out"
 check '[[ "$(upd update yourself)" == *"Updated e ultra to 9.9"* ]]' "update yourself installs the new release"
 check '[[ "$(bash "$SANDBOX/prefix/bin/e" --version)" == "e 9.9" ]]' "the new version runs"
 check '[[ -f "$SANDBOX/prefix/share/e-ultra/plugins/mine.sh" && ! -e "$SANDBOX/prefix/share/e-ultra.old" && ! -e "$SANDBOX/prefix/share/e-ultra.new" ]]' "the update keeps your own files and cleans up"
 check '[[ "$(upd update yourself)" == *"is up to date"* ]]' "a second update says it's up to date"
 check '[[ "$(API=missing.json upd update yourself)" == *"reach GitHub"* && "$(bash "$SANDBOX/prefix/bin/e" --version)" == "e 9.9" ]]' "offline: say so and change nothing"
-run ultra set confirm_install yes >/dev/null
-# shellcheck disable=SC1090,SC2034  # the lib modules, sourced by name; selfupdate.sh reads VERSION
-su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="${LIBDIR:-$ROOT/lib}"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
 check '[[ "$(E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" == *"9.9 is out"* ]]' "after a system update, e mentions its own update"
+fi
+# no curl and no wget: e says what it needs instead of blaming the internet
+check '[[ "$(PATH="$(without curl wget)" su9 _e_self_update check)" == *"needs curl or wget"* ]]' "no curl or wget: says what's missing"
+run ultra set confirm_install yes >/dev/null
 check '[[ -z "$(V=9.9 E_UPDATE_API="file://$REL/latest.json" su9 _e_update_notice)" ]]' "no notice when e is up to date"
 # GitHub's API says no (it answers 60 questions an hour for each address):
 # the releases page says which version is newest
@@ -762,11 +779,26 @@ C
 chmod +x "$SANDBOX/ghpage/curl"
 check '[[ "$(PATH="$SANDBOX/ghpage:$PATH" su9 _e_latest_version)" == 9.8 ]]' "the API says no: the releases page has the newest version"
 check '! E_UPDATE_PAGE="https://github.com/kalshux/e-ultra-/releases" PATH="$SANDBOX/ghpage:$PATH" su9 _e_latest_version' "no release found: no version made up"
+# the same with wget, on a computer that has no curl
+mkdir -p "$SANDBOX/ghwget"
+cat > "$SANDBOX/ghwget/wget" <<'W'
+#!/bin/sh
+case "$*" in
+  *--spider*/releases/latest*) printf '  HTTP/1.1 302 Found\r\n  Location: https://github.com/kalshux/e-ultra-/releases/tag/v9.7\r\nLocation: https://github.com/kalshux/e-ultra-/releases/tag/v9.7 [following]\n  HTTP/1.1 200 OK\r\n' >&2 ;;
+  *) exit 8 ;;
+esac
+W
+chmod +x "$SANDBOX/ghwget/wget"
+check '[[ "$(PATH="$SANDBOX/ghwget:$(without curl wget)" su9 _e_latest_version)" == 9.7 ]]' "no curl: wget finds the newest version on the releases page"
 # pacman wants a .sig next to a package it downloads itself, so e downloads it first
 mkdir -p "$REL/v9.9" "$SANDBOX/pacupd"; echo pkg > "$REL/v9.9/e-ultra-9.9-1-any.pkg.tar.zst"
 printf '#!/bin/sh\necho "$@" > "%s/pacupd/args"; [ -f "$3" ]\n' "$SANDBOX" > "$SANDBOX/pacupd/pacman"; chmod +x "$SANDBOX/pacupd/pacman"
+if command -v curl >/dev/null || command -v wget >/dev/null; then
 PATH="$SANDBOX/pacupd:$PATH" E_UPDATE_API="file://$REL/latest.json" E_UPDATE_DL="file://$REL" su9 eval '_e_install_kind() { echo pacman; }; _e_sudo() { "$@"; }; _e_self_update' >/dev/null
 check '[[ "$(cat "$SANDBOX/pacupd/args" 2>/dev/null)" == "-U --noconfirm /"*"/e-ultra-9.9-1-any.pkg.tar.zst" ]]' "arch: update installs a downloaded file, not a URL"
+# an atomic system can't update a package that's part of it: e says what works
+check '[[ "$(E_UPDATE_API="file://$REL/latest.json" su9 eval '\''_e_install_kind() { echo rpm; }; E_PKG_ATOMIC=rpm-ostree; _e_self_update'\'')" == *"9.9 is out"*"sudo rpm-ostree uninstall e-ultra"*"install.sh"* ]]' "fedora atomic: the package can't update itself, so e says how to switch"
+fi
 mkdir -p "$SANDBOX/clone/.git" "$SANDBOX/clone/lib"
 check '[[ "$(LIBDIR="$SANDBOX/clone/lib" su9 _e_install_kind)" == git ]]' "a git checkout updates with git"
 check '[[ "$(LIBDIR="$SANDBOX/prefix/share/e-ultra/lib" su9 _e_install_kind)" == copy ]]' "an install.sh copy updates from the release download"
@@ -1589,7 +1621,7 @@ check '[[ "$(grep -c "^exec-once = .*cepro.py" "$CP/home/.config/hypr/hyprland.c
 check '[[ "$(cep hello cepro </dev/null)" == *"back"* ]]' "cepro: hello again starts him again"
 check '[[ "$(echo n | cep bye cepro)" == *"Cancelled"* && -f "$CP/data/e-ultra/cepro/installed" ]]' "cepro: keeps him if you say no"
 check '[[ "$(echo y | cep bye cepro)" == *"Bye"* && ! -e "$CP/data/e-ultra/cepro" && ! -e "$CP/home/.config/autostart/e-ultra-cepro.desktop" ]]' "cepro: bye removes him"
-check 'cmp -s "$CP/hypr.before" "$CP/home/.config/hypr/hyprland.conf"' "cepro: Hyprland config is back as it was"
+check 'same "$CP/hypr.before" "$CP/home/.config/hypr/hyprland.conf"' "cepro: Hyprland config is back as it was"
 check '[[ "$(cep bye cepro </dev/null)" == *"not sure what you mean"* ]]' "cepro: bye before hello is just unknown"
 check '[[ "$(echo y | env -u DISPLAY -u WAYLAND_DISPLAY HOME="$CP/home" XDG_DATA_HOME="$CP/data" bash "$E" hello cepro 2>&1)" == *"need a desktop"* ]]' "cepro: needs a desktop"
 check '[[ "$(echo y | E_OS=windows APPDATA="$CP/appdata" cep hello cepro)" == *"Look at the corner"* && -f "$CP/appdata/Microsoft/Windows/Start Menu/Programs/Startup/e-ultra-cepro.cmd" ]]' "cepro: windows starts him at login"
@@ -2150,6 +2182,86 @@ check '[[ $(wc -l < "$MISSES") -le 500 && "$(tail -1 "$MISSES")" == *"| zorp" ]]
 run --misses clear >/dev/null
 check '[[ ! -s "$MISSES" ]]'                                "misses: e --misses clear empties it"
 run ultra set ai_help ask >/dev/null
+
+# ── 2.1: keeps working as Linux changes ─────────────────────────────────────
+# no sudo: doas, or run0 (systemd's own); as root, none. Only sudo at the
+# start of a command changes, so visudo stays visudo
+ds() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; source "$ROOT/lib/distro.sh"; "$@" ) 2>&1; }
+check '[[ "$(ds _e_su_swap "sudo visudo -c && sudo apt-get update" "")" == "visudo -c && apt-get update" ]]' "root: sudo goes, visudo stays visudo"
+check '[[ "$(ds _e_su_swap "sudo pacman -Sy && sudo pacman -Su" doas)" == "doas pacman -Sy && doas pacman -Su" ]]' "no sudo: doas, in each command"
+check '[[ "$(ds _e_su_swap "echo pseudo | sudo tee /etc/x; (sudo ls) || sudo true" run0)" == "echo pseudo | run0 tee /etc/x; (run0 ls) || run0 true" ]]' "no sudo or doas: run0, after a pipe, ; ( or ||"
+check '[[ "$(ds _e_su_swap "apt-get update" run0)" == "apt-get update" ]]' "a command without sudo stays as it is"
+# a PATH with every program here but sudo, doas and run0
+NOSU="$SANDBOX/nosu"; mkdir -p "$NOSU" "$SANDBOX/run0bin"
+(IFS=:; for d in $PATH; do [[ -d "$d" && "$d" != "$SANDBOX"* ]] && ln -s "$d"/* "$NOSU"/ 2>/dev/null; done; true)
+rm -f "$NOSU/sudo" "$NOSU/doas" "$NOSU/run0"; ln -sf "$SANDBOX/bin/apt-cache" "$NOSU/apt-cache"
+printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/run0bin/run0"; chmod +x "$SANDBOX/run0bin/run0"
+if (( EUID )); then
+  check '[[ "$(PATH="$SANDBOX/run0bin:$NOSU" ds _e_root_tool)" == run0 ]]' "no sudo or doas: run0 runs things as root"
+  check '[[ "$(PATH="$SANDBOX/run0bin:$NOSU:$FAKE" bash "$E" -n install vlc </dev/null 2>&1)" == *"run0 apt-get install -y vlc"* ]]' "no sudo or doas: an install runs with run0"
+  check '[[ "$(PATH="$NOSU" ds _e_root_tool)" == sudo ]]' "none of them: sudo, so the hint says what's missing"
+else
+  check '[[ -z "$(PATH="$SANDBOX/run0bin:$NOSU" ds _e_root_tool)" ]]' "root needs no sudo, doas or run0"
+fi
+# everything means the apps from Flathub too (e installs many apps from there)
+mkdir -p "$SANDBOX/fpbin"; printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/fpbin/flatpak"; chmod +x "$SANDBOX/fpbin/flatpak"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" picked update everything)" == *"apt-get upgrade -y && flatpak update -y" ]]' "update everything: the Flathub apps too"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" picked update everything and restart)" == *"flatpak update -y && reboot" ]]' "update and restart: Flathub apps before the restart"
+check '[[ "$(PATH="$(without flatpak)" picked update everything)" != *flatpak* ]]' "no Flatpak here: no Flatpak update"
+
+# atomic systems can't be changed in place: Fedora Atomic (Silverblue,
+# Bazzite, Bluefin) and openSUSE Aeon change in one piece at the next start;
+# SteamOS gets apps from Flathub and programs from a box
+mkdir -p "$SANDBOX/atom"
+# the packages these tests ask for (the 2.0 tests' list doesn't have them all)
+_pn_was="${E_PKG_NAMES:-}"; printf '%s\n' git htop vlc > "$SANDBOX/atom-names"; export E_PKG_NAMES="$SANDBOX/atom-names"
+printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/atom/rpm-ostree"; cp "$SANDBOX/atom/rpm-ostree" "$SANDBOX/atom/transactional-update"
+chmod +x "$SANDBOX/atom/"*; touch "$SANDBOX/ostree-booted"
+printf 'rootfs / rootfs rw 0 0\n/dev/vda3 / btrfs ro,relatime 0 0\n' > "$SANDBOX/mounts-ro"
+printf '/dev/vda3 / btrfs rw,relatime 0 0\n' > "$SANDBOX/mounts-rw"
+printf 'NAME="SteamOS"\nID=steamos\nID_LIKE=arch\n' > "$SANDBOX/os-steamos"; printf 'ID=fedora\n' > "$SANDBOX/os-fedora"
+det() { ( unset E_PKG_MGR E_PKG_ATOMIC; _t() { local f="$1"; shift; printf -- "$f" "$@"; }
+          export E_OS_RELEASE="${OSR:-$SANDBOX/os-fedora}" E_PROC_MOUNTS="${MNT:-$SANDBOX/mounts-rw}" E_OSTREE_MARK="${MARK:-$SANDBOX/none}"
+          source "$ROOT/lib/distro.sh"; echo "$E_PKG_MGR ${E_PKG_ATOMIC:-}" ) 2>&1; }
+check '[[ "$(PATH="$SANDBOX/atom:$PATH" MARK="$SANDBOX/ostree-booted" det)" == "dnf rpm-ostree" ]]' "fedora atomic and bazzite: found"
+check '[[ "$(PATH="$SANDBOX/atom:$PATH" MNT="$SANDBOX/mounts-ro" det)" == "zypper transactional-update" ]]' "opensuse aeon and microos: found"
+check '[[ "$(PATH="$SANDBOX/atom:$PATH" det)" =~ ^[a-z-]+\ $ ]]' "transactional-update on a system that can change: installs as usual"
+check '[[ "$(OSR="$SANDBOX/os-steamos" det)" == *" readonly" ]]' "steamos: found"
+check '[[ "$(MARK="$SANDBOX/ostree-booted" det)" == *" readonly" ]]' "another ostree system (endless os): found"
+check '[[ "$(MNT="$SANDBOX/mounts-ro" det)" == *" readonly" ]]' "a system that can't be written to: found"
+check '[[ "$(det)" =~ ^[a-z-]+\ $ ]]' "an ordinary system isn't atomic"
+at() { E_PKG_MGR="$1" E_PKG_ATOMIC="$2" picked "${@:3}"; }
+check '[[ "$(at dnf rpm-ostree install htop)" == "rpm-ostree install --idempotent --allow-inactive htop" ]]' "fedora atomic: a program is added to the system"
+check '[[ "$(at dnf rpm-ostree install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "fedora atomic: an app comes from Flathub"
+check '[[ "$(at dnf rpm-ostree remove htop)" == "rpm-ostree uninstall htop" ]]' "fedora atomic: removing a program"
+check '[[ "$(PATH="$(without flatpak)" at dnf rpm-ostree update everything)" == "rpm-ostree upgrade" ]]' "fedora atomic: updating"
+check '[[ "$(at zypper transactional-update install htop)" == "transactional-update --continue -n pkg install htop" ]]' "aeon: a program goes on top of changes not started yet"
+check '[[ "$(at zypper transactional-update remove htop)" == "transactional-update --continue -n pkg remove htop" ]]' "aeon: removing a program"
+check '[[ "$(PATH="$(without flatpak)" at zypper transactional-update update everything)" == "transactional-update --continue -n dup" ]]' "aeon: updating"
+check '[[ "$(at pacman readonly install htop)" == "distrobox enter e-arch -- sh -c \"pacman -Sy --needed --noconfirm archlinux-keyring && pacman -Su --needed --noconfirm htop\"" ]]' "steamos: a program goes in an Arch box"
+check '[[ "$(at pacman readonly install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "steamos: an app comes from Flathub"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" at pacman readonly update everything)" == "flatpak update -y" ]]' "steamos: updating means the apps"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" E_PKG_MGR=pacman E_PKG_ATOMIC=readonly said update everything)" == *"updates itself"* ]]' "steamos: says the system updates itself"
+check '[[ "$(at apt readonly install htop)" == "distrobox enter e-debian -- sh -c \"apt-get update && apt-get install -y htop\"" ]]' "endless os: a program goes in a Debian box"
+# a program the system already has isn't asked for again
+printf '#!/bin/sh\n[ "$3" = git ]\n' > "$SANDBOX/atom/rpm"; chmod +x "$SANDBOX/atom/rpm"
+check '[[ "$(PATH="$SANDBOX/atom:$PATH" E_PKG_MGR=dnf E_PKG_ATOMIC=rpm-ostree said install git)" == *"git is already installed"* ]]' "fedora atomic: git is part of the system already"
+check '[[ "$(PATH="$SANDBOX/atom:$PATH" at dnf rpm-ostree install git htop)" == "rpm-ostree install --idempotent --allow-inactive htop" ]]' "fedora atomic: only what's missing is added"
+# after a change: restart to finish
+mkdir -p "$SANDBOX/fakesudo"; printf '#!/bin/sh\nexec "$@"\n' > "$SANDBOX/fakesudo/sudo"; chmod +x "$SANDBOX/fakesudo/sudo"
+run ultra set confirm_install no >/dev/null
+check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/atom:$PATH" E_PKG_MGR=dnf E_PKG_ATOMIC=rpm-ostree run install htop)" == *"Restart the computer to finish"* ]]' "fedora atomic: says to restart to finish"
+check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/atom:$PATH" E_PKG_MGR=zypper E_PKG_ATOMIC=transactional-update run remove htop)" == *"Restart the computer to finish"* ]]' "aeon: says to restart to finish"
+# a removal that fails: what to try (not "is your internet working")
+mkdir -p "$SANDBOX/atomfail"; printf '#!/bin/sh\nexit 1\n' > "$SANDBOX/atomfail/rpm-ostree"; chmod +x "$SANDBOX/atomfail/rpm-ostree"
+cp "$SANDBOX/atomfail/rpm-ostree" "$SANDBOX/atomfail/dnf"
+check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/atomfail:$PATH" E_PKG_MGR=dnf E_PKG_ATOMIC=rpm-ostree run remove htop)" == *"rpm-ostree override remove htop"* ]]' "fedora atomic: a program that came with the system is taken out another way"
+check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/atomfail:$PATH" E_PKG_MGR=dnf run remove htop)" == *"e list installed packages"* ]]' "a removal that fails: see what's installed"
+run ultra set confirm_install yes >/dev/null
+# dnf is there but can't change an atomic system: what was typed is done its way
+check '[[ "$(PATH="$SANDBOX/atomfail:$PATH" at dnf rpm-ostree sudo dnf install htop)" == "rpm-ostree install --idempotent --allow-inactive htop" ]]' "fedora atomic: a typed dnf install is done with rpm-ostree"
+check '[[ "$(PATH="$SANDBOX/atomfail:$PATH" at dnf rpm-ostree dnf search htop)" == "dnf search htop" ]]' "fedora atomic: a typed dnf search still runs"
+export E_PKG_NAMES="$_pn_was"
 
 # ── the lists anyone can add to: each line written the way e reads it ───────
 # lib/pkgnames.sh: apps, and the programs projects ask for; lib/brain_cmds.sh:

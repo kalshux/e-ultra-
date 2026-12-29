@@ -528,6 +528,8 @@ _e_raw() {
   _e_raw_split "$@" || return 1
   c="${_RW[_RI]}"
   [[ "$_E_RAW_NOT" == *" ${c,,} "* ]] && return 1
+  # an atomic system: "sudo dnf install vlc" can't change it, so e does it its way
+  if [[ -n "${E_PKG_ATOMIC:-}" ]] && _e_pkg_family "${c##*/}" >/dev/null; then _e_pkg_foreign; fi
   if ! _e_runnable "$c"; then
     # a package manager this computer doesn't have: "sudo apt install vlc" on Arch
     if _e_pkg_family "${c##*/}" >/dev/null; then _e_pkg_foreign; fi

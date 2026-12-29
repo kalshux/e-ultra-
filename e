@@ -1308,6 +1308,9 @@ if [[ -z "$CMD" ]]; then
     IS_DESTRUCTIVE=true
   elif [[ "$I" =~ ^(update|upgrade|install[[:space:]]updates|get[[:space:]]updates|check[[:space:]]for[[:space:]]updates)([[:space:]]+(my|the))?([[:space:]]+(system|computer|pc|packages|everything|all|apps|software|linux))?([[:space:]]+(and|then)[[:space:]]+(restart|reboot|shut[[:space:]]*down|turn[[:space:]]+off|power[[:space:]]+off))?$ ]]; then
     CMD=$(_pkg update); IS_DESTRUCTIVE=true; INTENT="package-update"
+    # apps from Flathub update apart from the system (no sudo: it asks itself)
+    type -P flatpak &>/dev/null && [[ "$CMD" != *"flatpak update"* ]] && CMD+=" && flatpak update -y"
+    [[ "${E_PKG_ATOMIC:-}" == readonly ]] && echo -e "  ${CD}$(_t 'This system updates itself. This updates your apps.')${C0}" >&2
     [[ "$I" =~ (restart|reboot)$ ]] && { CMD="${CMD} && sudo reboot"; INTENT="package-update-reboot"; }
     [[ "$I" =~ (down|off)$ ]] && { CMD="${CMD} && sudo poweroff"; INTENT="package-update-off"; }
   fi
@@ -1776,10 +1779,10 @@ _explain() {
 
 $DRY_RUN || mkdir -p "$(dirname "$HISTORY_FILE")"
 
-if [[ $EUID -eq 0 ]]; then
-  CMD="${CMD//sudo /}"; AI_PRE="${AI_PRE//sudo /}"
-elif ! command -v sudo &>/dev/null && command -v doas &>/dev/null; then
-  CMD="${CMD//sudo /doas }"; AI_PRE="${AI_PRE//sudo /doas }"
+# as root, sudo goes; with no sudo here, doas or run0 runs things as root
+_e_rt=sudo; declare -f _e_root_tool &>/dev/null && _e_rt=$(_e_root_tool)
+if [[ "$_e_rt" != sudo ]]; then
+  CMD=$(_e_su_swap "$CMD" "$_e_rt"); AI_PRE=$(_e_su_swap "$AI_PRE" "$_e_rt"); X_SHOW=$(_e_su_swap "$X_SHOW" "$_e_rt")
 fi
 
 if [[ "$INTENT" == "delete-bulk" ]]; then
@@ -1943,6 +1946,11 @@ if (( rc != 0 && rc != 130 )); then
     package-install|reinstall) echo -e "  ${CD}$(_t 'Check the name is right: e search package %s' "${PKG%% *}")${C0}"
                                _sug=$(declare -f _pkg_suggest &>/dev/null && _pkg_suggest "${PKG%% *}")
                                [[ -n "$_sug" ]] && echo -e "  ${CD}$(_t 'Did you mean: %s' "$_sug")${C0}" ;;
+    package-remove)            if [[ "${E_PKG_ATOMIC:-}" == rpm-ostree ]]; then
+                                 echo -e "  ${CD}$(_t 'A program that came with the system is taken out with: %s' "sudo rpm-ostree override remove ${PKG%% *}")${C0}"
+                               else
+                                 echo -e "  ${CD}$(_t 'Is it installed? See: e list installed packages')${C0}"
+                               fi ;;
     package-*)                 echo -e "  ${CD}$(_t 'Is your internet working? Try: e am i online')${C0}" ;;
     android-app)               echo -e "  ${CD}$(_t 'Waydroid help: %s' https://docs.waydro.id)${C0}" ;;
     service)                   echo -e "  ${CD}$(_t 'See why with: e status %s' "$SVC_NAME")${C0}" ;;
@@ -1957,5 +1965,9 @@ if (( rc != 0 && rc != 130 )); then
   exit "$rc"
 fi
 if [[ "$INTENT" == package-update* ]] && declare -f _e_update_notice &>/dev/null; then _e_update_notice || true; fi
+# Fedora Atomic, openSUSE Aeon: the change is made, and starts with the computer
+if [[ "$INTENT" == package-* && "$INTENT" != package-update-* && "$CMD" =~ (^|[;&|[:space:]])(rpm-ostree|transactional-update)[[:space:]] ]]; then
+  echo -e "  ${CY}$(_t 'Restart the computer to finish. This system makes changes when it starts.')${C0}"
+fi
 [[ "$INTENT" == kill ]] && echo -e "  ${CG}$(_t 'Closed %s.' "$KILL_NAME")${C0}"
 exit 0

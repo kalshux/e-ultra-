@@ -15,13 +15,14 @@ E_UPDATE_TARBALL="${E_UPDATE_TARBALL:-https://github.com/$E_UPDATE_REPO/archive/
 # the folder that holds e and lib/
 _e_dir() { dirname "$_E_LIB_DIR"; }
 
-# run as root: directly when we are root, else through sudo (or doas)
-_e_sudo() {
+# run as root: directly when we are root, else through sudo, doas or run0
+# (lib/distro.sh has the same, this is for when this file is used alone)
+declare -f _e_sudo &>/dev/null || _e_sudo() {
   if (( EUID == 0 )); then "$@"
-  elif command -v sudo &>/dev/null; then sudo "$@"
-  elif command -v doas &>/dev/null; then doas "$@"
-  else "$@"
-  fi
+  elif type -P sudo &>/dev/null; then sudo "$@"
+  elif type -P doas &>/dev/null; then doas "$@"
+  elif type -P run0 &>/dev/null; then run0 "$@"
+  else "$@"; fi
 }
 
 # print URL, or save it to FILE
@@ -44,15 +45,19 @@ _e_fetch() {
 # where its releases page sends you when the API says no (it answers 60
 # questions an hour for each address)
 _e_latest_version() {
-  local j v=""
+  local j v="" u=""
   if j=$(_e_fetch "$E_UPDATE_API" 2>/dev/null); then
     v=$(printf '%s' "$j" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1)
     v="${v%\"}"; v="${v##*\"}"
   fi
   if [[ -z "$v" ]] && command -v curl &>/dev/null; then
-    v=$(curl -fsSIL -o /dev/null -w '%{url_effective}' --connect-timeout "${E_FETCH_TIMEOUT:-10}" --max-time 30 "$E_UPDATE_PAGE" 2>/dev/null) || v=""
-    if [[ "$v" == */releases/tag/* ]]; then v="${v##*/releases/tag/}"; else v=""; fi
+    u=$(curl -fsSIL -o /dev/null -w '%{url_effective}' --connect-timeout "${E_FETCH_TIMEOUT:-10}" --max-time 30 "$E_UPDATE_PAGE" 2>/dev/null) || u=""
+  elif [[ -z "$v" ]] && command -v wget &>/dev/null; then
+    # wget names each place it's sent on; the last one is the release
+    u=$(wget -S --spider --tries=1 --timeout="${E_FETCH_TIMEOUT:-10}" "$E_UPDATE_PAGE" 2>&1 | grep -i '^[[:space:]]*location:' | tail -1) || u=""
+    u="${u#*[Ll]ocation:}"; u="${u//$'\r'/}"; read -r u _ <<< "$u"
   fi
+  [[ "$u" == */releases/tag/* ]] && v="${u##*/releases/tag/}"
   v="${v#v}"
   [[ "$v" =~ ^[0-9][0-9A-Za-z.+~-]*$ ]] || return 1
   echo "$v"
@@ -124,6 +129,10 @@ _e_update_pkgfile() {
 # e update yourself; with "check", only say whether there's a new version
 _e_self_update() {
   local mode="${1:-}" latest kind d f
+  if ! command -v curl &>/dev/null && ! command -v wget &>/dev/null; then
+    _t 'Checking for updates needs curl or wget. Get one with: e install curl'; echo
+    return 1
+  fi
   if ! latest=$(_e_latest_version); then
     _t "Can't reach GitHub to check for updates. Are you online?"; echo
     return 1
@@ -137,6 +146,14 @@ _e_self_update() {
     return 0
   fi
   kind=$(_e_install_kind); d=$(_e_dir)
+  # Fedora Atomic, openSUSE Aeon: a package that's part of the system can't be
+  # swapped for a newer file; the install.sh copy in your home folder can
+  if [[ "$kind" == rpm && -n "${E_PKG_ATOMIC:-}" ]]; then
+    f="sudo rpm-ostree uninstall e-ultra"
+    [[ "$E_PKG_ATOMIC" == transactional-update ]] && f="sudo transactional-update --continue -n pkg remove e-ultra"
+    _t "e ultra %s is out. This system can't update a copy that's part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself." "$latest" "$f"; echo
+    return 0
+  fi
   if [[ "$kind" == nix ]]; then
     _t 'e ultra %s is out. This copy came from Nix, so update it the way you installed it (nix profile upgrade, or nixos-rebuild switch).' "$latest"; echo
     return 0

@@ -476,10 +476,13 @@ _e_burn() {
   sync
   echo "  $(_t 'Done. You can unplug the USB drive now.')"
 }
-_e_sudo() {
+# run as root: directly when we are root, else through sudo, doas or run0
+# (lib/distro.sh has the same, this is for when this file is used alone)
+declare -f _e_sudo &>/dev/null || _e_sudo() {
   if (( EUID == 0 )); then "$@"
-  elif command -v sudo &>/dev/null; then sudo "$@"
-  elif command -v doas &>/dev/null; then doas "$@"
+  elif type -P sudo &>/dev/null; then sudo "$@"
+  elif type -P doas &>/dev/null; then doas "$@"
+  elif type -P run0 &>/dev/null; then run0 "$@"
   else "$@"; fi
 }
 
