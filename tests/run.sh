@@ -19,6 +19,9 @@ export E_KNOWN_SERVICES="nginx bluetooth NetworkManager cups sshd"
 # a stand-in apt-cache that knows every package, so install tests don't depend on this machine
 mkdir -p "$SANDBOX/bin"
 printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/bin/apt-cache"; chmod +x "$SANDBOX/bin/apt-cache"
+# a stand-in sudo, so e picks the same on every machine (with sudo, doas, run0
+# or none), and nothing in the tests runs as root through it
+printf '#!/bin/sh\nwhile [ "${1#-}" != "$1" ]; do shift; done\nexec "$@"\n' > "$SANDBOX/bin/sudo"; chmod +x "$SANDBOX/bin/sudo"
 export PATH="$SANDBOX/bin:$PATH"
 # apt's lists, as if it had just fetched them (e fetches them first when they're a day old)
 export E_PKG_LISTS="$SANDBOX/apt-lists"
@@ -1072,7 +1075,7 @@ printf '#!/bin/sh\nexit 1\n' > "$NXB/nix-instantiate"
 printf '#!/bin/sh\necho "nixos https://nixos.org/channels/nixos-25.05"\n' > "$NXB/nix-channel"
 chmod +x "$NXB"/*
 check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=$SANDBOX/os-nixos; declare -A E_SET=([nix_installs]=profile); _pkg install vlc")" == "nix-env -iA nixos.vlc" ]]' "nix-env on NixOS installs from the nixos channel"
-printf '#!/bin/sh\nexit 0\n' > "$NXB/nix-channel"; printf '#!/bin/sh\nexit 0\n' > "$NXB/nix"
+printf '#!/bin/sh\nexit 0\n' > "$NXB/nix-channel"; printf '#!/bin/sh\nexit 0\n' > "$NXB/nix"; chmod +x "$NXB/nix"
 check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=/nonexistent; E_OS_RELEASE=/nonexistent; _pkg install vlc")" == "nix profile add nixpkgs#vlc" ]]' "no channels at all (flakes): nix profile"
 printf '#!/bin/sh\n[ "$1" = --find-file ] && echo /nix/var/nix/profiles/per-user/root/channels/nixpkgs\n' > "$NXB/nix-instantiate"
 check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=/nonexistent; E_OS_RELEASE=/nonexistent; _pkg install vlc")" == "nix-env -f '"'<nixpkgs>'"' -iA vlc" ]]' "a nixpkgs channel: nix-env -f <nixpkgs>"
@@ -2430,8 +2433,15 @@ mkdir -p "$SANDBOX/units/usr/lib/systemd/system"; : > "$SANDBOX/units/usr/lib/sy
 check '[[ "$(E_UNIT_ROOT=$SANDBOX/units E_KNOWN_SERVICES="ssh sshd" picked start ssh)" == "systemctl start ssh" ]]' "start ssh: debian and ubuntu call it ssh"
 check '[[ "$(E_UNIT_ROOT=$SANDBOX/units E_KNOWN_SERVICES="ssh sshd" PATH="$(without sshd)" picked start ssh)" == "systemctl start ssh" ]]' "start ssh: found by its service, whatever the PATH"
 check '[[ "$(E_UNIT_ROOT=$SANDBOX/nounits picked start ssh)" == "systemctl start sshd" ]]' "start ssh: everywhere else it's sshd"
-# a shell that can't run e (a Mac's bash 3.2, or sh): says what it needs
-check '[[ "$(sh "$ROOT/e" --version 2>&1)" == *"e ultra needs bash 4.4 or newer"* ]]' "an old bash, or sh: says e needs bash 4.4"
+# a shell that can't run e (a Mac's bash 3.2, or a plain sh like dash): says what it needs
+for nb in dash ksh mksh posh; do command -v "$nb" >/dev/null && break; nb=""; done
+if [[ -n "$nb" ]]; then
+  check '[[ "$("$nb" "$ROOT/e" --version 2>&1)" == *"e ultra needs bash 4.4 or newer"* ]]' "a shell that isn't bash ($nb): says e needs bash 4.4"
+fi
+# sh on Fedora and Arch is bash, in its POSIX mode: e works there too
+check '[[ "$(bash --posix "$ROOT/e" --version 2>&1)" == "e $(sed -n "s/^VERSION=\"\(.*\)\"/\1/p" "$ROOT/e")" ]]' "bash in its POSIX mode (sh on Fedora and Arch): e works"
+check '[[ "$(bash --posix "$ROOT/e" -n install vlc 2>&1)" == *"apt-get install -y vlc"* ]]' "and it answers requests"
+check '[[ "$(sh "$ROOT/e" --version 2>&1)" =~ (needs\ bash\ 4\.4|^e\ [0-9]) ]]' "run with sh: e works, or says what it needs"
 # what took over has stopped too: the one after it
 chain() { ( source "$ROOT/lib/pkgnames.sh"; E_PKG_NEXT=$'zzold|zzmid\nzzmid|zzgone zznew'; printf 'zznew\n' > "$SANDBOX/chain-names"
             E_PKG_NAMES="$SANDBOX/chain-names" _pkg_successor "$1" ) 2>/dev/null; }

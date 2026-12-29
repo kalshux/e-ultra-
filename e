@@ -13,6 +13,8 @@ case "${BASH_VERSION:-}" in
     echo "  On a Mac: brew install bash  Anywhere else: install bash with your package manager." >&2
     exit 1 ;;
 esac
+# sh on Fedora and Arch is bash, in its POSIX mode: e runs as plain bash
+case ":${SHELLOPTS:-}:" in *:posix:*) set +o posix ;; esac
 set -euo pipefail
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 MISSES_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/misses"

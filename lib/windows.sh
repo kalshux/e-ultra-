@@ -341,7 +341,7 @@ _win_burn() {
 _windows_guard() {
   local first
   # Git Bash has no sudo, so a command that needs it is a Linux one
-  [[ " $CMD" == *" sudo "* || " $CMD" == *" doas "* ]] && X_SHOW="systemctl"
+  [[ " $CMD" == *" sudo "* || " $CMD" == *" doas "* || " $CMD" == *" run0 "* ]] && X_SHOW="systemctl"
   [[ "$CMD $X_SHOW" == *" /sys/"* || "$CMD $X_SHOW" == *" /proc/"* || "$X_SHOW" == /sys/* || "$X_SHOW" == /proc/* ]] && X_SHOW="systemctl"
   for first in "${CMD%% *}" "${X_SHOW%% *}"; do
   case "$first" in
