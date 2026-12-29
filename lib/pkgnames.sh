@@ -330,7 +330,7 @@ _pkg_exists() {
 # With "live": a package this system doesn't have (renamed since, moved to the
 # AUR, or in a repository that isn't turned on) is Flathub's copy, if there is one
 _pkg_table() {
-  local want="$1" live="${2:-}" col line aliases v canon rc fx nx
+  local want="$1" live="${2:-}" col line aliases v canon rc fx nx alt
   local -a f
   case "${E_PKG_MGR:-}" in
     pacman) col=2 ;; apt) col=3 ;; dnf) col=4 ;; nix|nix-env) col=5 ;; *) col=0 ;;
@@ -353,12 +353,15 @@ _pkg_table() {
       # an atomic system takes apps from Flathub: no restart, and they're yours
       *)        if [[ -n "$live" && "${f[5]:--}" != - && -n "${E_PKG_ATOMIC:-}" ]]; then echo "@flatpak:${f[5]}"; return 0; fi
                 fx=""; [[ "${f[5]:--}" != - && "${E_PKG_MGR:-}" != brew ]] && fx="${f[5]}"
-                if [[ -n "$live" ]] && { [[ -n "$fx" ]] || _pkg_next "$v" >/dev/null; }; then
+                # openSUSE names most packages as Fedora does (dig is bind-utils)
+                alt=""; [[ "${E_PKG_MGR:-}" == zypper && "${f[3]}" != "$v" && "${f[3]}" =~ ^[a-z0-9][a-z0-9.+_-]*$ ]] && alt="${f[3]}"
+                if [[ -n "$live" ]] && { [[ -n "$fx$alt" ]] || _pkg_next "$v" >/dev/null; }; then
                   rc=0; _pkg_exists "$v" || rc=$?
                   if (( rc == 1 )); then
+                    if [[ -n "$alt" ]] && _pkg_exists "$alt"; then echo "$alt"
                     # Flathub's copy of the same app, or what took over from it
-                    if [[ -n "$fx" ]]; then echo "@from:${want// /_}=flathub @flatpak:$fx"
-                    elif nx=$(_pkg_successor "$v"); then
+                    elif [[ -n "$fx" ]]; then echo "@from:${want// /_}=flathub @flatpak:$fx"
+                    elif nx=$(_pkg_successor "$v") || { [[ -n "$alt" ]] && nx=$(_pkg_successor "$alt"); }; then
                       if [[ "$want" == "$v" ]]; then echo "@next:$v=$nx $nx"; else echo "$nx"; fi
                     else echo "@missing:${canon// /_}"; fi
                     return 0

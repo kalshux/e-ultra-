@@ -593,14 +593,16 @@ printf 'a\n' > "$SANDBOX/same1"; printf 'a\n' > "$SANDBOX/same2"; printf 'b\n' >
 check 'PATH="$SANDBOX/nocmp" nx _cfg_same "$SANDBOX/same1" "$SANDBOX/same2" && ! PATH="$SANDBOX/nocmp" nx _cfg_same "$SANDBOX/same1" "$SANDBOX/diff1"' "config files compare without cmp"
 check 'nx _cfg_same "$SANDBOX/same1" "$SANDBOX/same2" && ! nx _cfg_same "$SANDBOX/same1" "$SANDBOX/diff1" && ! nx _cfg_same "$SANDBOX/same1" "$SANDBOX/missing"' "config files compare with cmp"
 touch "$SANDBOX/NIXOS"
+# a Nix that finds nixpkgs (a channel, or NIX_PATH), whatever this machine has
+mkdir -p "$SANDBOX/nixfound"; printf '#!/bin/sh\n[ "$1" = --find-file ] && { echo /nix/store/nixpkgs; exit 0; }\nexit 1\n' > "$SANDBOX/nixfound/nix-instantiate"; chmod +x "$SANDBOX/nixfound/nix-instantiate"
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "add vlc to /etc/nixos/configuration.nix, then nixos-rebuild switch" "install vlc"
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "remove vlc from /etc/nixos/configuration.nix, then nixos-rebuild switch" "remove vlc"
-E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc"                    "install vlc"
+PATH="$SANDBOX/nixfound:$PATH" E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc" "install vlc"
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "nixos-rebuild switch --upgrade" "update my system"
 check '[[ "$(run ultra show)" != *"NixOS"* ]]' "the NixOS setting is hidden off NixOS"
 check '[[ "$(E_NIXOS_MARK=$SANDBOX/NIXOS run ultra show)" == *"NixOS: install apps with"*"configuration.nix"* ]]' "the NixOS setting shows on NixOS"
 E_NIXOS_MARK="$SANDBOX/NIXOS" says "nix-env"                         ultra set nix_installs profile
-E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc" "install vlc"
+PATH="$SANDBOX/nixfound:$PATH" E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "nix-env -f '<nixpkgs>' -iA vlc" "install vlc"
 E_NIXOS_MARK="$SANDBOX/NIXOS" says "takes one of: config, profile"   ultra set nix_installs maybe
 E_NIXOS_MARK="$SANDBOX/NIXOS" run ultra set nix_installs config >/dev/null
 E_NIXOS_MARK="$SANDBOX/NIXOS" E_PKG_MGR=nix-env expect "add vlc to /etc/nixos/configuration.nix, then nixos-rebuild switch" "install vlc"
@@ -2383,6 +2385,22 @@ check '[[ "$(al none picked install vlc)" == "apt-get update; apt-get install -y
 check '[[ "$(al some picked install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "apt with its lists, and no vlc in them: Flathub"
 check '[[ "$(zl none picked install vlc)" == "zypper install -y vlc" ]]' "zypper without its lists yet: vlc from zypper"
 check '[[ "$(zl some picked install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "zypper with its lists, and no vlc in them: Flathub"
+# openSUSE names most packages as Fedora does: where zypper hasn't the app's own
+# name, Fedora's is tried. A zypper that knows the names in $ZYS_HAS:
+mkdir -p "$SANDBOX/zys"
+cat > "$SANDBOX/zys/zypper" <<'STUB'
+#!/bin/sh
+case "$*" in
+  *info*) if grep -qx -- "$3" "$ZYS_HAS"; then printf 'Information for package %s:\nName           : %s\n' "$3" "$3"; else echo "package '$3' not found."; fi ;;
+esac
+STUB
+chmod +x "$SANDBOX/zys/zypper"
+zs() { ( unset E_PKG_NAMES; printf '%s\n' $1 > "$SANDBOX/zys-has"; PATH="$SANDBOX/zys:$SANDBOX/fpbin:$PATH" E_PKG_MGR=zypper ZYS_HAS="$SANDBOX/zys-has" E_PKG_LISTS="$SANDBOX/solv-$2" XDG_CACHE_HOME="$SANDBOX/cache-zs" "${@:3}" ); }
+check '[[ "$(zs "bind-utils bash" some picked install dig)" == "zypper install -y bind-utils" ]]' "opensuse: dig is bind-utils there, as on Fedora"
+check '[[ "$(zs "dig bind-utils" some picked install dig)" == "zypper install -y dig" ]]' "the app's own name, when zypper has it"
+check '[[ "$(zs "bind-utils" none picked install dig)" == "zypper install -y dig" ]]' "before zypper has its lists, the app's own name"
+check '[[ "$(zs "p7zip" some picked install 7z)" == "zypper install -y p7zip" ]]' "opensuse: 7z is p7zip"
+check '[[ "$(zs "7zip" some picked install 7z)" == "zypper install -y 7zip" ]]' "and 7zip, once p7zip is gone"
 # apt lists from days ago can name versions the mirrors have dropped since (404
 # Not Found), so they're fetched first. Arch can't do that without updating
 # everything, so there an install that fails with old lists says to update first
