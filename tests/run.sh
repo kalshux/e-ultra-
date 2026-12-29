@@ -409,8 +409,14 @@ expect "-size +1G"                "find big files over 1gb"
 expect "--sort=-%mem"             "qué me está comiendo la RAM"
 expect "--sort=-%mem"             "o que está comendo minha ram"
 expect "--sort=-%mem"             "qu'est-ce qui mange ma ram"
-check '[[ "$(source "$ROOT/lib/distro.sh"; E_PKG_MGR=nix-env; _pkg install claude)" == "nix-env -f '"'<nixpkgs>'"' -iA claude-code" ]]' "nix-env install works on NixOS"
-check '[[ "$(source "$ROOT/lib/distro.sh"; E_PKG_MGR=nix; _pkg install "vlc htop")" == "nix profile install nixpkgs#vlc nixpkgs#htop" ]]' "nix profile installs each package"
+check '[[ "$(PATH="$(without nix nix-instantiate nix-channel)" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; _pkg install claude")" == "nix-env -f '"'<nixpkgs>'"' -iA claude-code" ]]' "nix-env install works on NixOS"
+# nix profile add is what Nix calls nix profile install now; an older Nix only knows install
+NXN="$SANDBOX/nix-new"; NXO="$SANDBOX/nix-old"; mkdir -p "$NXN" "$NXO"
+printf '#!/bin/sh\nexit 0\n' > "$NXN/nix"
+printf '#!/bin/sh\ncase "$*" in *"profile add"*) exit 1 ;; esac\nexit 0\n' > "$NXO/nix"; chmod +x "$NXN/nix" "$NXO/nix"
+check '[[ "$(PATH="$NXN:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix; _pkg install \"vlc htop\"")" == "nix profile add nixpkgs#vlc nixpkgs#htop" ]]' "nix profile adds each package"
+check '[[ "$(PATH="$NXO:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix; _pkg install vlc")" == "nix profile install nixpkgs#vlc" ]]' "an older Nix: nix profile install"
+check '[[ "$(PATH="$NXN:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix; _pkg update")" == "nix profile upgrade --all" ]]' "nix profile: an update upgrades what it has"
 check '[[ "$(printf "9/1\n2\n" | bash -c "source <(sed -n \"/^_tty_read()/,/^}/p;/^helper_box()/,/^}/p\" \"$E\"); _t(){ printf \"\$@\"; }; _pad(){ printf %s \"\$1\"; }; exec 3>/dev/null; helper_box t p a b c" 2>/dev/null)" == 2 ]]' "menu asks again after bad input"
 
 # plugins: a script in ~/.config/e-ultra/plugins can claim a request
@@ -1062,7 +1068,7 @@ printf '#!/bin/sh\necho "nixos https://nixos.org/channels/nixos-25.05"\n' > "$NX
 chmod +x "$NXB"/*
 check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=$SANDBOX/os-nixos; declare -A E_SET=([nix_installs]=profile); _pkg install vlc")" == "nix-env -iA nixos.vlc" ]]' "nix-env on NixOS installs from the nixos channel"
 printf '#!/bin/sh\nexit 0\n' > "$NXB/nix-channel"; printf '#!/bin/sh\nexit 0\n' > "$NXB/nix"
-check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=/nonexistent; E_OS_RELEASE=/nonexistent; _pkg install vlc")" == "nix profile install nixpkgs#vlc" ]]' "no channels at all (flakes): nix profile"
+check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=/nonexistent; E_OS_RELEASE=/nonexistent; _pkg install vlc")" == "nix profile add nixpkgs#vlc" ]]' "no channels at all (flakes): nix profile"
 printf '#!/bin/sh\n[ "$1" = --find-file ] && echo /nix/var/nix/profiles/per-user/root/channels/nixpkgs\n' > "$NXB/nix-instantiate"
 check '[[ "$(PATH="$NXB:$PATH" bash -c "source $ROOT/lib/distro.sh; E_PKG_MGR=nix-env; E_NIXOS_MARK=/nonexistent; E_OS_RELEASE=/nonexistent; _pkg install vlc")" == "nix-env -f '"'<nixpkgs>'"' -iA vlc" ]]' "a nixpkgs channel: nix-env -f <nixpkgs>"
 check '[[ -f "$ROOT/flake.nix" && -f "$ROOT/default.nix" && -f "$ROOT/package.nix" ]]' "e ultra can be installed with Nix"
@@ -1130,6 +1136,11 @@ sleep \${FAKE_QEMU_LIFE:-3}
 STUB
 cat > "$VMB/qemu-img" <<STUB
 #!/bin/sh
+if [ "\$1" = convert ]; then
+  printf '%s\n' "\$@" > "$SANDBOX/qemu-img-convert.args"
+  for a in "\$@"; do out="\$a"; done
+  head -c 540672 /dev/zero > "\$out"; exit 0
+fi
 printf '%s\n' "\$@" > "$SANDBOX/qemu-img.args"
 : > "\$4"
 STUB
@@ -1186,6 +1197,24 @@ fwjson /opt/fw/ARM_CODE.fd /opt/fw/ARM_VARS.fd '' | sed 's/x86_64/aarch64/' > "$
 check '[[ "$(E_FW_ROOT=$FWJ vm run "Fedora Workstation 41.iso" in a vm)" == *"readonly=on,file=$FWJ/opt/fw/NEW_CODE.fd "* ]]' "firmware by a new name: found by QEMU's list"
 mkdir -p "$SANDBOX/isos"; head -c 4096 /dev/zero > "$SANDBOX/isos/Win10_22H2_x64.iso"
 check '[[ "$(E_FW_ROOT=$FWJ vm run "$SANDBOX/isos/Win10_22H2_x64.iso" in a vm)" == *"smm=on"*"file=$FWJ/opt/fw/NEW_CODE.secboot.fd "* ]]' "and Windows gets the Secure Boot one from it"
+# firmware kept as qcow2 (Fedora's newer builds): QEMU is told so, a VM's own
+# settings are raw, and a VM finds its firmware by the size qcow2 says it has
+FWQ="$SANDBOX/fwq"; mkdir -p "$FWQ/usr/share/qemu/firmware" "$FWQ/opt/fw"
+qc() { printf 'QFI\373\0\0\0\3'; head -c 16 /dev/zero; printf '%b' "$1"; head -c 64 /dev/zero; }
+qc '\0\0\0\0\0\0100\0\0' > "$FWQ/opt/fw/CODE_4M.qcow2"; qc '\0\0\0\0\0\010\0100\0' > "$FWQ/opt/fw/VARS_4M.qcow2"
+head -c 1024 /dev/zero > "$FWQ/opt/fw/CODE_2M.fd"; head -c 131072 /dev/zero > "$FWQ/opt/fw/VARS_2M.fd"
+fwjson /opt/fw/CODE_2M.fd /opt/fw/VARS_2M.fd '"acpi-s3"' > "$FWQ/usr/share/qemu/firmware/20-x86_64-2m.json"
+fwjson /opt/fw/CODE_4M.qcow2 /opt/fw/VARS_4M.qcow2 '"acpi-s3"' | sed 's/"raw"/"qcow2"/g' > "$FWQ/usr/share/qemu/firmware/30-x86_64-4m-qcow2.json"
+head -c 4096 /dev/zero > "$SANDBOX/isos/qcow2-distro.iso"
+mkdir -p "$HOME/VMs/qcow2-distro"; head -c 540672 /dev/zero > "$HOME/VMs/qcow2-distro/efivars.fd"
+# shellcheck disable=SC2034  # the checks below read it
+w_q=$(E_FW_ROOT=$FWQ vm run "$SANDBOX/isos/qcow2-distro.iso" in a vm)
+check '[[ "$w_q" == *"if=pflash,format=qcow2,readonly=on,file=$FWQ/opt/fw/CODE_4M.qcow2 "* ]]' "firmware kept as qcow2: QEMU is told it's qcow2, and the VM's size finds it"
+check '[[ "$w_q" == *"if=pflash,format=raw,file=$HOME/VMs/qcow2-distro/efivars.fd "* ]]' "and the VM's own settings stay raw"
+rm -rf "$HOME/VMs/qcow2-distro" "$FWQ/usr/share/qemu/firmware/20-x86_64-2m.json"; rm -f "$SANDBOX/qemu-img-convert.args"
+vmgone; E_FW_ROOT=$FWQ vmenv run run "$SANDBOX/isos/qcow2-distro.iso" in a vm >/dev/null; vmgone
+check 'grep -qx raw "$SANDBOX/qemu-img-convert.args" && grep -qx "$FWQ/opt/fw/VARS_4M.qcow2" "$SANDBOX/qemu-img-convert.args" && [[ -s "$HOME/VMs/qcow2-distro/efivars.fd" ]]' "a new VM from qcow2 firmware: its settings are made raw"
+rm -rf "$HOME/VMs/qcow2-distro"
 # the real thing, with the stand-in QEMU
 vmenv run run "Fedora Workstation 41.iso" in a vm >/dev/null
 check '[[ -f "$HOME/VMs/Fedora-Workstation-41/disk.qcow2" && -f "$HOME/VMs/Fedora-Workstation-41/efivars.fd" ]]' "the vm gets a disk and its own UEFI settings"
@@ -2288,6 +2317,9 @@ mkdir -p "$SANDBOX/fakesudo"; printf '#!/bin/sh\nexec "$@"\n' > "$SANDBOX/fakesu
 run ultra set confirm_install no >/dev/null
 check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/atom:$PATH" E_PKG_MGR=dnf E_PKG_ATOMIC=rpm-ostree run install htop)" == *"Restart the computer to finish"* ]]' "fedora atomic: says to restart to finish"
 check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/atom:$PATH" E_PKG_MGR=zypper E_PKG_ATOMIC=transactional-update run remove htop)" == *"Restart the computer to finish"* ]]' "aeon: says to restart to finish"
+# shellcheck disable=SC2034  # the checks below read it
+w_search=$(PATH="$(without dnf):$SANDBOX/fakesudo:$SANDBOX/atom" E_PKG_MGR=dnf E_PKG_ATOMIC=rpm-ostree run search package htop)
+check '[[ "$w_search" == *"rpm-ostree search htop"* && "$w_search" != *"Restart the computer"* ]]' "fedora atomic: a search changes nothing, so no restart"
 # a removal that fails: what to try (not "is your internet working")
 mkdir -p "$SANDBOX/atomfail"; printf '#!/bin/sh\nexit 1\n' > "$SANDBOX/atomfail/rpm-ostree"; chmod +x "$SANDBOX/atomfail/rpm-ostree"
 cp "$SANDBOX/atomfail/rpm-ostree" "$SANDBOX/atomfail/dnf"

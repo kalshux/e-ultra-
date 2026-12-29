@@ -71,6 +71,12 @@ _e_is_nixos() {
   grep -qsx 'ID=nixos\|ID="nixos"' "${E_OS_RELEASE:-/etc/os-release}"
 }
 
+# nix profile add: what newer Nix calls nix profile install (the old
+# name is going). An older Nix only knows install
+_nix_add() {
+  if nix --extra-experimental-features nix-command profile add --help &>/dev/null; then echo add; else echo install; fi
+}
+
 # how nix-env should install a package here: from <nixpkgs> when that path
 # exists, from the "nixos" channel NixOS sets up, or with nix profile on
 # systems that only use flakes
@@ -84,7 +90,7 @@ _nix_env_install() {
     echo "nix-env -iA $out"
   elif command -v nix &>/dev/null; then
     for w in $1; do out+="${out:+ }nixpkgs#$w"; done
-    echo "nix profile install $out"
+    echo "nix profile $(_nix_add) $out"
   else
     echo "nix-env -f '<nixpkgs>' -iA $1"
   fi
@@ -189,9 +195,9 @@ _pkg() {
       esac ;;
     nix)
       case "$action" in
-        install) echo "nix profile install ${nixp}" ;;
+        install) echo "nix profile $(_nix_add) ${nixp}" ;;
         remove)  echo "nix profile remove ${pkg}" ;;
-        update)  echo "nix flake update" ;;
+        update)  echo "nix profile upgrade --all" ;;
         search)  echo "nix search nixpkgs ${pkg}" ;;
       esac ;;
     pkg)

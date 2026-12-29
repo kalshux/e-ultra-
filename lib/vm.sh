@@ -65,6 +65,17 @@ _e_vm_kvm() { local k="${E_DEV_KVM:-/dev/kvm}"; [[ -r "$k" && -w "$k" ]]; }
 
 _e_vm_bytes() { local s; s=$(stat -c %s -- "$1" 2>/dev/null) || s=$(wc -c < "$1"); echo "${s//[[:space:]]/}"; }
 
+# _e_vm_qcow2 FILE: is it a qcow2 file? (it starts with QFI and byte 0xfb)
+_e_vm_qcow2() { [[ "$(od -An -tx1 -N4 -- "$1" 2>/dev/null | tr -d ' \n')" == 514649fb ]]; }
+
+# _e_vm_fwsize FILE: how big firmware settings are once loaded. A qcow2 file
+# says so in its header (8 bytes at byte 24); any other is as big as the file
+_e_vm_fwsize() {
+  if _e_vm_qcow2 "$1"; then
+    od -An -tu1 -j24 -N8 -- "$1" | awk '{ for (i = 1; i <= NF; i++) n = n * 256 + $i } END { printf "%.0f\n", n }'
+  else _e_vm_bytes "$1"; fi
+}
+
 # _e_vm_firmware [VARS_FILE] [win]: "CODE|VARS", the UEFI firmware and its blank
 # settings. With VARS_FILE (a VM's own settings), the firmware they were made from.
 # For Windows, firmware with Secure Boot when there is some.
@@ -119,7 +130,7 @@ _e_vm_firmware() {
   for pair in "${pairs[@]}"; do
     [[ -f "${pair%|*}" && -f "${pair#*|}" ]] || continue
     [[ -n "$first" ]] || first="$pair"
-    if [[ -z "$want" || "$(_e_vm_bytes "${pair#*|}")" == "$want" ]]; then echo "$pair"; return 0; fi
+    if [[ -z "$want" || "$(_e_vm_fwsize "${pair#*|}")" == "$want" ]]; then echo "$pair"; return 0; fi
   done
   [[ -n "$first" ]] || return 1
   echo "$first"
@@ -202,11 +213,13 @@ _e_vm_qe() { printf '%s' "${1//,/,,}"; }
 
 # _e_vm_qemu_args NAME [ISO]: QEMU's arguments, one per line
 _e_vm_qemu_args() {
-  local name="$1" iso="${2:-}" d fw kind=""
+  local name="$1" iso="${2:-}" d fw kind="" ff=raw
   local -a snd=()
   d="$(_e_vm_dir)/$name"
   if _e_vm_is_win "$name" "$iso"; then kind=win; fi
   fw=$(_e_vm_firmware "$d/efivars.fd" "$kind") || return 1
+  # newer firmware builds (Fedora's) come as qcow2; QEMU needs to be told
+  _e_vm_qcow2 "${fw%|*}" && ff=qcow2
   mapfile -t snd < <(_e_vm_audio)
   local -a a=(-name "$name")
   # Secure Boot firmware runs its settings in SMM, where nothing else can write them
@@ -218,7 +231,7 @@ _e_vm_qemu_args() {
   elif [[ -n "$kind" ]]; then a+=(-accel kvm -cpu "host,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_time")
   else a+=(-accel kvm -cpu host); fi
   a+=(-m "$(_e_vm_mem "$kind")" -smp "$(_e_vm_cpus "$kind")"
-      -drive "if=pflash,format=raw,readonly=on,file=$(_e_vm_qe "${fw%|*}")"
+      -drive "if=pflash,format=$ff,readonly=on,file=$(_e_vm_qe "${fw%|*}")"
       -drive "if=pflash,format=raw,file=$(_e_vm_qe "$d/efivars.fd")"
       -drive "file=$(_e_vm_qe "$d/disk.qcow2"),if=none,id=disk,format=qcow2" -device "nvme,drive=disk,serial=e-vm"
       -device qemu-xhci -device usb-tablet -nic user "${snd[@]}")
@@ -408,7 +421,9 @@ _e_vm_run() {
   if [[ ! -f "$d/disk.qcow2" ]]; then qemu-img create -f qcow2 "$d/disk.qcow2" "$size" >/dev/null || return 1; fi
   if [[ ! -f "$d/efivars.fd" ]]; then
     fw=$(_e_vm_firmware "" "$kind") || return 1
-    cp "${fw#*|}" "$d/efivars.fd" || return 1
+    # a VM's own settings are always raw: a qcow2 template is turned into one
+    if _e_vm_qcow2 "${fw#*|}"; then qemu-img convert -f qcow2 -O raw "${fw#*|}" "$d/efivars.fd" || return 1
+    else cp "${fw#*|}" "$d/efivars.fd" || return 1; fi
   fi
   _e_vm_launch "$name" "$iso"
 }

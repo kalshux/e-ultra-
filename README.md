@@ -26,7 +26,7 @@ Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf 
 On NixOS, or anywhere Nix is installed:
 
 ```sh
-nix profile install github:kalshux/e-ultra-         # with flakes
+nix profile add github:kalshux/e-ultra-             # with flakes (an older Nix says install, not add)
 nix-env -if https://github.com/kalshux/e-ultra-/archive/main.tar.gz   # without
 ```
 

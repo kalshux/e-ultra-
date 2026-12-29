@@ -1976,7 +1976,7 @@ if (( rc != 0 && rc != 130 )); then
 fi
 if [[ "$INTENT" == package-update* ]] && declare -f _e_update_notice &>/dev/null; then _e_update_notice || true; fi
 # Fedora Atomic, openSUSE Aeon: the change is made, and starts with the computer
-if [[ "$INTENT" == package-* && "$INTENT" != package-update-* && "$CMD" =~ (^|[;&|[:space:]])(rpm-ostree|transactional-update)[[:space:]] ]]; then
+if [[ "$INTENT" =~ ^package-(install|remove|update)$ && "$CMD" =~ (^|[;&|[:space:]])(rpm-ostree|transactional-update)[[:space:]] ]]; then
   echo -e "  ${CY}$(_t 'Restart the computer to finish. This system makes changes when it starts.')${C0}"
 fi
 [[ "$INTENT" == kill ]] && echo -e "  ${CG}$(_t 'Closed %s.' "$KILL_NAME")${C0}"
