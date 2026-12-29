@@ -848,6 +848,15 @@ e ultra set lang hi हिन्दी में जवाब (auto सिस्
   0 पूरा      कमांड और उसका पूरा आउटपुट
   1 सरल      छोटे जवाब, जैसे सबसे ज़्यादा मेमोरी लेने वाले 4 प्रोग्राम
   2 सबसे सरल 1 जैसा, पर कमांड के बिना: सिर्फ़ जवाब'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='अपडेट देखने के लिए curl या wget चाहिए। ऐसे लें: e install curl'
+  ['This system updates itself. This updates your apps.']='यह सिस्टम खुद को अपडेट करता है। यह आपके ऐप्स अपडेट करता है।'
+  ['A program that came with the system is taken out with: %s']='सिस्टम के साथ आया प्रोग्राम ऐसे हटता है: %s'
+  ['Is it installed? See: e list installed packages']='क्या यह इंस्टॉल है? देखें: e इंस्टॉल किए पैकेज'
+  ['Restart the computer to finish. This system makes changes when it starts.']='पूरा करने के लिए कंप्यूटर रीस्टार्ट करें। यह सिस्टम शुरू होते समय बदलाव करता है।'
+  ['%s is already installed.']='%s पहले से इंस्टॉल है।'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s आ गया है। यह सिस्टम अपने हिस्से वाली कॉपी अपडेट नहीं कर सकता। इसे %s से हटाएँ, रीस्टार्ट करें, फिर install.sh से e ultra इंस्टॉल करें (README देखें): वह कॉपी खुद अपडेट होती है।'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s आपके सिस्टम के पैकेज में नहीं है। %s वही काम करता है।'
 )
 E_DICT=(
   ['ढूँढो']='!find'

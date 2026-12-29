@@ -848,6 +848,15 @@ e ultra set lang bn বাংলায় উত্তর (auto সিস্ট�
   0 পুরো      কমান্ড আর তার পুরো আউটপুট
   1 সহজ      ছোট উত্তর, যেমন সবচেয়ে বেশি মেমরি নেওয়া ৪টি প্রোগ্রাম
   2 সবচেয়ে সহজ ১-এর মতো, কিন্তু কমান্ড ছাড়া: শুধু উত্তর'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='আপডেট দেখতে curl বা wget লাগে। এভাবে নিন: e install curl'
+  ['This system updates itself. This updates your apps.']='এই সিস্টেম নিজেই নিজেকে আপডেট করে। এটা আপনার অ্যাপগুলো আপডেট করে।'
+  ['A program that came with the system is taken out with: %s']='সিস্টেমের সাথে আসা প্রোগ্রাম এভাবে সরানো হয়: %s'
+  ['Is it installed? See: e list installed packages']='এটা কি ইনস্টল করা আছে? দেখুন: e ইনস্টল করা প্যাকেজ'
+  ['Restart the computer to finish. This system makes changes when it starts.']='শেষ করতে কম্পিউটার রিস্টার্ট করুন। এই সিস্টেম চালু হওয়ার সময় বদলগুলো করে।'
+  ['%s is already installed.']='%s আগে থেকেই ইনস্টল করা আছে।'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s এসেছে। এই সিস্টেম নিজের অংশ এমন কপি আপডেট করতে পারে না। %s দিয়ে এটা সরান, রিস্টার্ট করুন, তারপর install.sh দিয়ে e ultra ইনস্টল করুন (README দেখুন): সেই কপি নিজেই আপডেট হয়।'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s আপনার সিস্টেমের প্যাকেজে নেই। %s একই কাজ করে।'
 )
 E_DICT=(
   ['খোঁজো']='!find'

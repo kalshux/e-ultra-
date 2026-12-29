@@ -848,6 +848,15 @@ e ultra set lang ko 한국어로 대답 (auto는 시스템 언어를 따라요)
   0 전체      명령어와 전체 출력
   1 간단      짧은 대답, 예: 메모리를 가장 많이 쓰는 프로그램 4개
   2 가장 간단 1과 같지만 명령어 없이 대답만'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='업데이트를 확인하려면 curl이나 wget이 필요해요. 설치: e install curl'
+  ['This system updates itself. This updates your apps.']='이 시스템은 스스로 업데이트돼요. 이건 앱을 업데이트해요.'
+  ['A program that came with the system is taken out with: %s']='시스템에 들어 있던 프로그램은 이렇게 빼요: %s'
+  ['Is it installed? See: e list installed packages']='설치되어 있나요? 보기: e 설치된 패키지'
+  ['Restart the computer to finish. This system makes changes when it starts.']='마치려면 컴퓨터를 다시 시작하세요. 이 시스템은 켜질 때 바뀐 내용을 적용해요.'
+  ['%s is already installed.']='%s은(는) 이미 설치되어 있어요.'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s이(가) 나왔어요. 이 시스템은 자신의 일부인 복사본을 업데이트할 수 없어요. 이 복사본을 %s 명령으로 빼고 다시 시작한 다음, install.sh로 e ultra를 설치하세요 (README 참고). 그 복사본은 스스로 업데이트돼요.'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s은(는) 시스템 패키지에 없어요. %s이(가) 같은 일을 해요.'
 )
 E_DICT=(
   ['찾아']='!find'

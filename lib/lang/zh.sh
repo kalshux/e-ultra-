@@ -848,6 +848,15 @@ e ultra set lang zh 用中文回答（auto 跟随系统语言）
   0 完整   显示命令和全部输出
   1 简单   简短回答，比如占内存最多的 4 个程序
   2 最简   和 1 一样，但不显示命令，只给答案'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='检查更新需要 curl 或 wget。安装方法：e 安装 curl'
+  ['This system updates itself. This updates your apps.']='这个系统会自己更新。这里更新的是你的应用。'
+  ['A program that came with the system is taken out with: %s']='系统自带的程序要这样移除：%s'
+  ['Is it installed? See: e list installed packages']='它装了吗？看看：e 已安装的软件包'
+  ['Restart the computer to finish. This system makes changes when it starts.']='重启电脑来完成。这个系统在启动时才应用改动。'
+  ['%s is already installed.']='%s 已经装好了。'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s 已发布。这个系统没法更新属于它自己的副本。先用 %s 移除这份，重启，再用 install.sh 安装 e ultra（见 README）：那份副本会自己更新。'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='你系统的软件包里没有 %s。%s 能做同样的事。'
 )
 E_DICT=(
   ['查找']='!find'

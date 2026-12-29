@@ -853,6 +853,15 @@ e ultra set lang ur اردو میں جواب (auto سسٹم کی زبان لیت
   0 پورا      کمانڈ اور اس کا پورا آؤٹ پٹ
   1 آسان      چھوٹے جواب، جیسے سب سے زیادہ میموری لینے والے 4 پروگرام
   2 سب سے آسان 1 جیسا، مگر کمانڈ کے بغیر: صرف جواب'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='اپڈیٹ دیکھنے کے لیے curl یا wget چاہیے۔ ایسے لیں: e install curl'
+  ['This system updates itself. This updates your apps.']='یہ سسٹم خود کو اپڈیٹ کرتا ہے۔ یہ آپ کی ایپس اپڈیٹ کرتا ہے۔'
+  ['A program that came with the system is taken out with: %s']='سسٹم کے ساتھ آیا پروگرام ایسے ہٹتا ہے: %s'
+  ['Is it installed? See: e list installed packages']='کیا یہ انسٹال ہے؟ دیکھیں: e انسٹال شدہ پیکج'
+  ['Restart the computer to finish. This system makes changes when it starts.']='مکمل کرنے کے لیے کمپیوٹر ری اسٹارٹ کریں۔ یہ سسٹم شروع ہوتے وقت تبدیلیاں کرتا ہے۔'
+  ['%s is already installed.']='%s پہلے سے انسٹال ہے۔'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s آ گیا ہے۔ یہ سسٹم اپنے حصے والی کاپی اپڈیٹ نہیں کر سکتا۔ اسے %s سے ہٹائیں، ری اسٹارٹ کریں، پھر install.sh سے e ultra انسٹال کریں (README دیکھیں): وہ کاپی خود اپڈیٹ ہوتی ہے۔'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s آپ کے سسٹم کے پیکجز میں نہیں ہے۔ %s وہی کام کرتا ہے۔'
 )
 E_DICT=(
   ['ڈھونڈو']='!find'

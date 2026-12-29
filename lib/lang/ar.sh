@@ -853,6 +853,15 @@ e ultra set lang ar الرد بالعربية (auto يتبع لغة النظام
   0 كامل     الأمر وكل مخرجاته
   1 بسيط     إجابات قصيرة، مثل أكثر 4 برامج استهلاكاً للذاكرة
   2 الأبسط   مثل 1 لكن دون عرض الأمر: الإجابة فقط'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='التحقق من التحديثات يحتاج curl أو wget. ثبّت أحدهما بـ: e install curl'
+  ['This system updates itself. This updates your apps.']='هذا النظام يحدّث نفسه. هذا يحدّث تطبيقاتك.'
+  ['A program that came with the system is taken out with: %s']='البرنامج الذي جاء مع النظام يُزال بـ: %s'
+  ['Is it installed? See: e list installed packages']='هل هو مثبت؟ انظر: e الحزم المثبتة'
+  ['Restart the computer to finish. This system makes changes when it starts.']='أعد تشغيل الكمبيوتر لإكمال ذلك. هذا النظام يطبّق التغييرات عند بدء التشغيل.'
+  ['%s is already installed.']='%s مثبت بالفعل.'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='صدر e ultra %s. لا يستطيع هذا النظام تحديث نسخة هي جزء منه. أزل هذه النسخة بـ %s، وأعد التشغيل، ثم ثبّت e ultra بـ install.sh (انظر README): تلك النسخة تحدّث نفسها.'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s ليس في حزم نظامك. %s يقوم بالعمل نفسه.'
 )
 E_DICT=(
   ['ابحث عن']='!find'

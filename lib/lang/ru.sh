@@ -848,6 +848,15 @@ e ultra set lang ru отвечать по-русски (auto берёт язык
   0 полный     команда и весь её вывод
   1 простой    короткие ответы, например 4 программы, которые едят больше всего памяти
   2 минимум    как 1, но без команды: только ответ'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='Для проверки обновлений нужен curl или wget. Установите: e установи curl'
+  ['This system updates itself. This updates your apps.']='Эта система обновляется сама. Здесь обновляются ваши приложения.'
+  ['A program that came with the system is taken out with: %s']='Программа, которая пришла вместе с системой, удаляется так: %s'
+  ['Is it installed? See: e list installed packages']='Это установлено? Проверьте: e что у меня установлено'
+  ['Restart the computer to finish. This system makes changes when it starts.']='Перезагрузите компьютер, чтобы закончить. Эта система применяет изменения при запуске.'
+  ['%s is already installed.']='%s уже установлен.'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='Вышел e ultra %s. Эта система не может обновить копию, которая входит в неё саму. Удалите эту копию командой %s, перезагрузитесь, затем установите e ultra через install.sh (см. README): та копия обновляется сама.'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s нет в пакетах вашей системы. %s делает то же самое.'
 )
 E_DICT=(
   ['найди']='!find'

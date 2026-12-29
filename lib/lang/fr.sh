@@ -848,6 +848,15 @@ Niveaux de simplification :
   0 complet   la commande et toute sa sortie
   1 simple    réponses courtes, comme les 4 programmes qui utilisent le plus de mémoire
   2 minimal   comme 1, sans afficher la commande : juste la réponse'
+  # 2.1: systems that change only when they start, and programs under new names
+  ['Checking for updates needs curl or wget. Get one with: e install curl']='Chercher les mises à jour demande curl ou wget. Installez-en un avec : e installe curl'
+  ['This system updates itself. This updates your apps.']='Ce système se met à jour tout seul. Ceci met à jour vos applications.'
+  ['A program that came with the system is taken out with: %s']='Un programme fourni avec le système se retire avec : %s'
+  ['Is it installed? See: e list installed packages']='Est-il installé ? Voyez avec : e ce que j'\''ai installé'
+  ['Restart the computer to finish. This system makes changes when it starts.']='Redémarrez l'\''ordinateur pour terminer. Ce système applique les changements au démarrage.'
+  ['%s is already installed.']='%s est déjà installé.'
+  ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s est sorti. Ce système ne peut pas mettre à jour une copie qui fait partie de lui. Retirez celle-ci avec %s, redémarrez, puis installez e ultra avec install.sh (voir le README) : cette copie se met à jour toute seule.'
+  ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s n'\''est pas dans les paquets de votre système. %s fait la même chose.'
 )
 E_DICT=(
   ['cherche']='!find'
