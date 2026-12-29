@@ -7,8 +7,9 @@
 set -e
 umask 022
 
-E_VERSION="2.0"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+# the version is written in one place: the VERSION="..." line at the top of e
+E_VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${REPO_DIR}/e" 2>/dev/null | head -n 1)
 
 if [ "${1:-}" = "--user" ]; then
   PREFIX="${HOME}/.local"

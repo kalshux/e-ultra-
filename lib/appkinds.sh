@@ -20,11 +20,11 @@ vector graphics,vector,vector editor,svg editor,edit svg,logo maker,!Illustrator
 cad,!AutoCAD,!SolidWorks,!Fusion 360|freecad,librecad
 web browser,browser,internet browser,internet,web,!Internet Explorer,!Safari|firefox,chromium,brave
 office,office suite,openoffice,word processor,spreadsheet,spreadsheets,presentations,!Microsoft Office,!MS Office,!Office 365,!Microsoft 365,!Word,!Microsoft Word,!MS Word,!Excel,!Microsoft Excel,!PowerPoint,!Microsoft PowerPoint,!Keynote|libreoffice,onlyoffice
-pdf reader,pdf viewer,read pdfs,view pdfs,pdf,!Adobe Reader,!Acrobat Reader,!Adobe Acrobat,!Acrobat|okular,evince
+pdf reader,pdf viewer,read pdfs,view pdfs,pdf,!Adobe Reader,!Acrobat Reader,!Adobe Acrobat,!Acrobat|okular,papers,evince
 pdf editor,edit pdfs,sign pdfs,merge pdfs|xournalpp,pdfarranger
 music player,audio player,play music,mp3 player,listen to music,music,songs,!iTunes,!Winamp,!foobar2000|rhythmbox,strawberry,lollypop
 video player,media player,movie player,play videos,watch videos,play movies,watch movies,dvd player,player,!Windows Media Player,!QuickTime,!PotPlayer|vlc,mpv,celluloid
-image viewer,photo viewer,picture viewer,view photos,view images,view pictures,!Windows Photos|eog,gwenview
+image viewer,photo viewer,picture viewer,view photos,view images,view pictures,!Windows Photos|loupe,gwenview,eog
 torrent client,torrents,torrent,bittorrent,!uTorrent|qbittorrent,transmission
 screen recorder,record screen,record my screen,screen recording,screencast,streaming,stream,live streaming,record games,!Bandicam,!Fraps|obs,simplescreenrecorder,kooha
 screenshot tool,screenshot,screenshots,screen capture,!Snipping Tool,!ShareX,!Snagit,!Lightshot,!Greenshot|flameshot,spectacle
@@ -43,7 +43,7 @@ music production,make music,music maker,beat maker,make beats,daw,!FL Studio,!Ab
 backup,backups,back up,snapshots,system restore,restore points,!Time Machine|timeshift,deja-dup
 partition editor,partitions,partition manager,disk partitions,partition disks|gparted
 system monitor,task manager,resource monitor,!Activity Monitor|gnome-system-monitor,htop,btop
-terminal,terminal emulator,console,!iTerm,!iTerm2|kitty,alacritty
+terminal,terminal emulator,console,!iTerm,!iTerm2|kitty,alacritty,ptyxis
 file manager,file explorer,file browser,!Windows Explorer,!File Explorer|nautilus,dolphin,thunar
 archive manager,archiver,archive tool,!WinRAR,!WinZip|file-roller,ark
 ebook reader,ebooks,read ebooks,epub reader,epub,read books,books,!Kindle|calibre,foliate
@@ -52,7 +52,7 @@ remote desktop|remmina
 youtube downloader,download youtube videos,download videos from youtube|yt-dlp
 antivirus,anti virus,virus scanner,scan for viruses,!Norton,!McAfee,!Malwarebytes,!Avast|clamtk
 calculator|gnome-calculator,kcalc,galculator
-webcam,camera,web cam|cheese,guvcview
+webcam,camera,web cam|snapshot,guvcview
 scanner,scan documents,document scanner,scanning|simple-scan
 clipboard manager,clipboard history|copyq
 disk usage,disk usage analyzer,disk space analyzer,!WinDirStat,!TreeSize|baobab,filelight
@@ -82,6 +82,7 @@ brave|Brave|brave brave-browser
 libreoffice|LibreOffice|libreoffice soffice
 onlyoffice|ONLYOFFICE|onlyoffice-desktopeditors desktopeditors
 okular|Okular|okular
+papers|Papers|papers
 evince|Evince|evince
 xournalpp|Xournal++|xournalpp
 pdfarranger|PDF Arranger|pdfarranger
@@ -91,6 +92,7 @@ lollypop|Lollypop|lollypop
 vlc|VLC|vlc
 mpv|mpv|mpv
 celluloid|Celluloid|celluloid
+loupe|Loupe|loupe
 eog|Eye of GNOME|eog
 gwenview|Gwenview|gwenview
 qbittorrent|qBittorrent|qbittorrent
@@ -133,6 +135,7 @@ htop|htop|htop|t
 btop|btop|btop|t
 kitty|kitty|kitty
 alacritty|Alacritty|alacritty
+ptyxis|Ptyxis|ptyxis
 nautilus|Nautilus|nautilus
 dolphin|Dolphin|dolphin
 thunar|Thunar|thunar
@@ -148,6 +151,7 @@ clamtk|ClamTk|clamtk
 gnome-calculator|GNOME Calculator|gnome-calculator
 kcalc|KCalc|kcalc
 galculator|Galculator|galculator
+snapshot|Snapshot|snapshot
 cheese|Cheese|cheese
 guvcview|guvcview|guvcview
 simple-scan|Simple Scan|simple-scan

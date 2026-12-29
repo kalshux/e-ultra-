@@ -17,6 +17,14 @@ _cfg_same() {
 
 _cfg_have() { command -v "$1" >/dev/null 2>&1; }
 
+# _cfg_changes OLD NEW NAME: the lines that changed, - before and + after.
+# Where diff (diffutils) isn't installed: the lines that went, then the new ones
+_cfg_changes() {
+  if _cfg_have diff; then diff -u --label "$3" --label "$3" "$1" "$2" | tail -n +3; return 0; fi
+  awk 'NR == FNR { now[$0]; next } !($0 in now) { print "-" $0 }' "$2" "$1"
+  awk 'NR == FNR { was[$0]; next } !($0 in was) { print "+" $0 }' "$1" "$2"
+}
+
 # the file for a config name e knows, or the path itself
 _cfg_path() {
   local n="${1,,}" c="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -56,11 +64,26 @@ _cfg_path() {
     sshd)                echo "/etc/ssh/sshd_config" ;;
     nixos|nix)           echo "${E_NIXOS_CONFIG:-/etc/nixos/configuration.nix}" ;;
     dnf)                 echo "/etc/dnf/dnf.conf" ;;
-    apt)                 [[ -f /etc/apt/sources.list.d/ubuntu.sources ]] && echo "/etc/apt/sources.list.d/ubuntu.sources" || echo "/etc/apt/sources.list" ;;
+    apt)                 _cfg_apt_sources ;;
     environment)         echo "/etc/environment" ;;
     locale)              echo "/etc/locale.conf" ;;
     *)                   return 1 ;;
   esac
+}
+
+# where apt keeps its list of package sources: by the name this system gives
+# it (Ubuntu, Debian 13, Pop!_OS, Mint), else sources.list when it has lines in
+# it, else the first list in sources.list.d
+_cfg_apt_sources() {
+  local - a="${E_APT_ETC:-/etc/apt}" f; set +f   # e matches with globbing off
+  for f in ubuntu.sources debian.sources system.sources official-package-repositories.list; do
+    [[ -f "$a/sources.list.d/$f" ]] && { echo "$a/sources.list.d/$f"; return 0; }
+  done
+  if grep -qE '^[[:space:]]*deb' "$a/sources.list" 2>/dev/null; then echo "$a/sources.list"; return 0; fi
+  for f in "$a"/sources.list.d/*.sources "$a"/sources.list.d/*.list; do
+    [[ -f "$f" ]] && { echo "$f"; return 0; }
+  done
+  echo "$a/sources.list"
 }
 
 # copy FILE into the backups folder and list it; prints the backup path
@@ -247,7 +270,7 @@ _cfg_set() {
   # shellcheck disable=SC2024  # read as root if needed, keep the copy as you
   if [[ -r "$f" ]]; then cat -- "$f" > "$old"; elif [[ -e "$f" ]]; then sudo cat -- "$f" > "$old"; fi
   if _cfg_write "$f" "$new"; then
-    diff -u --label "$f" --label "$f" "$old" "$new" | tail -n +3
+    _cfg_changes "$old" "$new" "$f"
     rm -f -- "$old" "$new"
   else
     rm -f -- "$old" "$new"; return 1

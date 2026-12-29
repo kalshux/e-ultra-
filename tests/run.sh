@@ -55,6 +55,16 @@ check() {
 # two files with the same bytes (cksum is in coreutils; cmp needs diffutils,
 # which minimal systems don't have)
 same() { [[ -f "$1" && -f "$2" && "$(cksum < "$1")" == "$(cksum < "$2")" ]]; }
+# a PATH with every program here but the ones named
+without() {
+  local d="$SANDBOX/without-${*// /-}" p
+  if [[ ! -d "$d" ]]; then
+    mkdir -p "$d"
+    (IFS=:; for p in $PATH; do [[ -d "$p" ]] && ln -s "$p"/* "$d"/ 2>/dev/null; done; true)
+    for p in "$@"; do rm -f "$d/$p"; done
+  fi
+  printf '%s' "$d"
+}
 
 expect() {
   local want="$1"; shift
@@ -450,6 +460,15 @@ check '[[ "$(PATH="$SANDBOX/minbin" cfg _cfg_write "$CFG_T/c.nix" "$CFG_T/c2.nix
 check '[[ "$(cfg _cfg_path pacman)" == /etc/pacman.conf ]]' "config files by name"
 check '[[ "$(cfg _cfg_path sway)" == "$HOME/.config/sway/config" ]]' "user config files by name"
 check '! cfg _cfg_path nope >/dev/null' "unknown config name"
+# apt's list of where packages come from: wherever this system keeps it
+AE="$SANDBOX/aptetc"; mkdir -p "$AE/d1/sources.list.d" "$AE/d2/sources.list.d" "$AE/d3/sources.list.d" "$AE/d4"
+printf '# moved to sources.list.d\n' > "$AE/d1/sources.list"; printf 'Types: deb\n' > "$AE/d1/sources.list.d/debian.sources"
+printf '# see sources.list.d\n' > "$AE/d2/sources.list"; printf 'Types: deb\n' > "$AE/d2/sources.list.d/system.sources"; printf 'Types: deb\n' > "$AE/d2/sources.list.d/zz-other.sources"
+printf 'deb http://deb.debian.org/debian bookworm main\n' > "$AE/d3/sources.list"; printf 'deb http://example.com x main\n' > "$AE/d3/sources.list.d/extra.list"
+check '[[ "$(E_APT_ETC=$AE/d1 cfg _cfg_path apt)" == "$AE/d1/sources.list.d/debian.sources" ]]' "apt config: debian 13 keeps it in debian.sources"
+check '[[ "$(E_APT_ETC=$AE/d2 cfg _cfg_path apt)" == "$AE/d2/sources.list.d/system.sources" ]]' "apt config: another name (pop!_os, mint): the first in sources.list.d"
+check '[[ "$(E_APT_ETC=$AE/d3 cfg _cfg_path apt)" == "$AE/d3/sources.list" ]]' "apt config: debian 12 keeps it in sources.list"
+check '[[ "$(E_APT_ETC=$AE/d4 cfg _cfg_path apt)" == "$AE/d4/sources.list" ]]' "apt config: nothing there yet: sources.list"
 
 # config commands: edit, set, undo, by name or path
 expect " ~/.config/sway/config"              "edit sway config"
@@ -471,6 +490,9 @@ cfg _cfg_set "$CFG_T/env" BAR "a b" >/dev/null
 check 'grep -qx "BAR=\"a b\"" "$CFG_T/env"' "set adds a new key in the file's own style"
 cfg _cfg_set "$CFG_T/env" FOO 2 >/dev/null
 check 'grep -qx "FOO=2" "$CFG_T/env"' "key=value keeps no spaces"
+# what changed is shown, with diff or (on a minimal system) without it
+check '[[ "$(cfg _cfg_set "$CFG_T/env" FOO 3)" == *"-FOO=2"*"+FOO=3"* ]]' "set shows the line it changed"
+check '[[ "$(PATH="$(without diff)" cfg _cfg_set "$CFG_T/env" FOO 2)" == *"-FOO=3"*"+FOO=2"* && "$(PATH="$(without diff)" cfg _cfg_set "$CFG_T/env" FOO 2)" != *"diff: command not found"* ]]' "and without diff, too"
 cp "$CFG_T/env" "$CFG_T/env.before"; ls "$XDG_DATA_HOME/e-ultra/backups" > "$CFG_T/bk.before"
 said "set FOO to 9 in $CFG_T/env config" >/dev/null
 check 'same "$CFG_T/env" "$CFG_T/env.before" && [[ "$(ls "$XDG_DATA_HOME/e-ultra/backups")" == "$(cat "$CFG_T/bk.before")" ]]' "dry run changes no file and no backups"
@@ -741,21 +763,14 @@ sed -i 's/^VERSION=.*/VERSION="9.9"/' "$REL/e-ultra--9.9/e"
 tar -czf "$REL/v9.9.tar.gz" -C "$REL" e-ultra--9.9
 printf '{"url": "x", "tag_name": "v9.9", "name": "e ultra 9.9"}\n' > "$REL/latest.json"
 printf 'y\n' | sh "$ROOT/install.sh" --prefix "$SANDBOX/prefix" >/dev/null 2>&1
+# the version is written once, in e: install.sh says the one it installs
+cp "$ROOT/install.sh" "$REL/e-ultra--9.9/"
+check '[[ "$(printf "y\n" | sh "$REL/e-ultra--9.9/install.sh" --prefix "$SANDBOX/prefix99" 2>&1)" == *"Installing e ultra v9.9 "* ]]' "install.sh says the version of the e it installs"
 mkdir -p "$SANDBOX/prefix/share/e-ultra/plugins"; echo "# mine" > "$SANDBOX/prefix/share/e-ultra/plugins/mine.sh"
 run ultra set confirm_install no >/dev/null
 upd() { E_UPDATE_API="file://$REL/${API:-latest.json}" E_UPDATE_PAGE="file://$REL/none" E_UPDATE_TARBALL="file://$REL/v%s.tar.gz" bash "$SANDBOX/prefix/bin/e" "$@" </dev/null 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
 # shellcheck disable=SC1090,SC2034  # the lib modules, sourced by name; selfupdate.sh reads VERSION
 su9() { ( _t() { local f="$1"; shift; printf -- "$f" "$@"; }; VERSION="${V:-1.3}"; _E_LIB_DIR="${LIBDIR:-$ROOT/lib}"; source "$ROOT/lib/selfupdate.sh"; "$@" ) 2>&1; }
-# a PATH with every program here but the ones named
-without() {
-  local d="$SANDBOX/without-${*// /-}" p
-  if [[ ! -d "$d" ]]; then
-    mkdir -p "$d"
-    (IFS=:; for p in $PATH; do [[ -d "$p" ]] && ln -s "$p"/* "$d"/ 2>/dev/null; done; true)
-    for p in "$@"; do rm -f "$d/$p"; done
-  fi
-  printf '%s' "$d"
-}
 if command -v curl >/dev/null || command -v wget >/dev/null; then
 check '[[ "$(upd check for e ultra updates)" == *"9.9 is out"* ]]' "check says a new version is out"
 check '[[ "$(upd update yourself)" == *"Updated e ultra to 9.9"* ]]' "update yourself installs the new release"
@@ -1160,6 +1175,17 @@ check '[[ "$(E_VM_QEMU=no-qemu-here E_PKG_MGR=pacman vm run "Fedora Workstation 
 check '[[ "$(E_VM_QEMU=no-qemu-here vm run "Fedora Workstation 41.iso" in a vm)" == "apt-get install -y qemu-system-x86 qemu-system-gui qemu-utils ovmf && "* ]]' "no QEMU: installs it first (Debian)"
 check '[[ "$(E_FW_ROOT=$SANDBOX/nofw vm run "Fedora Workstation 41.iso" in a vm)" == *"apt-get install -y "*ovmf* ]]' "no UEFI firmware: installs it"
 check '[[ "$(vm_says run missing.iso in a vm)" == *"find"*"missing.iso"* ]]' "says when the ISO isn't there"
+# firmware by a name e doesn't know: QEMU's own list of what's installed says where it is
+FWJ="$SANDBOX/fwj"; mkdir -p "$FWJ/usr/share/qemu/firmware" "$FWJ/opt/fw"
+head -c 1024 /dev/zero > "$FWJ/opt/fw/NEW_CODE.fd"; head -c 540672 /dev/zero > "$FWJ/opt/fw/NEW_VARS.fd"
+head -c 1024 /dev/zero > "$FWJ/opt/fw/NEW_CODE.secboot.fd"; head -c 540672 /dev/zero > "$FWJ/opt/fw/NEW_VARS.ms.fd"
+fwjson() { printf '{\n  "interface-types": [ "uefi" ],\n  "mapping": {\n    "device": "flash",\n    "executable": { "filename": "%s", "format": "raw" },\n    "nvram-template": { "filename": "%s", "format": "raw" }\n  },\n  "targets": [ { "architecture": "x86_64", "machines": [ "pc-q35-*" ] } ],\n  "features": [ %s ]\n}\n' "$1" "$2" "$3"; }
+fwjson /opt/fw/NEW_CODE.secboot.fd /opt/fw/NEW_VARS.ms.fd '"enrolled-keys", "requires-smm", "secure-boot"' > "$FWJ/usr/share/qemu/firmware/40-x86_64-secure-enrolled.json"
+fwjson /opt/fw/NEW_CODE.fd /opt/fw/NEW_VARS.fd '"acpi-s3"' > "$FWJ/usr/share/qemu/firmware/60-x86_64.json"
+fwjson /opt/fw/ARM_CODE.fd /opt/fw/ARM_VARS.fd '' | sed 's/x86_64/aarch64/' > "$FWJ/usr/share/qemu/firmware/10-aarch64.json"
+check '[[ "$(E_FW_ROOT=$FWJ vm run "Fedora Workstation 41.iso" in a vm)" == *"readonly=on,file=$FWJ/opt/fw/NEW_CODE.fd "* ]]' "firmware by a new name: found by QEMU's list"
+mkdir -p "$SANDBOX/isos"; head -c 4096 /dev/zero > "$SANDBOX/isos/Win10_22H2_x64.iso"
+check '[[ "$(E_FW_ROOT=$FWJ vm run "$SANDBOX/isos/Win10_22H2_x64.iso" in a vm)" == *"smm=on"*"file=$FWJ/opt/fw/NEW_CODE.secboot.fd "* ]]' "and Windows gets the Secure Boot one from it"
 # the real thing, with the stand-in QEMU
 vmenv run run "Fedora Workstation 41.iso" in a vm >/dev/null
 check '[[ -f "$HOME/VMs/Fedora-Workstation-41/disk.qcow2" && -f "$HOME/VMs/Fedora-Workstation-41/efivars.fd" ]]' "the vm gets a disk and its own UEFI settings"
@@ -1981,7 +2007,7 @@ check '[[ "$(have picked make a game)" != "make a game" ]]'                     
 # ── 2.0: installing anything ────────────────────────────────────────────────
 # every package this pretend system has, instead of asking apt
 printf '%s\n' firefox thunderbird vlc mpv kdenlive shotcut openshot-qt gimp krita pinta \
-  python3-numpy python3-requests dnsutils net-tools nano nana htop > "$SANDBOX/pkgs.txt"
+  python3-numpy python3-requests bind9-dnsutils net-tools nano nana htop > "$SANDBOX/pkgs.txt"
 PN="$SANDBOX/pkgs.txt"
 # a kind of app: e offers a few good ones
 E_PKG_NAMES="$PN" expect "e install kdenlive"          install a video editor
@@ -2026,7 +2052,7 @@ rm -f "$RAWB/vlc"
 # a single app by name still installs at once
 E_PKG_NAMES="$PN" expect "apt-get install -y vlc"      install vlc
 # a command that comes in a package with another name
-E_PKG_NAMES="$PN" expect "apt-get install -y dnsutils" install dig
+E_PKG_NAMES="$PN" expect "apt-get install -y bind9-dnsutils" install dig
 E_PKG_NAMES="$PN" expect "apt-get install -y net-tools" install ifconfig
 # a Python library is its python3- package
 E_PKG_NAMES="$PN" expect "apt-get install -y python3-numpy" install numpy
@@ -2243,6 +2269,16 @@ check '[[ "$(at pacman readonly install vlc)" == "flatpak install --user flathub
 check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" at pacman readonly update everything)" == "flatpak update -y" ]]' "steamos: updating means the apps"
 check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" E_PKG_MGR=pacman E_PKG_ATOMIC=readonly said update everything)" == *"updates itself"* ]]' "steamos: says the system updates itself"
 check '[[ "$(at apt readonly install htop)" == "distrobox enter e-debian -- sh -c \"apt-get update && apt-get install -y htop\"" ]]' "endless os: a program goes in a Debian box"
+# cleaning up: the system's own way, and the apps' leftovers
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" at dnf rpm-ostree clean the package cache)" == "rpm-ostree cleanup -m && flatpak uninstall --unused -y" ]]' "fedora atomic: clean the package cache"
+check '[[ "$(PATH="$(without flatpak)" at dnf rpm-ostree clean the package cache)" == "rpm-ostree cleanup -m" ]]' "fedora atomic, no flatpak: the system's cache only"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" at dnf rpm-ostree remove unused packages)" == "flatpak uninstall --unused -y" ]]' "fedora atomic: unused packages are the apps' leftovers"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" at pacman readonly clean the package cache)" == "flatpak uninstall --unused -y" ]]' "steamos: clean the package cache"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" at zypper transactional-update clean the package cache)" == "zypper clean --all && flatpak uninstall --unused -y" ]]' "aeon: clean the package cache"
+cn() { ( E_PKG_MGR="$1" E_PKG_ATOMIC="$2"; source "$ROOT/lib/cepro.sh"; _cepro_needs ) 2>/dev/null; }
+check '[[ "$(cn dnf rpm-ostree)" == *"rpm-ostree install --idempotent --allow-inactive "*gtk-layer-shell* ]]' "cepro: on fedora atomic, what he needs is added the system's way"
+check '[[ "$(cn zypper transactional-update)" == *"transactional-update --continue -n pkg install "*GtkLayerShell* ]]' "cepro: on aeon too"
+check '[[ -z "$(cn pacman readonly)" && "$(cn dnf "")" == *"dnf install -y "* ]]' "cepro: steamos can't add it; other systems as before"
 # a program the system already has isn't asked for again
 printf '#!/bin/sh\n[ "$3" = git ]\n' > "$SANDBOX/atom/rpm"; chmod +x "$SANDBOX/atom/rpm"
 check '[[ "$(PATH="$SANDBOX/atom:$PATH" E_PKG_MGR=dnf E_PKG_ATOMIC=rpm-ostree said install git)" == *"git is already installed"* ]]' "fedora atomic: git is part of the system already"
@@ -2263,13 +2299,54 @@ check '[[ "$(PATH="$SANDBOX/atomfail:$PATH" at dnf rpm-ostree sudo dnf install h
 check '[[ "$(PATH="$SANDBOX/atomfail:$PATH" at dnf rpm-ostree dnf search htop)" == "dnf search htop" ]]' "fedora atomic: a typed dnf search still runs"
 export E_PKG_NAMES="$_pn_was"
 
+# a program that stopped, gone from this system's packages: the one that took
+# over. Still there, or Flathub has the same app: that comes first
+printf '%s\n' fastfetch yt-dlp eza gnome-snapshot htop 7zip docker-compose > "$SANDBOX/next-names"
+nxt() { PATH="$(without flatpak)" E_PKG_NAMES="$SANDBOX/next-names" "$@"; }
+check '[[ "$(nxt picked install neofetch)" == "apt-get install -y fastfetch" ]]' "neofetch is gone: fastfetch"
+# shellcheck disable=SC2034  # the checks below read it
+w_next="neofetch isn't in your system's packages. fastfetch does the same job."
+check '[[ "$(nxt said install neofetch)" == *"$w_next"* ]]' "says what it installs instead, and why"
+check '[[ "$(nxt picked install youtube-dl)" == "apt-get install -y yt-dlp" ]]' "youtube-dl is gone: yt-dlp"
+check '[[ "$(nxt picked install exa and htop)" == *"apt-get install -y eza htop" ]]' "exa is gone: eza, with what else was asked for"
+check '[[ "$(nxt picked install cheese)" == "apt-get install -y gnome-snapshot" ]]' "cheese is gone: snapshot, with Debian's name for it"
+check '[[ "$(nxt picked install evince)" == "flatpak install --user flathub org.gnome.Evince" ]]' "evince is gone, Flathub has it: what was asked for"
+# a package that was renamed: the new name, without a word about it
+check '[[ "$(nxt picked install 7z)" == "apt-get install -y 7zip" && "$(nxt said install 7z)" != *"does the same job"* ]]' "p7zip-full is gone: 7zip, which has 7z now"
+check '[[ "$(nxt picked install docker compose)" == "apt-get install -y docker-compose" ]]' "debian calls docker-compose-v2 docker-compose"
+check '[[ "$(nxt picked install dig)" == "apt-get install -y bind9-dnsutils" ]]' "dig: bind9-dnsutils (dnsutils is gone)"
+printf '%s\n' neofetch fastfetch > "$SANDBOX/next-both"
+check '[[ "$(E_PKG_NAMES="$SANDBOX/next-both" picked install neofetch)" == "apt-get install -y neofetch" ]]' "still there: what was asked for"
+# NixOS: a package inside a set (kdePackages.okular) is found too
+if command -v nix-instantiate >/dev/null; then
+  mkdir -p "$SANDBOX/nixpkgs"; printf '{ ... }: { htop = { }; kdePackages = { okular = { }; }; }\n' > "$SANDBOX/nixpkgs/default.nix"
+  nixhas() { ( unset E_PKG_NAMES; export E_PKG_MGR=nix NIX_PATH="nixpkgs=$SANDBOX/nixpkgs"; source "$ROOT/lib/pkgnames.sh"; _pkg_exists "$1"; echo $? ) 2>/dev/null; }
+  check '[[ "$(nixhas htop) $(nixhas kdePackages.okular) $(nixhas kdePackages.zzz) $(nixhas zzz)" == "0 0 1 1" ]]' "nixos: a package in a set is found, one that isn't there isn't"
+  check '[[ "$(nixhas '"'"'x" + builtins.abort "y'"'"')" == 1 ]]' "nixos: a typed word is never read as nix code"
+fi
+# ssh's service is "ssh" on Debian and Ubuntu, "sshd" everywhere else
+mkdir -p "$SANDBOX/units/usr/lib/systemd/system"; : > "$SANDBOX/units/usr/lib/systemd/system/ssh.service"
+check '[[ "$(E_UNIT_ROOT=$SANDBOX/units E_KNOWN_SERVICES="ssh sshd" picked start ssh)" == "systemctl start ssh" ]]' "start ssh: debian and ubuntu call it ssh"
+check '[[ "$(E_UNIT_ROOT=$SANDBOX/units E_KNOWN_SERVICES="ssh sshd" PATH="$(without sshd)" picked start ssh)" == "systemctl start ssh" ]]' "start ssh: found by its service, whatever the PATH"
+check '[[ "$(E_UNIT_ROOT=$SANDBOX/nounits picked start ssh)" == "systemctl start sshd" ]]' "start ssh: everywhere else it's sshd"
+# a shell that can't run e (a Mac's bash 3.2, or sh): says what it needs
+check '[[ "$(sh "$ROOT/e" --version 2>&1)" == *"e ultra needs bash 4.4 or newer"* ]]' "an old bash, or sh: says e needs bash 4.4"
+# what took over has stopped too: the one after it
+chain() { ( source "$ROOT/lib/pkgnames.sh"; E_PKG_NEXT=$'zzold|zzmid\nzzmid|zzgone zznew'; printf 'zznew\n' > "$SANDBOX/chain-names"
+            E_PKG_NAMES="$SANDBOX/chain-names" _pkg_successor "$1" ) 2>/dev/null; }
+check '[[ "$(chain zzold)" == zznew ]]' "what took over stopped too: the one after it"
+check '[[ -z "$(chain zznew)" ]]' "nothing took over: nothing"
+# shellcheck disable=SC2034  # the checks below read it
+w_none="Can't find neofetch"
+check '[[ "$(PATH="$(without flatpak)" E_PKG_NAMES=/dev/null said install neofetch)" == *"$w_none"* ]]' "neither is there: says so"
+
 # ── the lists anyone can add to: each line written the way e reads it ───────
 # lib/pkgnames.sh: apps, and the programs projects ask for; lib/brain_cmds.sh:
 # what commands do. A line written wrong fails here, and the line is named.
 list_problems() { (
   bash -n "$ROOT/lib/pkgnames.sh" 2>/dev/null && bash -n "$ROOT/lib/brain_cmds.sh" 2>/dev/null || { echo "a list file doesn't load: is there a ' in it?"; exit; }
   source "$ROOT/lib/pkgnames.sh"; source "$ROOT/lib/brain_cmds.sh"
-  local line p a i; local -a f al; local -A seen=()
+  local line p a i x n; local -a f al; local -A seen=()
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
     p="${line//[^|]/}"
@@ -2300,6 +2377,22 @@ list_problems() { (
       [[ "${f[i]:-}" =~ ^(-|[A-Za-z0-9][A-Za-z0-9._+-]*( [A-Za-z0-9][A-Za-z0-9._+-]*)*)$ ]] || echo "program list, part $((i+1)) isn't package names or -: $line"
     done
   done <<< "$E_CMD_TABLE"
+  seen=()
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    [[ "$line" =~ ^([a-z0-9][a-z0-9._+-]*)\|([a-z0-9][a-z0-9._+-]*( [a-z0-9][a-z0-9._+-]*)*)$ ]] || { echo "list of programs that took over, needs old|new: $line"; continue; }
+    [[ " ${BASH_REMATCH[2]} " != *" ${BASH_REMATCH[1]} "* ]] || echo "list of programs that took over, a program can't take over from itself: $line"
+    [[ -z "${seen[${BASH_REMATCH[1]}]:-}" ]] || echo "list of programs that took over, \"${BASH_REMATCH[1]}\" is on two lines: $line"
+    seen[${BASH_REMATCH[1]}]="${BASH_REMATCH[2]}"
+  done <<< "$E_PKG_NEXT"
+  for a in "${!seen[@]}"; do
+    # what took over, what took over from those, and so on: a again is a circle
+    p="${seen[$a]}"; i=0
+    while [[ -n "$p" ]] && (( i++ < 20 )); do
+      [[ " $p " == *" $a "* ]] && { echo "list of programs that took over, goes round in a circle: $a"; break; }
+      n=""; for x in $p; do n+="${seen[$x]:+ ${seen[$x]}}"; done; p="${n# }"
+    done
+  done
   printf '%s\n' "$E_BRAIN_CMDS" | awk '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     { line = trim($0) }
@@ -2323,13 +2416,16 @@ check '[[ -z "$probs" ]]' "the app, program and sentence lists are written right
 BADROOT="$SANDBOX/badlists"; mkdir -p "$BADROOT/lib"
 sed -e "/^E_PKG_TABLE='\$/a Zzw|zzw|zzw|zzw|zzw|-" -e "/^E_PKG_TABLE='\$/a zzq app|zzq|zzq|zzq|zzq|org.zzq" \
     -e "/^E_PKG_TABLE='\$/a zed editor|zed|-|-|zed" -e "/^E_PKG_TABLE='\$/a vlc|vlc|vlc|vlc|vlc|-" \
-    -e "/^E_CMD_TABLE='\$/a zzc|zzc|zzc|zzc" "$ROOT/lib/pkgnames.sh" > "$BADROOT/lib/pkgnames.sh"
+    -e "/^E_CMD_TABLE='\$/a zzc|zzc|zzc|zzc" -e "/^E_PKG_NEXT='\$/a zzold zznew" -e "/^E_PKG_NEXT='\$/a zzloop|zzloop" \
+    -e "/^E_PKG_NEXT='\$/a zzself|zzx zzself" -e "/^E_PKG_NEXT='\$/a zzc1|zzx zzc2" -e "/^E_PKG_NEXT='\$/a zzc2|zzc1" "$ROOT/lib/pkgnames.sh" > "$BADROOT/lib/pkgnames.sh"
 sed -e "/^E_BRAIN_CMDS='\$/a zz thing | ls | Lists." -e "/^E_BRAIN_CMDS='\$/a zz other | ls {flie} | Lists 100% of it. | yes" \
     "$ROOT/lib/brain_cmds.sh" > "$BADROOT/lib/brain_cmds.sh"
 probs=$(ROOT="$BADROOT" list_problems)
 for want in '"Zzw" must be lowercase' 'a Flathub ID (like org.videolan.VLC) or -: zzq app' 'needs 6 parts with | between them: zed editor' \
             '"vlc" is on two lines' 'program list, needs 5 parts with | between them: zzc' 'needs 4 parts with " | " between them: zz thing' \
-            'must be safe or ask: zz other' 'has a % or \ in it: zz other' '{flie} is not a blank e knows'; do
+            'must be safe or ask: zz other' 'has a % or \ in it: zz other' '{flie} is not a blank e knows' \
+            'needs old|new: zzold zznew' "can't take over from itself: zzloop|zzloop" "can't take over from itself: zzself|zzx zzself" \
+            'goes round in a circle: zzc1'; do
   check '[[ "$probs" == *"$want"* ]]' "a list line written wrong is named: $want"
 done
 printf "x|'\n" >> "$BADROOT/lib/brain_cmds.sh"

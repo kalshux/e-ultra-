@@ -910,6 +910,11 @@ _e_monitors() {
 # ── packages ─────────────────────────────────────────────────────────────────
 # _pkg_more list|count|recent|autoremove: the command for this system
 _pkg_more() {
+  # an atomic system: what nothing needs anymore is the Flathub apps' leftovers
+  if [[ "$1" == autoremove && -n "${E_PKG_ATOMIC:-}" ]]; then
+    command -v flatpak &>/dev/null || return 1
+    echo "flatpak uninstall --unused -y"; return 0
+  fi
   case "$1:${E_PKG_MGR:-}" in
     list:pacman)  echo "pacman -Qe" ;;
     list:apt)     echo "apt-mark showmanual" ;;

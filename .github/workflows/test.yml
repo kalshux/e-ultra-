@@ -6,7 +6,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: shellcheck
         run: |
           shellcheck -S warning -s bash e lib/*.sh tests/run.sh tests/windows.sh hooks.example.sh
@@ -26,7 +26,7 @@ jobs:
     container: archlinux:latest
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel >/dev/null
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: tests, as a normal user like makepkg
         run: useradd -m b && chown -R b . && su b -c "bash tests/run.sh"
 
@@ -35,7 +35,7 @@ jobs:
     container: fedora:latest
     steps:
       - run: dnf -y -q install rpm-build rpmdevtools diffutils
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: tests, as root like rpmbuild
         run: bash tests/run.sh
 
@@ -45,7 +45,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: e on Windows (Git Bash)
         run: tests/windows.sh
       - name: install and uninstall

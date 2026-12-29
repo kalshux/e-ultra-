@@ -371,6 +371,13 @@ _distro_name() {
 }
 
 _pkg_clean() {
+  # an atomic system: its own cache, and the Flathub apps' leftovers
+  local fp=""; command -v flatpak &>/dev/null && fp="flatpak uninstall --unused -y"
+  case "${E_PKG_ATOMIC:-}" in
+    rpm-ostree)           echo "sudo rpm-ostree cleanup -m${fp:+ && $fp}"; return ;;
+    transactional-update) echo "sudo zypper clean --all${fp:+ && $fp}"; return ;;
+    readonly)             [[ -n "$fp" ]] && { echo "$fp"; return; } ;;
+  esac
   case "${E_PKG_MGR}" in
     pacman)  echo "sudo pacman -Sc --noconfirm" ;;
     apt)     echo "sudo apt-get clean && sudo apt-get autoremove -y" ;;

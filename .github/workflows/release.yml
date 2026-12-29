@@ -16,7 +16,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Read version
         id: v
         run: echo "version=$(sed -n 's/^VERSION="\(.*\)"/\1/p' e)" >> "$GITHUB_OUTPUT"
@@ -52,7 +52,7 @@ jobs:
       V: ${{ needs.release.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Debian/Ubuntu package
         run: packaging/debian/build-deb.sh dist
       - name: Arch package
@@ -78,6 +78,11 @@ jobs:
       - name: Attach to the release
         run: |
           sudo chown -R "$USER" dist
+          # the same packages by names without the version too: the README's
+          # links to the latest release's downloads always get the newest
+          cp "dist/e-ultra_${V}-1_all.deb" dist/e-ultra_all.deb
+          cp "dist/e-ultra-${V}-1.noarch.rpm" dist/e-ultra.noarch.rpm
+          cp "dist/e-ultra-${V}-1-any.pkg.tar.zst" dist/e-ultra-any.pkg.tar.zst
           ls -l dist
           gh release upload "v$V" dist/* --clobber
 
@@ -87,7 +92,7 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.AUR_SSH_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.HAS_KEY == 'true'
       - name: Set version
         if: env.HAS_KEY == 'true'
@@ -111,7 +116,7 @@ jobs:
     env:
       HAS_COPR: ${{ secrets.COPR_CONFIG != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.HAS_COPR == 'true'
       - name: Build source package and send it to COPR
         if: env.HAS_COPR == 'true'

@@ -1,8 +1,12 @@
 { lib, stdenvNoCC, bash }:
 
+let
+  # the version is written in one place: the VERSION="..." line at the top of e
+  line = lib.findFirst (lib.hasPrefix "VERSION=") "VERSION=\"0\"" (lib.splitString "\n" (builtins.readFile ./e));
+in
 stdenvNoCC.mkDerivation {
   pname = "e-ultra";
-  version = "2.0";
+  version = lib.removeSuffix "\"" (lib.removePrefix "VERSION=\"" line);
   src = lib.cleanSource ./.;
 
   buildInputs = [ bash ];

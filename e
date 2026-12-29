@@ -2,9 +2,18 @@
 # e ultra: plain-English commands for the Linux terminal
 # https://github.com/kalshux/e-ultra-
 # Usage: e <anything you'd say out loud>
-set -euo pipefail
 
+# the version: a new release changes only this line
 VERSION="2.0"
+
+# e needs bash 4.4 or newer; a Mac comes with 3.2 (written so any shell can read it)
+case "${BASH_VERSION:-}" in
+  ""|[0-3].*|4.[0-3].*)
+    echo "e ultra needs bash 4.4 or newer (this is ${BASH_VERSION:-not bash})." >&2
+    echo "  On a Mac: brew install bash  Anywhere else: install bash with your package manager." >&2
+    exit 1 ;;
+esac
+set -euo pipefail
 HISTORY_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/history"
 MISSES_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/e-ultra/misses"
 E_HOOK="${E_HOOK:-}"
@@ -1127,7 +1136,8 @@ _svc_alias() {
   case "$1" in
     wifi|wi-fi|network|networking|internet) echo "NetworkManager" ;;
     printer|printers|printing)              echo "cups" ;;
-    ssh)                                    command -v sshd &>/dev/null && [[ -e /lib/systemd/system/ssh.service ]] && echo "ssh" || echo "sshd" ;;
+    # Debian and Ubuntu call it ssh (/usr/sbin isn't in their PATH, so it's found by its service)
+    ssh)                                    if [[ -e "${E_UNIT_ROOT:-}/usr/lib/systemd/system/ssh.service" || -e "${E_UNIT_ROOT:-}/lib/systemd/system/ssh.service" ]]; then echo ssh; else echo sshd; fi ;;
     *)                                      echo "$1" ;;
   esac
 }

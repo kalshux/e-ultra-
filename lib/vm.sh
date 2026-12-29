@@ -96,7 +96,25 @@ _e_vm_firmware() {
       plain+=("$pre/share/qemu/edk2-x86_64-code.fd|$pre/share/qemu/edk2-i386-vars.fd")
     fi
   fi
-  if [[ "${2:-}" == win ]]; then pairs=("${sb[@]}" "${plain[@]}"); else pairs=("${plain[@]}"); fi
+  # anywhere else: QEMU's own list of the firmware installed (each file in
+  # qemu/firmware says where one is and what it can do)
+  local - j f code nv fe; set +f   # e matches with globbing off
+  local -a dsb=() dplain=()
+  local rx='"executable"[[:space:]]*:[[:space:]]*[{][^}]*"filename"[[:space:]]*:[[:space:]]*"([^"]+)"'
+  local rv='"nvram-template"[[:space:]]*:[[:space:]]*[{][^}]*"filename"[[:space:]]*:[[:space:]]*"([^"]+)"'
+  local rf='"features"[[:space:]]*:[[:space:]]*[[]([^]]*)[]]'
+  for f in "$r"/usr/share/qemu/firmware/*.json "$r"/etc/qemu/firmware/*.json; do
+    [[ -f "$f" ]] && j=$(tr -d '\n\r\t' < "$f" 2>/dev/null) || continue
+    [[ "$j" == *'"uefi"'* && "$j" == *'"x86_64"'* && "$j" =~ $rx ]] || continue
+    code="$r${BASH_REMATCH[1]}"
+    [[ "$j" =~ $rv ]] || continue
+    nv="$r${BASH_REMATCH[1]}"; fe=""
+    [[ "$j" =~ $rf ]] && fe="${BASH_REMATCH[1]}"
+    # Secure Boot firmware only by a name e starts with SMM (see _e_vm_fw_secure)
+    if [[ "$fe" == *'"requires-smm"'* ]]; then _e_vm_fw_secure "$code" && dsb+=("$code|$nv")
+    elif [[ "$fe" != *'"secure-boot"'* ]]; then dplain+=("$code|$nv"); fi
+  done
+  if [[ "${2:-}" == win ]]; then pairs=("${sb[@]}" "${dsb[@]}" "${plain[@]}" "${dplain[@]}"); else pairs=("${plain[@]}" "${dplain[@]}"); fi
   [[ -n "$vars" && -f "$vars" ]] && want=$(_e_vm_bytes "$vars")
   for pair in "${pairs[@]}"; do
     [[ -f "${pair%|*}" && -f "${pair#*|}" ]] || continue

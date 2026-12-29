@@ -6,19 +6,19 @@ It's meant for people who are new to the terminal, and for anyone who forgets th
 
 ## Install
 
-Packages for the latest release (2.0):
+Packages for the latest release:
 
 ```sh
 # Ubuntu, Debian, Mint, Pop!_OS, Kali
-wget https://github.com/kalshux/e-ultra-/releases/download/v2.0/e-ultra_2.0-1_all.deb
-sudo apt install ./e-ultra_2.0-1_all.deb
+wget https://github.com/kalshux/e-ultra-/releases/latest/download/e-ultra_all.deb
+sudo apt install ./e-ultra_all.deb
 
 # Fedora
-sudo dnf install https://github.com/kalshux/e-ultra-/releases/download/v2.0/e-ultra-2.0-1.noarch.rpm
+sudo dnf install https://github.com/kalshux/e-ultra-/releases/latest/download/e-ultra.noarch.rpm
 
 # Arch, Manjaro, EndeavourOS
-curl -LO https://github.com/kalshux/e-ultra-/releases/download/v2.0/e-ultra-2.0-1-any.pkg.tar.zst
-sudo pacman -U ./e-ultra-2.0-1-any.pkg.tar.zst
+curl -LO https://github.com/kalshux/e-ultra-/releases/latest/download/e-ultra-any.pkg.tar.zst
+sudo pacman -U ./e-ultra-any.pkg.tar.zst
 ```
 
 Remove it later with your package manager (`sudo apt remove e-ultra`, `sudo dnf remove e-ultra`, `sudo pacman -R e-ultra`).
@@ -48,6 +48,8 @@ sudo ./install.sh       # everyone, /usr/local/bin/e
 ```
 
 A user install adds `~/.local/bin` to your `PATH` in `~/.bashrc` and `~/.zshrc` if it isn't there already. Open a new terminal afterwards.
+
+On a system that doesn't change while it runs (Fedora Silverblue and Kinoite, Bazzite, openSUSE Aeon, SteamOS), use `./install.sh` as yourself, without `sudo`: it goes in your home folder, and it updates itself. `e` knows these systems: apps come from Flathub, programs are added the system's way (or, on SteamOS, in a box), and it tells you when a restart finishes a change.
 
 To update later:
 
@@ -262,7 +264,7 @@ $ e install a video editor
      OpenShot
 ```
 
-Apps that aren't made for Linux get the ones that do the same job: `e install photoshop` offers GIMP, Krita and Pinta. A command that comes in a package with another name installs that package (`e install dig` gets `dnsutils` on Debian and Ubuntu), and a Python library gets your distro's package for it (`e install numpy` gets `python3-numpy`).
+Apps that aren't made for Linux get the ones that do the same job: `e install photoshop` offers GIMP, Krita and Pinta. A command that comes in a package with another name installs that package (`e install dig` gets `bind9-dnsutils` on Debian and Ubuntu), and a Python library gets your distro's package for it (`e install numpy` gets `python3-numpy`).
 
 ## Hyprland
 

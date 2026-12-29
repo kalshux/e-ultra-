@@ -47,7 +47,7 @@ iputils,ping|iputils|iputils-ping|iputils|iputils|-
 networkmanager,network manager,nmcli|networkmanager|network-manager|NetworkManager|networkmanager|-
 lm_sensors,lm sensors,sensors|lm_sensors|lm-sensors|lm_sensors|lm_sensors|-
 wireplumber|wireplumber|wireplumber|wireplumber|wireplumber|-
-dig,nslookup,dnsutils,bind-utils|bind|dnsutils|bind-utils|dnsutils|-
+dig,nslookup,dnsutils,bind-utils|bind|bind9-dnsutils|bind-utils|dnsutils|-
 ifconfig,netstat,route,arp,net-tools,net tools|net-tools|net-tools|net-tools|nettools|-
 7z,7zip,7-zip,p7zip|p7zip|p7zip-full|p7zip|p7zip|-
 pip,pip3|python-pip|python3-pip|python3-pip|python3Packages.pip|-
@@ -66,7 +66,7 @@ psql,postgres client,postgresql client|postgresql|postgresql-client|postgresql|p
 mysql,mysql client,mariadb client|mariadb-clients|mariadb-client|mariadb|mariadb|-
 wl-copy,wl-paste,wl clipboard,wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard|-
 notify-send,libnotify|libnotify|libnotify-bin|libnotify|libnotify|-
-docker compose,docker-compose|docker-compose|docker-compose|docker-compose|docker-compose|-
+docker compose,docker-compose|docker-compose|docker-compose-v2|docker-compose|docker-compose|-
 pdftotext,pdfinfo,poppler|poppler|poppler-utils|poppler-utils|poppler_utils|-
 killall,pstree,fuser,psmisc|psmisc|psmisc|psmisc|psmisc|-
 nc,netcat,ncat|openbsd-netcat|netcat-openbsd|nmap-ncat|netcat|-
@@ -94,6 +94,59 @@ clamtk|aur:clamtk|clamtk|clamtk|-|-
 drawio,draw.io|aur:drawio-desktop|-|-|drawio|com.jgraph.drawio.desktop
 ardour|ardour|ardour|ardour8|ardour|-
 teams-for-linux|aur:teams-for-linux|-|-|teams-for-linux|com.github.IsmaelMartinez.teams_for_linux
+shotcut|shotcut|shotcut|shotcut|shotcut|org.shotcut.Shotcut
+krita|krita|krita|krita|krita|org.kde.krita
+pinta|pinta|-|pinta|pinta|com.github.PintaProject.Pinta
+mypaint|mypaint|mypaint|mypaint|mypaint|org.mypaint.MyPaint
+darktable|darktable|darktable|darktable|darktable|org.darktable.Darktable
+rawtherapee|rawtherapee|rawtherapee|rawtherapee|rawtherapee|com.rawtherapee.RawTherapee
+inkscape|inkscape|inkscape|inkscape|inkscape|org.inkscape.Inkscape
+blender|blender|blender|blender|blender|org.blender.Blender
+freecad|freecad|-|freecad|freecad|org.freecad.FreeCAD
+librecad|librecad|librecad|librecad|librecad|org.librecad.librecad
+okular|okular|okular|okular|kdePackages.okular|org.kde.okular
+evince|evince|evince|evince|evince|org.gnome.Evince
+papers|papers|papers|papers|papers|org.gnome.Papers
+xournalpp,xournal++|xournalpp|xournalpp|xournalpp|xournalpp|com.github.xournalpp.xournalpp
+pdfarranger,pdf arranger|pdfarranger|pdfarranger|pdfarranger|pdfarranger|com.github.jeromerobert.pdfarranger
+rhythmbox|rhythmbox|rhythmbox|rhythmbox|rhythmbox|org.gnome.Rhythmbox3
+strawberry|strawberry|strawberry|strawberry|strawberry|org.strawberrymusicplayer.strawberry
+lollypop|lollypop|lollypop|lollypop|lollypop|org.gnome.Lollypop
+mpv|mpv|mpv|mpv|mpv|io.mpv.Mpv
+celluloid|celluloid|celluloid|celluloid|celluloid|io.github.celluloid_player.Celluloid
+eog,eye of gnome|eog|eog|eog|eog|org.gnome.eog
+loupe|loupe|loupe|loupe|loupe|org.gnome.Loupe
+gwenview|gwenview|gwenview|gwenview|kdePackages.gwenview|org.kde.gwenview
+qbittorrent|qbittorrent|qbittorrent|qbittorrent|qbittorrent|org.qbittorrent.qBittorrent
+flameshot|flameshot|flameshot|flameshot|flameshot|org.flameshot.Flameshot
+gnome-text-editor,gnome text editor|gnome-text-editor|gnome-text-editor|gnome-text-editor|gnome-text-editor|org.gnome.TextEditor
+kate|kate|kate|kate|kdePackages.kate|org.kde.kate
+mousepad|mousepad|mousepad|mousepad|xfce.mousepad|org.xfce.mousepad
+keepassxc|keepassxc|keepassxc|keepassxc|keepassxc|org.keepassxc.KeePassXC
+thunderbird|thunderbird|thunderbird|thunderbird|thunderbird|org.mozilla.Thunderbird
+evolution|evolution|evolution|evolution|evolution|org.gnome.Evolution
+retroarch|retroarch|retroarch|retroarch|retroarch|org.libretro.RetroArch
+audacity|audacity|audacity|audacity|audacity|org.audacityteam.Audacity
+lmms|lmms|lmms|lmms|lmms|io.lmms.LMMS
+deja-dup,deja dup|deja-dup|deja-dup|deja-dup|deja-dup|org.gnome.DejaDup
+file-roller,file roller|file-roller|file-roller|file-roller|file-roller|org.gnome.FileRoller
+ark|ark|ark|ark|kdePackages.ark|org.kde.ark
+calibre|calibre|calibre|calibre|calibre|com.calibre_ebook.calibre
+foliate|foliate|foliate|foliate|foliate|com.github.johnfactotum.Foliate
+virt-manager,virt manager|virt-manager|virt-manager|virt-manager|virt-manager|org.virt_manager.virt-manager
+gnome-boxes,gnome boxes|gnome-boxes|gnome-boxes|gnome-boxes|gnome-boxes|org.gnome.Boxes
+remmina|remmina|remmina|remmina|remmina|org.remmina.Remmina
+gnome-calculator,gnome calculator|gnome-calculator|gnome-calculator|gnome-calculator|gnome-calculator|org.gnome.Calculator
+kcalc|kcalc|kcalc|kcalc|kdePackages.kcalc|org.kde.kcalc
+snapshot,gnome snapshot|snapshot|gnome-snapshot|snapshot|snapshot|org.gnome.Snapshot
+cheese|cheese|cheese|cheese|cheese|-
+simple-scan,simple scan|simple-scan|simple-scan|simple-scan|simple-scan|org.gnome.SimpleScan
+copyq|copyq|copyq|copyq|copyq|com.github.hluk.copyq
+baobab|baobab|baobab|baobab|baobab|org.gnome.baobab
+filelight|filelight|filelight|filelight|kdePackages.filelight|org.kde.filelight
+gnucash|gnucash|gnucash|gnucash|gnucash|org.gnucash.GnuCash
+homebank|homebank|homebank|homebank|homebank|fr.free.Homebank
+ptyxis|ptyxis|ptyxis|ptyxis|ptyxis|app.devsuite.Ptyxis
 '
 
 # Commands that projects' instructions tell you to type ("make install", "cargo
@@ -163,6 +216,43 @@ podman|podman|podman|podman|podman
 flatpak|flatpak|flatpak|flatpak|flatpak
 '
 
+# Packages that stopped or were renamed, and what took over: old | new, where
+# new is one package or a few to try in order (the first this system has).
+# Only used when this system doesn't have the old one anymore.
+E_PKG_NEXT='
+neofetch|fastfetch
+youtube-dl|yt-dlp
+exa|eza
+cheese|snapshot gnome-snapshot
+gedit|gnome-text-editor
+totem|showtime
+gnome-terminal|ptyxis
+p7zip-full|7zip
+p7zip|7zip
+docker-compose-v2|docker-compose
+'
+
+# _pkg_next PACKAGE: what took over from PACKAGE (E_PKG_NEXT), or fails
+_pkg_next() {
+  local line
+  while IFS= read -r line; do
+    [[ -n "$line" && "${line%%|*}" == "$1" ]] && { printf '%s' "${line#*|}"; return 0; }
+  done <<< "$E_PKG_NEXT"
+  return 1
+}
+
+# _pkg_successor PACKAGE: the first package that took over from it that this
+# system has (if that one stopped too, the one after it); fails if there's none
+_pkg_successor() {
+  local nx p d="${2:-5}"
+  (( d > 0 )) && nx=$(_pkg_next "$1") || return 1
+  for p in $nx; do
+    if _pkg_exists "$p"; then printf '%s' "$p"; return 0; fi
+    _pkg_successor "$p" $(( d - 1 )) && return 0
+  done
+  return 1
+}
+
 # _cmd_known NAME: true if NAME is one of the commands in E_CMD_TABLE
 _cmd_known() {
   [[ -n "$1" && "$1" != *[,\|[:space:]]* ]] || return 1
@@ -225,7 +315,10 @@ _pkg_exists() {
              [[ -n "$(apk search -e "$p" 2>/dev/null)" ]] && return 0; return 1 ;;
     nix|nix-env)
              command -v nix-instantiate >/dev/null || return 2
-             out=$(nix-instantiate --eval -E "with import <nixpkgs> {}; lib.hasAttr \"$p\" pkgs" 2>/dev/null) || return 2
+             # only a package's name, each part quoted: kdePackages.okular is
+             # "kdePackages"."okular", and a typed word is never nix code
+             [[ "$p" =~ ^[A-Za-z0-9_+-]+(\.[A-Za-z0-9_+-]+)*$ ]] || return 1
+             out=$(nix-instantiate --eval -E "(import <nixpkgs> { }) ? \"${p//./\".\"}\"" 2>/dev/null) || return 2
              [[ "$out" == true ]] && return 0; return 1 ;;
     brew)    command -v brew >/dev/null || return 2
              brew info "$p" >/dev/null 2>&1 && return 0; return 1 ;;
@@ -237,7 +330,7 @@ _pkg_exists() {
 # With "live": a package this system doesn't have (renamed since, moved to the
 # AUR, or in a repository that isn't turned on) is Flathub's copy, if there is one
 _pkg_table() {
-  local want="$1" live="${2:-}" col line aliases v canon rc
+  local want="$1" live="${2:-}" col line aliases v canon rc fx nx
   local -a f
   case "${E_PKG_MGR:-}" in
     pacman) col=2 ;; apt) col=3 ;; dnf) col=4 ;; nix|nix-env) col=5 ;; *) col=0 ;;
@@ -259,9 +352,17 @@ _pkg_table() {
       -)        if [[ "${f[5]}" != "-" ]]; then echo "@flatpak:${f[5]}"; else echo "@missing:${canon// /_}"; fi ;;
       # an atomic system takes apps from Flathub: no restart, and they're yours
       *)        if [[ -n "$live" && "${f[5]:--}" != - && -n "${E_PKG_ATOMIC:-}" ]]; then echo "@flatpak:${f[5]}"; return 0; fi
-                if [[ -n "$live" && "${f[5]:--}" != - && "${E_PKG_MGR:-}" != brew ]]; then
+                fx=""; [[ "${f[5]:--}" != - && "${E_PKG_MGR:-}" != brew ]] && fx="${f[5]}"
+                if [[ -n "$live" ]] && { [[ -n "$fx" ]] || _pkg_next "$v" >/dev/null; }; then
                   rc=0; _pkg_exists "$v" || rc=$?
-                  if (( rc == 1 )); then echo "@from:${want// /_}=flathub @flatpak:${f[5]}"; return 0; fi
+                  if (( rc == 1 )); then
+                    # Flathub's copy of the same app, or what took over from it
+                    if [[ -n "$fx" ]]; then echo "@from:${want// /_}=flathub @flatpak:$fx"
+                    elif nx=$(_pkg_successor "$v"); then
+                      if [[ "$want" == "$v" ]]; then echo "@next:$v=$nx $nx"; else echo "$nx"; fi
+                    else echo "@missing:${canon// /_}"; fi
+                    return 0
+                  fi
                 fi
                 echo "$v" ;;
     esac
@@ -295,6 +396,9 @@ _pkg_install_cmd() {
       @from:*)    t="${t#@from:}"; nw="${t%%=*}"; nw="${nw//_/ }"
                   if [[ "${t#*=}" == aur ]]; then echo -e "  ${CD}$(_t "%s isn't in the Arch packages, but the AUR has it." "$nw")${C0}" >&2
                   else echo -e "  ${CD}$(_t "%s isn't in your system's packages. Flathub has it." "$nw")${C0}" >&2; fi ;;
+      # what took over from a program that stopped
+      @next:*)    t="${t#@next:}"
+                  echo -e "  ${CD}$(_t "%s isn't in your system's packages. %s does the same job." "${t%%=*}" "${t#*=}")${C0}" >&2 ;;
       @aur:*)     extra+=("_src_install aur $(_q "${t#@aur:}")"); PKG_SHOW+="${PKG_SHOW:+|}${t#@aur:}"; nw="" ;;
       @flatpak:*) extra+=("_src_install flathub $(_q "${t#@flatpak:}")"); PKG_SHOW+="${PKG_SHOW:+|}${nw:-$(_pkg_flatpak_name "${t#@flatpak:}")}"; nw="" ;;
       @claude)    extra+=("curl -fsSL https://claude.ai/install.sh | bash"); PKG_SHOW+="${PKG_SHOW:+|}claude code" ;;
@@ -431,6 +535,7 @@ _pkg_resolve() {
       elif fx=$(_pkg_python "${w[i]}"); then out+=("@typo:${w[i]}=$fx"); r="$fx"
       elif [[ "${E_PKG_MGR:-}" == pacman ]] && _pkg_aur_has "${w[i]}"; then out+=("@from:${w[i]}=aur"); r="@aur:${w[i]}"
       elif fx=$(_pkg_flathub_id "${w[i]}"); then out+=("@from:${w[i]}=flathub"); r="@flatpak:$fx"
+      elif fx=$(_pkg_successor "${w[i]}"); then out+=("@next:${w[i]}=$fx"); r="$fx"
       elif fx=$(_pkg_alt "${w[i]}"); then out+=("@typo:${w[i]}=$fx"); r="$fx"
       else r="@missing:${w[i]}"; fi
     fi

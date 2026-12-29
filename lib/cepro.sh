@@ -30,6 +30,12 @@ _cepro_py() {
 _cepro_needs() {
   if _cepro_win; then echo "winget install -e --id Python.Python.3.12"; return; fi
   local s=""; [[ $EUID -ne 0 ]] && s="sudo "
+  # a system that can't change while it runs: added its own way, there after a restart
+  case "${E_PKG_ATOMIC:-}" in
+    rpm-ostree) echo "${s}rpm-ostree install --idempotent --allow-inactive python3-gobject python3-cairo gtk3 gtk-layer-shell espeak-ng"; return ;;
+    transactional-update) echo "${s}transactional-update --continue -n pkg install python3-gobject python3-gobject-cairo typelib-1_0-Gtk-3_0 typelib-1_0-GtkLayerShell-0_1 espeak-ng"; return ;;
+    readonly) echo ""; return ;;
+  esac
   case "${E_PKG_MGR:-}" in
     pacman) echo "${s}pacman -S --needed python-gobject python-cairo gtk3 gtk-layer-shell espeak-ng" ;;
     apt)    echo "${s}apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 espeak-ng" ;;
