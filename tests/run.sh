@@ -2353,6 +2353,33 @@ check '[[ "$(E_PKG_NAMES="$SANDBOX/next-both" picked install neofetch)" == "apt-
 printf '%s\n' pinta freecad > "$SANDBOX/apt-has"
 check '[[ "$(E_PKG_NAMES="$SANDBOX/apt-has" picked install pinta) | $(E_PKG_NAMES="$SANDBOX/apt-has" picked install freecad)" == "apt-get install -y pinta | apt-get install -y freecad" ]]' "pinta and freecad: from apt when it has them"
 check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" nxt picked install pinta) | $(PATH="$SANDBOX/fpbin:$PATH" nxt picked install freecad)" == "flatpak install --user flathub com.github.PintaProject.Pinta | flatpak install --user flathub org.freecad.FreeCAD" ]]' "and from Flathub when it hasn't"
+# before apt or zypper has fetched its lists (a new container, before the first
+# update), it knows only what's installed: whether vlc is there, e can't tell
+mkdir -p "$SANDBOX/acb" "$SANDBOX/lists-none" "$SANDBOX/lists-some" "$SANDBOX/zyb"
+: > "$SANDBOX/lists-some/deb.debian.org_debian_dists_trixie_main_binary-amd64_Packages"
+cat > "$SANDBOX/acb/apt-cache" <<'STUB'
+#!/bin/sh
+case "$1" in
+  pkgnames) printf 'bash\ncoreutils\n' ;;
+  show)     [ "$2" = bash ] && exit 0; exit 100 ;;
+esac
+STUB
+cat > "$SANDBOX/zyb/zypper" <<'STUB'
+#!/bin/sh
+case "$*" in
+  *" se "*) printf 'S | Name | Summary\n--+------+--------\ni | bash | The shell\n' ;;
+  *info*)   echo "package '$3' not found." ;;
+esac
+STUB
+chmod +x "$SANDBOX/acb/apt-cache" "$SANDBOX/zyb/zypper"
+for d in none some; do mkdir -p "$SANDBOX/solv-$d/@System"; : > "$SANDBOX/solv-$d/@System/solv"; done
+mkdir -p "$SANDBOX/solv-some/repo-oss"; : > "$SANDBOX/solv-some/repo-oss/solv"
+al() { ( unset E_PKG_NAMES; PATH="$SANDBOX/acb:$SANDBOX/fpbin:$PATH" E_PKG_MGR=apt E_PKG_LISTS="$SANDBOX/lists-$1" XDG_CACHE_HOME="$SANDBOX/cache-a$1" "${@:2}" ); }
+zl() { ( unset E_PKG_NAMES; PATH="$SANDBOX/zyb:$SANDBOX/fpbin:$PATH" E_PKG_MGR=zypper E_PKG_LISTS="$SANDBOX/solv-$1" XDG_CACHE_HOME="$SANDBOX/cache-z$1" "${@:2}" ); }
+check '[[ "$(al none picked install vlc)" == "apt-get install -y vlc" ]]' "apt without its lists yet: vlc from apt, not Flathub"
+check '[[ "$(al some picked install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "apt with its lists, and no vlc in them: Flathub"
+check '[[ "$(zl none picked install vlc)" == "zypper install -y vlc" ]]' "zypper without its lists yet: vlc from zypper"
+check '[[ "$(zl some picked install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "zypper with its lists, and no vlc in them: Flathub"
 # NixOS: a package inside a set (kdePackages.okular) is found too
 if command -v nix-instantiate >/dev/null; then
   mkdir -p "$SANDBOX/nixpkgs"; printf '{ ... }: { htop = { }; kdePackages = { okular = { }; }; }\n' > "$SANDBOX/nixpkgs/default.nix"

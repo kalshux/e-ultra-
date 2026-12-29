@@ -301,13 +301,13 @@ _pkg_exists() {
              [[ -n "$(pacman -Sl 2>/dev/null | head -1)" ]] && return 1; return 2 ;;
     apt)     command -v apt-cache >/dev/null || return 2
              apt-cache show "$p" >/dev/null 2>&1 && return 0
-             compgen -G '/var/lib/apt/lists/*Packages*' >/dev/null && return 1; return 2 ;;
+             _pkg_lists_ready && return 1; return 2 ;;
     dnf)     command -v dnf >/dev/null || return 2
              out=$(dnf -q -C info "$p" 2>&1) && return 0
              [[ "$out" == *"No matching"* ]] && return 1; return 2 ;;
     zypper)  command -v zypper >/dev/null || return 2
              out=$(zypper -q info "$p" 2>&1)
-             [[ "$out" == *"not found"* ]] && return 1
+             [[ "$out" == *"not found"* ]] && { _pkg_lists_ready && return 1; return 2; }
              [[ "$out" == *"Name"* ]] && return 0; return 2 ;;
     xbps)    command -v xbps-query >/dev/null || return 2
              xbps-query -R "$p" >/dev/null 2>&1 && return 0; return 1 ;;
@@ -547,6 +547,7 @@ _pkg_resolve() {
 
 # _pkg_lists_dir: where the package manager keeps the lists of what it can install
 _pkg_lists_dir() {
+  [[ -n "${E_PKG_LISTS:-}" ]] && { printf '%s' "$E_PKG_LISTS"; return 0; }   # the tests' own
   case "${E_PKG_MGR:-}" in
     apt)    printf '%s' /var/lib/apt/lists ;;
     pacman) printf '%s' /var/lib/pacman/sync ;;
@@ -557,11 +558,25 @@ _pkg_lists_dir() {
   esac
 }
 
+# _pkg_lists_ready: has the package manager fetched its lists of what it can
+# install? Before the first update (a new container, say), apt and zypper know
+# only what's installed, so what's missing from them e can't tell
+_pkg_lists_ready() {
+  local l
+  l=$(_pkg_lists_dir) || return 0
+  case "${E_PKG_MGR:-}" in
+    apt)    compgen -G "$l/*Packages*" >/dev/null ;;
+    zypper) compgen -G "$l/*/solv" | grep -v '/@System/solv$' >/dev/null ;;
+    *)      return 0 ;;
+  esac
+}
+
 # _pkg_names_file: a file with every package name this system can install, one
 # per line, in e's cache: made again after a day, or when the package manager's
 # lists change (fails if the package manager can't say)
 _pkg_names_file() {
   if [[ -n "${E_PKG_NAMES:-}" ]]; then [[ -s "$E_PKG_NAMES" ]] && printf '%s' "$E_PKG_NAMES"; return; fi
+  _pkg_lists_ready || return 1
   local d="${XDG_CACHE_HOME:-$HOME/.cache}/e-ultra" f t l
   f="$d/pkgnames-${E_PKG_MGR:-none}.txt"
   if [[ -s "$f" && -z "$(find "$f" -mmin +1440 2>/dev/null)" ]]; then
