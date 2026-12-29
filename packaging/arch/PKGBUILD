@@ -1,8 +1,8 @@
 # Maintainer: kalshux <kalshux@users.noreply.github.com>
 pkgname=e-ultra
-pkgver=2.0
+pkgver=2.1
 pkgrel=1
-pkgdesc="Say what you want in plain words (10 languages) and get the right Linux command"
+pkgdesc="Say what you want in plain words (11 languages) and get the right Linux command"
 arch=('any')
 url="https://github.com/kalshux/e-ultra-"
 license=('MIT')

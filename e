@@ -4,7 +4,7 @@
 # Usage: e <anything you'd say out loud>
 
 # the version: a new release changes only this line
-VERSION="2.0"
+VERSION="2.1"
 
 # e needs bash 4.4 or newer; a Mac comes with 3.2 (written so any shell can read it)
 case "${BASH_VERSION:-}" in

@@ -1,5 +1,5 @@
 Name:           e-ultra
-Version:        2.0
+Version:        2.1
 Release:        1%{?dist}
 Summary:        Say what you want in plain words and get the right Linux command
 License:        MIT
@@ -16,7 +16,8 @@ Suggests:       fzf NetworkManager glib2
 e turns plain requests like "what's eating my ram" or "find pdfs bigger than
 5mb" into the matching shell command, explains it, and asks before anything
 risky. It understands English, Chinese, Hindi, Spanish, French, Arabic,
-Bengali, Portuguese, Russian and Urdu, and answers in the language you used.
+Bengali, Portuguese, Russian, Urdu and Korean, and answers in the language
+you used.
 
 %prep
 %autosetup -n e-ultra--%{version}
@@ -42,6 +43,10 @@ ln -s ../share/e-ultra/e %{buildroot}%{_bindir}/e
 %{_datadir}/e-ultra/
 
 %changelog
+* Tue Dec 29 2026 kalshux <kalshux@users.noreply.github.com> - 2.1-1
+- Keeps working as Linux changes: replaced programs, renamed packages, more apps from Flathub
+- Fedora Atomic, openSUSE Aeon and SteamOS; doas or run0 without sudo; wget without curl
+
 * Mon Dec 14 2026 kalshux <kalshux@users.noreply.github.com> - 2.0-1
 - Understands typos, slang and typed commands, finds commands and apps by what they do, and can ask an AI
 

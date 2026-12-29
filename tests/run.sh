@@ -2349,6 +2349,10 @@ check '[[ "$(nxt picked install docker compose)" == "apt-get install -y docker-c
 check '[[ "$(nxt picked install dig)" == "apt-get install -y bind9-dnsutils" ]]' "dig: bind9-dnsutils (dnsutils is gone)"
 printf '%s\n' neofetch fastfetch > "$SANDBOX/next-both"
 check '[[ "$(E_PKG_NAMES="$SANDBOX/next-both" picked install neofetch)" == "apt-get install -y neofetch" ]]' "still there: what was asked for"
+# Pinta and FreeCAD: from apt where it has them, from Flathub where it hasn't (Ubuntu 24.04 and 26.04)
+printf '%s\n' pinta freecad > "$SANDBOX/apt-has"
+check '[[ "$(E_PKG_NAMES="$SANDBOX/apt-has" picked install pinta) | $(E_PKG_NAMES="$SANDBOX/apt-has" picked install freecad)" == "apt-get install -y pinta | apt-get install -y freecad" ]]' "pinta and freecad: from apt when it has them"
+check '[[ "$(PATH="$SANDBOX/fpbin:$PATH" nxt picked install pinta) | $(PATH="$SANDBOX/fpbin:$PATH" nxt picked install freecad)" == "flatpak install --user flathub com.github.PintaProject.Pinta | flatpak install --user flathub org.freecad.FreeCAD" ]]' "and from Flathub when it hasn't"
 # NixOS: a package inside a set (kdePackages.okular) is found too
 if command -v nix-instantiate >/dev/null; then
   mkdir -p "$SANDBOX/nixpkgs"; printf '{ ... }: { htop = { }; kdePackages = { okular = { }; }; }\n' > "$SANDBOX/nixpkgs/default.nix"

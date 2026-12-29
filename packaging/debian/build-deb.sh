@@ -30,7 +30,7 @@ Description: say what you want in plain words and get the right Linux command
  e turns plain requests like "what's eating my ram" into the matching shell
  command, explains it, and asks before anything risky. It understands
  English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese,
- Russian and Urdu, and answers in the language you used.
+ Russian, Urdu and Korean, and answers in the language you used.
 CTL
 mkdir -p "$OUT"
 dpkg-deb --root-owner-group --build "$R" "$OUT/e-ultra_${V}-1_all.deb" >/dev/null

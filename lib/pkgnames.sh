@@ -96,13 +96,13 @@ ardour|ardour|ardour|ardour8|ardour|-
 teams-for-linux|aur:teams-for-linux|-|-|teams-for-linux|com.github.IsmaelMartinez.teams_for_linux
 shotcut|shotcut|shotcut|shotcut|shotcut|org.shotcut.Shotcut
 krita|krita|krita|krita|krita|org.kde.krita
-pinta|pinta|-|pinta|pinta|com.github.PintaProject.Pinta
+pinta|pinta|pinta|pinta|pinta|com.github.PintaProject.Pinta
 mypaint|mypaint|mypaint|mypaint|mypaint|org.mypaint.MyPaint
 darktable|darktable|darktable|darktable|darktable|org.darktable.Darktable
 rawtherapee|rawtherapee|rawtherapee|rawtherapee|rawtherapee|com.rawtherapee.RawTherapee
 inkscape|inkscape|inkscape|inkscape|inkscape|org.inkscape.Inkscape
 blender|blender|blender|blender|blender|org.blender.Blender
-freecad|freecad|-|freecad|freecad|org.freecad.FreeCAD
+freecad|freecad|freecad|freecad|freecad|org.freecad.FreeCAD
 librecad|librecad|librecad|librecad|librecad|org.librecad.librecad
 okular|okular|okular|okular|kdePackages.okular|org.kde.okular
 evince|evince|evince|evince|evince|org.gnome.Evince
