@@ -857,6 +857,7 @@ e ultra set lang ru отвечать по-русски (auto берёт язык
   ['%s is already installed.']='%s уже установлен.'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='Вышел e ultra %s. Эта система не может обновить копию, которая входит в неё саму. Удалите эту копию командой %s, перезагрузитесь, затем установите e ultra через install.sh (см. README): та копия обновляется сама.'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s нет в пакетах вашей системы. %s делает то же самое.'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='Списки пакетов устарели, и на зеркалах этих версий может уже не быть. Сначала обновите систему: e update everything'
 )
 E_DICT=(
   ['найди']='!find'

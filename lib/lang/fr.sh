@@ -857,6 +857,7 @@ Niveaux de simplification :
   ['%s is already installed.']='%s est déjà installé.'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s est sorti. Ce système ne peut pas mettre à jour une copie qui fait partie de lui. Retirez celle-ci avec %s, redémarrez, puis installez e ultra avec install.sh (voir le README) : cette copie se met à jour toute seule.'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s n'\''est pas dans les paquets de votre système. %s fait la même chose.'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='Vos listes de paquets sont anciennes : les miroirs n'\''ont peut-être plus ces versions. Mettez d'\''abord à jour : e update everything'
 )
 E_DICT=(
   ['cherche']='!find'

@@ -20,6 +20,9 @@ export E_KNOWN_SERVICES="nginx bluetooth NetworkManager cups sshd"
 mkdir -p "$SANDBOX/bin"
 printf '#!/bin/sh\nexit 0\n' > "$SANDBOX/bin/apt-cache"; chmod +x "$SANDBOX/bin/apt-cache"
 export PATH="$SANDBOX/bin:$PATH"
+# apt's lists, as if it had just fetched them (e fetches them first when they're a day old)
+export E_PKG_LISTS="$SANDBOX/apt-lists"
+mkdir -p "$E_PKG_LISTS/partial"; : > "$E_PKG_LISTS/archive.ubuntu.com_ubuntu_dists_noble_main_binary-amd64_Packages"
 mkdir -p "$HOME"/{Downloads,Documents,Pictures}
 touch "$HOME/Downloads/Report.PDF" "$HOME/Documents/notes.txt" "$HOME/Downloads/backup.tar.gz"
 touch -d "40 days ago" "$HOME/Downloads/old.log"
@@ -2376,10 +2379,27 @@ for d in none some; do mkdir -p "$SANDBOX/solv-$d/@System"; : > "$SANDBOX/solv-$
 mkdir -p "$SANDBOX/solv-some/repo-oss"; : > "$SANDBOX/solv-some/repo-oss/solv"
 al() { ( unset E_PKG_NAMES; PATH="$SANDBOX/acb:$SANDBOX/fpbin:$PATH" E_PKG_MGR=apt E_PKG_LISTS="$SANDBOX/lists-$1" XDG_CACHE_HOME="$SANDBOX/cache-a$1" "${@:2}" ); }
 zl() { ( unset E_PKG_NAMES; PATH="$SANDBOX/zyb:$SANDBOX/fpbin:$PATH" E_PKG_MGR=zypper E_PKG_LISTS="$SANDBOX/solv-$1" XDG_CACHE_HOME="$SANDBOX/cache-z$1" "${@:2}" ); }
-check '[[ "$(al none picked install vlc)" == "apt-get install -y vlc" ]]' "apt without its lists yet: vlc from apt, not Flathub"
+check '[[ "$(al none picked install vlc)" == "apt-get update; apt-get install -y vlc" ]]' "apt without its lists yet: they're fetched, and vlc comes from apt, not Flathub"
 check '[[ "$(al some picked install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "apt with its lists, and no vlc in them: Flathub"
 check '[[ "$(zl none picked install vlc)" == "zypper install -y vlc" ]]' "zypper without its lists yet: vlc from zypper"
 check '[[ "$(zl some picked install vlc)" == "flatpak install --user flathub org.videolan.VLC" ]]' "zypper with its lists, and no vlc in them: Flathub"
+# apt lists from days ago can name versions the mirrors have dropped since (404
+# Not Found), so they're fetched first. Arch can't do that without updating
+# everything, so there an install that fails with old lists says to update first
+mkdir -p "$SANDBOX/lists-old/partial"; : > "$SANDBOX/lists-old/x_Packages"; touch -d '3 days ago' "$SANDBOX/lists-old/partial"
+check '[[ "$(E_PKG_LISTS="$SANDBOX/lists-old" picked install vlc)" == "apt-get update; apt-get install -y vlc" ]]' "apt's lists are days old: fetched first"
+check '[[ "$(picked install vlc)" == "apt-get install -y vlc" ]]' "fetched today: installed straight away"
+mkdir -p "$SANDBOX/pac-old" "$SANDBOX/pac-new" "$SANDBOX/pacfail"; : > "$SANDBOX/pac-old/core.db"; : > "$SANDBOX/pac-new/core.db"
+touch -d '10 days ago' "$SANDBOX/pac-old/core.db"; printf '#!/bin/sh\nexit 1\n' > "$SANDBOX/pacfail/pacman"; chmod +x "$SANDBOX/pacfail/pacman"
+run ultra set confirm_install no >/dev/null
+check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/pacfail:$PATH" E_PKG_MGR=pacman E_PKG_LISTS="$SANDBOX/pac-old" run install vlc)" == *"Update first: e update everything"* ]]' "arch with lists days old: a failed install says to update first"
+check '[[ "$(PATH="$SANDBOX/fakesudo:$SANDBOX/pacfail:$PATH" E_PKG_MGR=pacman E_PKG_LISTS="$SANDBOX/pac-new" run install vlc)" != *"Update first"* ]]' "lists from today: it doesn't"
+# when nothing comes up to suggest, e still gives the hints and the program's own exit code
+mkdir -p "$SANDBOX/aptfail" "$SANDBOX/lists-fresh/partial"
+printf '#!/bin/sh\nexit 100\n' > "$SANDBOX/aptfail/apt-get"; printf '#!/bin/sh\nexit 1\n' > "$SANDBOX/aptfail/apt-cache"; chmod +x "$SANDBOX/aptfail/"*
+check '( unset E_PKG_NAMES; PATH="$SANDBOX/fakesudo:$SANDBOX/aptfail:$PATH" E_PKG_LISTS="$SANDBOX/lists-fresh" bash "$E" install vlc </dev/null >/dev/null 2>&1; [[ $? == 100 ]] )' "an install that fails keeps apt's exit code, when the search for a better name fails too"
+check '[[ "$(unset E_PKG_NAMES; PATH="$SANDBOX/fakesudo:$SANDBOX/pacfail:$PATH" E_PKG_MGR=pacman E_PKG_LISTS="$SANDBOX/pac-old" run install zzqx)" == *"Update first"* ]]' "and the hints after it still come"
+run ultra set confirm_install yes >/dev/null
 # NixOS: a package inside a set (kdePackages.okular) is found too
 if command -v nix-instantiate >/dev/null; then
   mkdir -p "$SANDBOX/nixpkgs"; printf '{ ... }: { htop = { }; kdePackages = { okular = { }; }; }\n' > "$SANDBOX/nixpkgs/default.nix"

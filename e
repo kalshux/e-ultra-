@@ -1954,8 +1954,13 @@ if (( rc != 0 && rc != 130 )); then
   echo -e "\n  ${CR}$(_t "That didn't work")${C0} ${CD}($(_t 'exit code %s' "$rc"))${C0}"
   case "$INTENT" in
     package-install|reinstall) echo -e "  ${CD}$(_t 'Check the name is right: e search package %s' "${PKG%% *}")${C0}"
-                               _sug=$(declare -f _pkg_suggest &>/dev/null && _pkg_suggest "${PKG%% *}")
-                               [[ -n "$_sug" ]] && echo -e "  ${CD}$(_t 'Did you mean: %s' "$_sug")${C0}" ;;
+                               _sug=$(declare -f _pkg_suggest &>/dev/null && _pkg_suggest "${PKG%% *}") || _sug=""
+                               [[ -n "$_sug" ]] && echo -e "  ${CD}$(_t 'Did you mean: %s' "$_sug")${C0}"
+                               # Arch's mirrors keep only the newest packages, and pacman can't
+                               # fetch its lists alone without a partial upgrade
+                               if [[ "${E_PKG_MGR:-}" == pacman ]] && declare -f _pkg_lists_old &>/dev/null && _pkg_lists_old; then
+                                 echo -e "  ${CD}$(_t "Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything")${C0}"
+                               fi ;;
     package-remove)            if [[ "${E_PKG_ATOMIC:-}" == rpm-ostree ]]; then
                                  echo -e "  ${CD}$(_t 'A program that came with the system is taken out with: %s' "sudo rpm-ostree override remove ${PKG%% *}")${C0}"
                                else
@@ -1969,7 +1974,7 @@ if (( rc != 0 && rc != 130 )); then
                                echo -e "  ${CD}  git config --global user.email \"you@example.com\"${C0}" ;;
   esac
   if (( rc == 127 )); then
-    _miss=$(declare -f _e_missing_tool &>/dev/null && _e_missing_tool "$CMD")
+    _miss=$(declare -f _e_missing_tool &>/dev/null && _e_missing_tool "$CMD") || _miss=""
     [[ -n "$_miss" ]] && echo -e "  ${CD}$(_t "A program it needs isn't installed. Try: e install %s" "$(_e_pkg_for "$_miss")")${C0}"
   fi
   exit "$rc"

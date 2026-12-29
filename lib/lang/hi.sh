@@ -857,6 +857,7 @@ e ultra set lang hi हिन्दी में जवाब (auto सिस्
   ['%s is already installed.']='%s पहले से इंस्टॉल है।'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s आ गया है। यह सिस्टम अपने हिस्से वाली कॉपी अपडेट नहीं कर सकता। इसे %s से हटाएँ, रीस्टार्ट करें, फिर install.sh से e ultra इंस्टॉल करें (README देखें): वह कॉपी खुद अपडेट होती है।'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s आपके सिस्टम के पैकेज में नहीं है। %s वही काम करता है।'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='आपकी पैकेज सूचियाँ पुरानी हैं, इसलिए हो सकता है मिरर पर अब ये वर्ज़न न हों। पहले अपडेट करें: e update everything'
 )
 E_DICT=(
   ['ढूँढो']='!find'

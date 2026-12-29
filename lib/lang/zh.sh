@@ -857,6 +857,7 @@ e ultra set lang zh 用中文回答（auto 跟随系统语言）
   ['%s is already installed.']='%s 已经装好了。'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s 已发布。这个系统没法更新属于它自己的副本。先用 %s 移除这份，重启，再用 install.sh 安装 e ultra（见 README）：那份副本会自己更新。'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='你系统的软件包里没有 %s。%s 能做同样的事。'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='你的软件包列表已经过时，镜像上可能已经没有这些版本了。请先更新：e update everything'
 )
 E_DICT=(
   ['查找']='!find'

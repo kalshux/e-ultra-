@@ -862,6 +862,7 @@ e ultra set lang ur اردو میں جواب (auto سسٹم کی زبان لیت
   ['%s is already installed.']='%s پہلے سے انسٹال ہے۔'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s آ گیا ہے۔ یہ سسٹم اپنے حصے والی کاپی اپڈیٹ نہیں کر سکتا۔ اسے %s سے ہٹائیں، ری اسٹارٹ کریں، پھر install.sh سے e ultra انسٹال کریں (README دیکھیں): وہ کاپی خود اپڈیٹ ہوتی ہے۔'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s آپ کے سسٹم کے پیکجز میں نہیں ہے۔ %s وہی کام کرتا ہے۔'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='آپ کی پیکج فہرستیں پرانی ہیں، اس لیے ہو سکتا ہے مررز پر اب یہ ورژن نہ ہوں۔ پہلے اپڈیٹ کریں: e update everything'
 )
 E_DICT=(
   ['ڈھونڈو']='!find'

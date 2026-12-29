@@ -857,6 +857,7 @@ e ultra set lang ko 한국어로 대답 (auto는 시스템 언어를 따라요)
   ['%s is already installed.']='%s은(는) 이미 설치되어 있어요.'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s이(가) 나왔어요. 이 시스템은 자신의 일부인 복사본을 업데이트할 수 없어요. 이 복사본을 %s 명령으로 빼고 다시 시작한 다음, install.sh로 e ultra를 설치하세요 (README 참고). 그 복사본은 스스로 업데이트돼요.'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s은(는) 시스템 패키지에 없어요. %s이(가) 같은 일을 해요.'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='패키지 목록이 오래돼서 미러에 이 버전이 더 이상 없을 수 있어요. 먼저 업데이트하세요: e update everything'
 )
 E_DICT=(
   ['찾아']='!find'

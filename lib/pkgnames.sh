@@ -571,6 +571,20 @@ _pkg_lists_ready() {
   esac
 }
 
+# _pkg_lists_old: did the package manager fetch its lists more than a day ago,
+# or never? apt works in lists/partial on every update, even when nothing
+# changed, and only then; pacman gives each .db file the time the mirror last
+# changed it, which for the extra repository is many times a day
+_pkg_lists_old() {
+  local l
+  l=$(_pkg_lists_dir) || return 1
+  case "${E_PKG_MGR:-}" in
+    apt)    [[ -z "$(find "$l/partial" -maxdepth 0 -mmin -1440 2>/dev/null)" ]] ;;
+    pacman) [[ -z "$(find "$l" -maxdepth 1 -name '*.db' -mmin -1440 2>/dev/null)" ]] ;;
+    *)      return 1 ;;
+  esac
+}
+
 # _pkg_names_file: a file with every package name this system can install, one
 # per line, in e's cache: made again after a day, or when the package manager's
 # lists change (fails if the package manager can't say)

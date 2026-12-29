@@ -857,6 +857,7 @@ e ultra set lang bn বাংলায় উত্তর (auto সিস্ট�
   ['%s is already installed.']='%s আগে থেকেই ইনস্টল করা আছে।'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='e ultra %s এসেছে। এই সিস্টেম নিজের অংশ এমন কপি আপডেট করতে পারে না। %s দিয়ে এটা সরান, রিস্টার্ট করুন, তারপর install.sh দিয়ে e ultra ইনস্টল করুন (README দেখুন): সেই কপি নিজেই আপডেট হয়।'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s আপনার সিস্টেমের প্যাকেজে নেই। %s একই কাজ করে।'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='আপনার প্যাকেজ তালিকা পুরোনো, তাই মিররে হয়তো এই সংস্করণগুলো আর নেই। আগে আপডেট করুন: e update everything'
 )
 E_DICT=(
   ['খোঁজো']='!find'

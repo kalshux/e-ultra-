@@ -862,6 +862,7 @@ e ultra set lang ar الرد بالعربية (auto يتبع لغة النظام
   ['%s is already installed.']='%s مثبت بالفعل.'
   ['e ultra %s is out. This system can'\''t update a copy that'\''s part of it. Take this one out with %s, restart, then install e ultra with install.sh (see the README): that copy updates itself.']='صدر e ultra %s. لا يستطيع هذا النظام تحديث نسخة هي جزء منه. أزل هذه النسخة بـ %s، وأعد التشغيل، ثم ثبّت e ultra بـ install.sh (انظر README): تلك النسخة تحدّث نفسها.'
   ['%s isn'\''t in your system'\''s packages. %s does the same job.']='%s ليس في حزم نظامك. %s يقوم بالعمل نفسه.'
+  ['Your package lists are old, so the mirrors may not have these versions anymore. Update first: e update everything']='قوائم الحزم لديك قديمة، لذا قد لا تكون هذه الإصدارات موجودة على الخوادم بعد الآن. حدّث أولاً: e update everything'
 )
 E_DICT=(
   ['ابحث عن']='!find'

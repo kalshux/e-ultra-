@@ -153,7 +153,11 @@ _pkg() {
       esac ;;
     apt)
       case "$action" in
-        install) echo "sudo apt-get install -y ${pkg}" ;;
+        # lists from days ago can name versions the mirrors have dropped since
+        # (404 Not Found): they're fetched first. With ";", one broken extra
+        # repository doesn't stop the install
+        install) if declare -f _pkg_lists_old &>/dev/null && _pkg_lists_old; then echo "sudo apt-get update; sudo apt-get install -y ${pkg}"
+                 else echo "sudo apt-get install -y ${pkg}"; fi ;;
         remove)  echo "sudo apt-get remove -y ${pkg}" ;;
         update)  echo "sudo apt-get update && sudo apt-get upgrade -y" ;;
         search)  echo "apt-cache search ${pkg}" ;;
